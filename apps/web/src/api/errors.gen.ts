@@ -75,6 +75,11 @@ export const errors = {
     message: "The board was not found.",
     wsClose: 4404,
   },
+  board_not_deleted: {
+    status: 409,
+    message: "This board is not deleted.",
+    wsClose: 0,
+  },
   user_not_found: {
     status: 404,
     message: "The user was not found.",
@@ -245,5 +250,6 @@ export const fieldMessages = {
   invalid_format: "{field} has an invalid format.",
   out_of_range: "{field} must be between {min} and {max}.",
   invalid_enum: "Select a supported value for {field}.",
+  https_required: "Use an HTTPS link for {field}.",
   unknown: "Check {field}.",
 } as const;

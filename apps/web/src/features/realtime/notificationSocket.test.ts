@@ -43,6 +43,8 @@ const created: RealtimeEvent = {
     id: "n1",
     kind: "mention",
     board_id: "b1",
+    board_name: "Retro",
+    actor_name: "Olive",
     thread_id: "t1",
     comment_id: "c1",
     ai_job_id: null,

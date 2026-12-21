@@ -35,6 +35,7 @@ type (
 		StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error)
 		CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error)
 		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
+		UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.UpdateMeResponseObject, error)
 		Resolve(context.Context, string) (auth.Identity, error)
 	}
 	Dependencies struct {
@@ -69,6 +70,11 @@ type (
 		config       config.Config
 	}
 )
+
+func init() {
+	openapi3filter.RegisterBodyDecoder("image/webp", openapi3filter.FileBodyDecoder)
+	openapi3filter.RegisterBodyDecoder("image/png", openapi3filter.FileBodyDecoder)
+}
 
 var publicRoutes = map[string]struct{}{
 	"GET /api/health/live":          {},

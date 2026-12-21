@@ -19,6 +19,10 @@ properties:
     items:
       type: string
       format: uuid
+  reactions:
+    type: array
+    items:
+      $ref: ./CommentReaction.yaml
   created_at:
     type: string
     format: date-time
@@ -42,3 +46,4 @@ required:
   - created_at
   - edited_at
   - deleted_at
+  - reactions

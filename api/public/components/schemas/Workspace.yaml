@@ -5,6 +5,12 @@ properties:
     format: uuid
   name:
     type: string
+  icon:
+    type: [string, "null"]
+    maxLength: 8
+  color:
+    type: string
+    enum: [tomato, butter, mint, sky, lilac, sand]
   created_by:
     type: string
     format: uuid
@@ -24,3 +30,5 @@ required:
   - created_at
   - role
   - capabilities
+  - icon
+  - color

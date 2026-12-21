@@ -1,0 +1,2 @@
+type: string
+enum: [thumbs_up, heart, tada, smile, thinking, eyes]

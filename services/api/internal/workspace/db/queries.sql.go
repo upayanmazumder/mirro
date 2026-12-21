@@ -64,7 +64,7 @@ func (q *Queries) CreateDemoBoard(ctx context.Context, arg CreateDemoBoardParams
 const createWorkspace = `-- name: CreateWorkspace :one
 INSERT INTO workspaces (name, created_by)
 VALUES ($1, $2)
-RETURNING id, name, created_by, created_at
+RETURNING id, name, created_by, created_at, icon, color
 `
 
 type CreateWorkspaceParams struct {
@@ -80,6 +80,8 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.Name,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
@@ -113,7 +115,7 @@ func (q *Queries) FindDemoBoard(ctx context.Context, arg FindDemoBoardParams) (B
 }
 
 const findWorkspaceByNameAndCreator = `-- name: FindWorkspaceByNameAndCreator :one
-SELECT id, name, created_by, created_at FROM workspaces
+SELECT id, name, created_by, created_at, icon, color FROM workspaces
 WHERE name = $1 AND created_by = $2
 ORDER BY created_at
 LIMIT 1
@@ -132,12 +134,14 @@ func (q *Queries) FindWorkspaceByNameAndCreator(ctx context.Context, arg FindWor
 		&i.Name,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
 
 const getWorkspace = `-- name: GetWorkspace :one
-SELECT id, name, created_by, created_at FROM workspaces WHERE id = $1
+SELECT id, name, created_by, created_at, icon, color FROM workspaces WHERE id = $1
 `
 
 func (q *Queries) GetWorkspace(ctx context.Context, id pgtype.UUID) (Workspace, error) {
@@ -148,12 +152,14 @@ func (q *Queries) GetWorkspace(ctx context.Context, id pgtype.UUID) (Workspace, 
 		&i.Name,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
 
 const listWorkspacesByName = `-- name: ListWorkspacesByName :many
-SELECT w.id, w.name, w.created_by, w.created_at, wm.role
+SELECT w.id, w.name, w.created_by, w.created_at, w.icon, w.color, wm.role
 FROM workspaces w
 JOIN workspace_members wm ON wm.workspace_id = w.id AND wm.user_id = $1
 WHERE ($2::text = '' OR (w.name, w.id) > ($2::text, $3::uuid))
@@ -173,6 +179,8 @@ type ListWorkspacesByNameRow struct {
 	Name      string
 	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	Icon      pgtype.Text
+	Color     string
 	Role      string
 }
 
@@ -195,6 +203,8 @@ func (q *Queries) ListWorkspacesByName(ctx context.Context, arg ListWorkspacesBy
 			&i.Name,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.Icon,
+			&i.Color,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -208,7 +218,7 @@ func (q *Queries) ListWorkspacesByName(ctx context.Context, arg ListWorkspacesBy
 }
 
 const listWorkspacesNewest = `-- name: ListWorkspacesNewest :many
-SELECT w.id, w.name, w.created_by, w.created_at, wm.role
+SELECT w.id, w.name, w.created_by, w.created_at, w.icon, w.color, wm.role
 FROM workspaces w
 JOIN workspace_members wm ON wm.workspace_id = w.id AND wm.user_id = $1
 WHERE ($2::text = '' OR (w.created_at, w.id) < ($2::timestamptz, $3::uuid))
@@ -228,6 +238,8 @@ type ListWorkspacesNewestRow struct {
 	Name      string
 	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	Icon      pgtype.Text
+	Color     string
 	Role      string
 }
 
@@ -250,6 +262,8 @@ func (q *Queries) ListWorkspacesNewest(ctx context.Context, arg ListWorkspacesNe
 			&i.Name,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.Icon,
+			&i.Color,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -262,26 +276,39 @@ func (q *Queries) ListWorkspacesNewest(ctx context.Context, arg ListWorkspacesNe
 	return items, nil
 }
 
-const updateWorkspaceName = `-- name: UpdateWorkspaceName :one
+const updateWorkspace = `-- name: UpdateWorkspace :one
 UPDATE workspaces
-SET name = $2
-WHERE id = $1
-RETURNING id, name, created_by, created_at
+SET name = COALESCE($1::text, name),
+    icon = CASE WHEN $2::boolean THEN $3::text ELSE icon END,
+    color = COALESCE($4::text, color)
+WHERE id = $5
+RETURNING id, name, created_by, created_at, icon, color
 `
 
-type UpdateWorkspaceNameParams struct {
-	ID   pgtype.UUID
-	Name string
+type UpdateWorkspaceParams struct {
+	Name    pgtype.Text
+	SetIcon bool
+	Icon    pgtype.Text
+	Color   pgtype.Text
+	ID      pgtype.UUID
 }
 
-func (q *Queries) UpdateWorkspaceName(ctx context.Context, arg UpdateWorkspaceNameParams) (Workspace, error) {
-	row := q.db.QueryRow(ctx, updateWorkspaceName, arg.ID, arg.Name)
+func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (Workspace, error) {
+	row := q.db.QueryRow(ctx, updateWorkspace,
+		arg.Name,
+		arg.SetIcon,
+		arg.Icon,
+		arg.Color,
+		arg.ID,
+	)
 	var i Workspace
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }

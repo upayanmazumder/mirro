@@ -30,7 +30,7 @@ get:
         format: uuid
 patch:
   operationId: updateWorkspace
-  summary: Rename a workspace
+  summary: Update a workspace
   tags:
     - workspace
   x-consumers:
@@ -59,7 +59,7 @@ patch:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/NameInput.yaml
+          $ref: ../components/schemas/WorkspacePatch.yaml
   parameters:
     - name: workspace_id
       in: path

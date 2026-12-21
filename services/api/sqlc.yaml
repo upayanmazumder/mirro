@@ -1,7 +1,7 @@
 version: "2"
 sql:
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/aijob/queries.sql
     gen:
       go:
@@ -10,7 +10,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/auth/queries.sql
     gen:
       go:
@@ -19,7 +19,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/authz/queries.sql
     gen:
       go:
@@ -28,7 +28,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/workspace/queries.sql
     gen:
       go:
@@ -37,7 +37,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/board/queries.sql
     gen:
       go:
@@ -46,7 +46,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/member/queries.sql
     gen:
       go:
@@ -55,7 +55,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/sharelink/queries.sql
     gen:
       go:
@@ -64,7 +64,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/version/queries.sql
     gen:
       go:
@@ -73,7 +73,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/realtime/queries.sql
     gen:
       go:
@@ -82,7 +82,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/eval/queries.sql
     gen:
       go:
@@ -91,7 +91,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/comment/queries.sql
     gen:
       go:
@@ -100,7 +100,7 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
   - engine: postgresql
-    schema: migrations/00001_initial.sql
+    schema: migrations
     queries: internal/notification/queries.sql
     gen:
       go:

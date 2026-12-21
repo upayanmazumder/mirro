@@ -31,6 +31,9 @@ type Version interface {
 }
 
 type Board interface {
+	PutBoardPreview(context.Context, apigen.PutBoardPreviewRequestObject) (apigen.PutBoardPreviewResponseObject, error)
+	GetBoardPreview(context.Context, apigen.GetBoardPreviewRequestObject) (apigen.GetBoardPreviewResponseObject, error)
+	RestoreBoard(context.Context, apigen.RestoreBoardRequestObject) (apigen.RestoreBoardResponseObject, error)
 	ListTemplates(context.Context, apigen.ListTemplatesRequestObject) (apigen.ListTemplatesResponseObject, error)
 	ListBoards(context.Context, apigen.ListBoardsRequestObject) (apigen.ListBoardsResponseObject, error)
 	CreateBoard(context.Context, apigen.CreateBoardRequestObject) (apigen.CreateBoardResponseObject, error)
@@ -67,6 +70,8 @@ type Eval interface {
 }
 
 type Comment interface {
+	AddCommentReaction(context.Context, apigen.AddCommentReactionRequestObject) (apigen.AddCommentReactionResponseObject, error)
+	RemoveCommentReaction(context.Context, apigen.RemoveCommentReactionRequestObject) (apigen.RemoveCommentReactionResponseObject, error)
 	ListThreads(context.Context, apigen.ListThreadsRequestObject) (apigen.ListThreadsResponseObject, error)
 	CreateThread(context.Context, apigen.CreateThreadRequestObject) (apigen.CreateThreadResponseObject, error)
 	UpdateThread(context.Context, apigen.UpdateThreadRequestObject) (apigen.UpdateThreadResponseObject, error)

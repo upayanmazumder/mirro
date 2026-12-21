@@ -9,6 +9,13 @@ SELECT * FROM users WHERE email = $1;
 -- name: GetUserByID :one
 SELECT * FROM users WHERE id = $1;
 
+-- name: UpdateProfile :one
+UPDATE users
+SET name = COALESCE(sqlc.narg('name')::text, name),
+    avatar_url = CASE WHEN sqlc.arg('set_avatar')::boolean THEN sqlc.narg('avatar_url')::text ELSE avatar_url END
+WHERE id = sqlc.arg('id')
+RETURNING *;
+
 -- name: CreateSession :one
 INSERT INTO sessions (user_id, expires_at, user_agent, ip)
 VALUES ($1, $2, $3, NULLIF(sqlc.arg(ip)::text, '')::inet)

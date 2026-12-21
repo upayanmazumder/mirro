@@ -1,0 +1,103 @@
+put:
+  operationId: putBoardPreview
+  summary: Save a board preview
+  tags: [board]
+  x-consumers: [web]
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+  requestBody:
+    required: true
+    content:
+      image/webp:
+        schema:
+          type: string
+          format: binary
+          minLength: 1
+          maxLength: 262144
+      image/png:
+        schema:
+          type: string
+          format: binary
+          minLength: 1
+          maxLength: 262144
+  responses:
+    "204":
+      description: Preview saved.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+get:
+  operationId: getBoardPreview
+  summary: Get a board preview
+  tags: [board]
+  x-consumers: [web]
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - name: If-None-Match
+      in: header
+      description: The ETag of a previously fetched preview.
+      schema:
+        type: string
+  responses:
+    "200":
+      description: Stored preview.
+      headers:
+        Cache-Control:
+          description: Private preview cache lifetime.
+          schema:
+            type: string
+        ETag:
+          description: Quoted preview update time in Unix milliseconds.
+          schema:
+            type: string
+      content:
+        image/webp:
+          schema:
+            type: string
+            format: binary
+        image/png:
+          schema:
+            type: string
+            format: binary
+    "304":
+      description: The cached preview is current.
+      headers:
+        Cache-Control:
+          description: Private preview cache lifetime.
+          schema:
+            type: string
+        ETag:
+          description: Quoted preview update time in Unix milliseconds.
+          schema:
+            type: string
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

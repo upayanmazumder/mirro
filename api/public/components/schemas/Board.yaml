@@ -24,6 +24,9 @@ properties:
   updated_at:
     type: string
     format: date-time
+  preview_updated_at:
+    type: [string, "null"]
+    format: date-time
   role:
     $ref: ./Role.yaml
   capabilities:
@@ -40,3 +43,4 @@ required:
   - updated_at
   - role
   - capabilities
+  - preview_updated_at

@@ -14,6 +14,7 @@ enum:
   - oauth_email_unverified
   - workspace_not_found
   - board_not_found
+  - board_not_deleted
   - user_not_found
   - member_not_found
   - member_exists

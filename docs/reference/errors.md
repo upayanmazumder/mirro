@@ -21,6 +21,7 @@ Clients display the catalog message, not the server message.
 | `oauth_email_unverified`     | 422         | A verified email is required.                   | —               |
 | `workspace_not_found`        | 404         | The workspace was not found.                    | —               |
 | `board_not_found`            | 404         | The board was not found.                        | 4404            |
+| `board_not_deleted`          | 409         | This board is not deleted.                      | —               |
 | `user_not_found`             | 404         | The user was not found.                         | —               |
 | `member_not_found`           | 404         | The member was not found.                       | —               |
 | `member_exists`              | 409         | This user is already a member.                  | —               |
@@ -65,6 +66,7 @@ Clients display the catalog message, not the server message.
 | `invalid_format` | {field} has an invalid format.               |
 | `out_of_range`   | {field} must be between {min} and {max}.     |
 | `invalid_enum`   | Select a supported value for {field}.        |
+| `https_required` | Use an HTTPS link for {field}.               |
 | `unknown`        | Check {field}.                               |
 
 ## Related

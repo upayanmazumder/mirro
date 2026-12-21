@@ -40,6 +40,7 @@ const thread: Thread = {
       author: olive,
       body: `Ask @[Olive](user:${olive.id})`,
       mentions: [olive.id],
+      reactions: [],
       created_at: "2026-12-21T10:00:00Z",
       edited_at: null,
       deleted_at: null,

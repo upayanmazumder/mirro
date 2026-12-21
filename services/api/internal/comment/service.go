@@ -51,7 +51,7 @@ func (s *Service) BoardOfComment(ctx context.Context, commentID uuid.UUID) (uuid
 	return uuid.UUID(row.Bytes), nil
 }
 
-func (s *Service) ListThreads(ctx context.Context, boardID uuid.UUID, params apigen.ListThreadsParams) (apigen.ThreadList, error) {
+func (s *Service) ListThreads(ctx context.Context, boardID, viewerID uuid.UUID, params apigen.ListThreadsParams) (apigen.ThreadList, error) {
 	sort := defaultSort
 	if params.Sort != nil {
 		sort = string(*params.Sort)
@@ -83,7 +83,7 @@ func (s *Service) ListThreads(ctx context.Context, boardID uuid.UUID, params api
 	if err != nil {
 		return apigen.ThreadList{}, err
 	}
-	items, next, err := s.paginateThreads(ctx, rows, limit, sort)
+	items, next, err := s.paginateThreads(ctx, rows, viewerID, limit, sort)
 	if err != nil {
 		return apigen.ThreadList{}, err
 	}
@@ -105,7 +105,7 @@ func (s *Service) decodeCursor(raw *string, sort string) (string, pgtype.UUID, e
 	return key, pgtype.UUID{Bytes: cursor.ID, Valid: true}, nil
 }
 
-func (s *Service) paginateThreads(ctx context.Context, rows []db.CommentThread, limit int32, sort string) ([]apigen.Thread, *string, error) {
+func (s *Service) paginateThreads(ctx context.Context, rows []db.CommentThread, viewerID uuid.UUID, limit int32, sort string) ([]apigen.Thread, *string, error) {
 	var next *string
 	if len(rows) > int(limit) {
 		rows = rows[:limit]
@@ -143,6 +143,9 @@ func (s *Service) paginateThreads(ctx context.Context, rows []db.CommentThread, 
 	items := make([]apigen.Thread, len(rows))
 	for i, row := range rows {
 		items[i] = threadResponse(row, grouped[uuid.UUID(row.ID.Bytes)], authors)
+	}
+	if err = s.fillThreadReactions(ctx, items, viewerID); err != nil {
+		return nil, nil, err
 	}
 	return items, next, nil
 }
@@ -196,6 +199,7 @@ func commentResponse(row db.Comment, authors map[uuid.UUID]apigen.CommentAuthor)
 		mentions[i] = uuid.UUID(mention.Bytes)
 	}
 	return apigen.Comment{
+		Reactions: []apigen.CommentReaction{},
 		Id:        uuid.UUID(row.ID.Bytes),
 		ThreadId:  uuid.UUID(row.ThreadID.Bytes),
 		AuthorId:  uuid.UUID(row.AuthorID.Bytes),

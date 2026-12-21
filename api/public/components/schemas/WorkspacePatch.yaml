@@ -1,0 +1,14 @@
+type: object
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 200
+  icon:
+    type: [string, "null"]
+    maxLength: 8
+    x-go-type: json.RawMessage
+    x-go-type-skip-optional-pointer: true
+  color:
+    type: string
+    enum: [tomato, butter, mint, sky, lilac, sand]

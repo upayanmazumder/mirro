@@ -47,6 +47,9 @@ errors:
     status: 404
     message: The board was not found.
     ws_close: 4404
+  - code: board_not_deleted
+    status: 409
+    message: This board is not deleted.
   - code: user_not_found
     status: 404
     message: The user was not found.
@@ -162,5 +165,7 @@ fields:
     message: "{field} must be between {min} and {max}."
   - code: invalid_enum
     message: Select a supported value for {field}.
+  - code: https_required
+    message: Use an HTTPS link for {field}.
   - code: unknown
     message: Check {field}.
