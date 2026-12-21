@@ -3,18 +3,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import (
-    AwareDatetime,
-    BaseModel,
-    Field,
-    RootModel,
-    confloat,
-    conint,
-    constr,
-)
+from pydantic import AwareDatetime, BaseModel, Field, RootModel
 
 
 class AiJobKind(
@@ -142,13 +134,13 @@ class AiJob(BaseModel):
     board_id: UUID
     kind: AiJobKind
     status: AiJobStatus
-    progress: conint(ge=0, le=100)
+    progress: Annotated[int, Field(ge=0, le=100)]
     stage: str
     input: dict[str, Any]
     result: dict[str, Any] | None
     changeset: dict[str, Any] | None
     error: ErrorCode | None
-    attempts: conint(ge=0)
+    attempts: Annotated[int, Field(ge=0)]
     requested_by: UUID
     created_at: AwareDatetime
     started_at: AwareDatetime | None
@@ -197,8 +189,8 @@ class Error(BaseModel):
 
 
 class ProgressInput(BaseModel):
-    progress: conint(ge=0, le=100)
-    stage: constr(max_length=200)
+    progress: Annotated[int, Field(ge=0, le=100)]
+    stage: Annotated[str, Field(max_length=200)]
 
 
 class CompleteInput(BaseModel):
@@ -212,18 +204,23 @@ class FailInput(BaseModel):
 
 class ThreadInput(BaseModel):
     object_id: str | None = None
-    anchor_x: confloat(ge=-10000000.0, le=10000000.0)
-    anchor_y: confloat(ge=-10000000.0, le=10000000.0)
-    body: constr(min_length=1, max_length=4000) = Field(
-        ..., description="Mentions use @[Name](user:<uuid>). Notify members only."
-    )
+    anchor_x: Annotated[float, Field(ge=-10000000.0, le=10000000.0)]
+    anchor_y: Annotated[float, Field(ge=-10000000.0, le=10000000.0)]
+    body: Annotated[
+        str,
+        Field(
+            description="Mentions use @[Name](user:<uuid>). Notify members only.",
+            max_length=4000,
+            min_length=1,
+        ),
+    ]
 
 
 class Comment(BaseModel):
     id: UUID
     thread_id: UUID
     author_id: UUID
-    body: constr(max_length=4000)
+    body: Annotated[str, Field(max_length=4000)]
     mentions: list[UUID]
     created_at: AwareDatetime
     edited_at: AwareDatetime | None
@@ -234,8 +231,8 @@ class Thread(BaseModel):
     id: UUID
     board_id: UUID
     object_id: str | None
-    anchor_x: confloat(ge=-10000000.0, le=10000000.0)
-    anchor_y: confloat(ge=-10000000.0, le=10000000.0)
+    anchor_x: Annotated[float, Field(ge=-10000000.0, le=10000000.0)]
+    anchor_y: Annotated[float, Field(ge=-10000000.0, le=10000000.0)]
     resolved_at: AwareDatetime | None
     created_by: UUID
     created_at: AwareDatetime

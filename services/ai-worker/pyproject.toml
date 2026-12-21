@@ -4,7 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "grpcio>=1.86.1",
+    "httpx>=0.29.0",
+    "prometheus-client>=0.27.0",
     "protobuf>=7.37.0",
+    "pydantic>=2.14.4",
+    "pydantic-ai>=2",
+    "structlog>=26.1.0",
+    "valkey>=6.2.0",
 ]
 
 [build-system]
@@ -16,10 +22,16 @@ namespace = true
 
 [dependency-groups]
 dev = [
+  "deptry>=0.25.1",
+  "import-linter>=2.18",
   "pyright>=1.1.414",
   "pytest>=9.2",
+  "pytest-asyncio>=1.5.0",
   "pytest-cov>=7.1",
+  "respx>=0.23.1",
   "ruff>=0.17",
+  "vulture>=2.16",
+  "watchfiles>=1.3.0",
 ]
 
 [tool.ruff]
@@ -32,7 +44,7 @@ force-exclude = true
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S104", "S105", "S106"]
 
 [tool.pyright]
 typeCheckingMode = "strict"
@@ -45,3 +57,24 @@ venv = ".venv"
 [tool.pytest.ini_options]
 addopts = "--cov=mirro_worker --cov-fail-under=80"
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: requires external tools or services"]
+
+[tool.vulture]
+exclude = ["src/mirro_worker/gen/sync"]
+
+[tool.importlinter]
+root_packages = ["mirro_worker"]
+
+[[tool.importlinter.contracts]]
+name = "Worker layers"
+type = "layers"
+layers = [
+    "mirro_worker.app",
+    "mirro_worker.queue",
+    "mirro_worker.features",
+    "mirro_worker.llm | mirro_worker.clients | mirro_worker.health",
+    "mirro_worker.errors",
+    "mirro_worker.config | mirro_worker.log | mirro_worker.metrics | mirro_worker.http_server | mirro_worker.gen",
+]

@@ -50,6 +50,20 @@ services:
         - action: rebuild
           path: ../../services/api/go.sum
 
+  ai-worker:
+    build:
+      target: dev
+    read_only: false
+    healthcheck:
+      start_period: 60s
+    develop:
+      watch:
+        - action: sync
+          path: ../../services/ai-worker/src
+          target: /src/src
+        - action: rebuild
+          path: ../../services/ai-worker/uv.lock
+
   web:
     build:
       target: dev
