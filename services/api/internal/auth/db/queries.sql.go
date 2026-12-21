@@ -11,6 +11,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createGithubUser = `-- name: CreateGithubUser :one
+INSERT INTO users (email, name, avatar_url, github_id)
+VALUES ($1, $2, $4, $3)
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+`
+
+type CreateGithubUserParams struct {
+	Email     string
+	Name      string
+	GithubID  pgtype.Int8
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) CreateGithubUser(ctx context.Context, arg CreateGithubUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createGithubUser,
+		arg.Email,
+		arg.Name,
+		arg.GithubID,
+		arg.AvatarUrl,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :one
 INSERT INTO refresh_tokens (session_id, token_hash, parent_id, expires_at)
 VALUES ($1, $2, $4, $3)
@@ -250,12 +284,61 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const getUserByGithubID = `-- name: GetUserByGithubID :one
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE github_id = $1
+`
+
+func (q *Queries) GetUserByGithubID(ctx context.Context, githubID pgtype.Int8) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByGithubID, githubID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByID, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const linkGithubUser = `-- name: LinkGithubUser :one
+UPDATE users
+SET github_id = $2, avatar_url = COALESCE(avatar_url, $3)
+WHERE id = $1
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+`
+
+type LinkGithubUserParams struct {
+	ID        pgtype.UUID
+	GithubID  pgtype.Int8
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) LinkGithubUser(ctx context.Context, arg LinkGithubUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, linkGithubUser, arg.ID, arg.GithubID, arg.AvatarUrl)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -320,4 +403,33 @@ WHERE id = $1 AND last_seen_at < now() - interval '1 minute'
 func (q *Queries) TouchSession(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
 	return err
+}
+
+const updateGithubProfile = `-- name: UpdateGithubProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE($3, avatar_url)
+WHERE id = $1
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+`
+
+type UpdateGithubProfileParams struct {
+	ID        pgtype.UUID
+	Name      string
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) UpdateGithubProfile(ctx context.Context, arg UpdateGithubProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateGithubProfile, arg.ID, arg.Name, arg.AvatarUrl)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+	)
+	return i, err
 }

@@ -20,14 +20,6 @@ func (unimplemented) RevertAiJob(context.Context, apigen.RevertAiJobRequestObjec
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) DeleteBoard(context.Context, apigen.DeleteBoardRequestObject) (apigen.DeleteBoardResponseObject, error) {
 	return nil, pendingFeature{}
 }
