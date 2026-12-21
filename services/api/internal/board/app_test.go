@@ -71,6 +71,20 @@ func (f *fakeApplier) ApplyMutations(_ context.Context, boardID, actorID uuid.UU
 	return ids, "", nil
 }
 
+func (f *fakeApplier) GetObjects(_ context.Context, boardID uuid.UUID) ([]*syncpb.BoardObject, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var objects []*syncpb.BoardObject
+	for _, call := range f.calls {
+		if call.boardID == boardID {
+			for _, mutation := range call.mutations {
+				objects = append(objects, mutation.GetCreate())
+			}
+		}
+	}
+	return objects, nil
+}
+
 func (f *fakeApplier) count() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
