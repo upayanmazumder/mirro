@@ -66,7 +66,7 @@ func newRedesignFixture(t *testing.T) *redesignFixture {
 	codec := pagination.NewCodec("redesign-test-cursor")
 	authorizer := authz.New(f.pool)
 	f.public, err = httpapi.New(config.Config{AllowedOrigins: []string{"https://mirro.example"}}, httpapi.Dependencies{
-		Auth:         resolver{Auth: auth.NewHandler(authService), users: users},
+		Auth:         resolver{Auth: auth.NewHandler(authService, nil, slog.New(slog.DiscardHandler)), users: users},
 		Workspace:    workspace.NewHandler(workspace.NewService(f.pool, codec), nil, authorizer),
 		Board:        board.NewHandler(board.NewService(f.pool, codec, nil), nil, authorizer),
 		Comment:      comment.NewHandler(comment.NewService(f.pool, codec), authorizer),
