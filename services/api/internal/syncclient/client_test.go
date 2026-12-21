@@ -45,4 +45,7 @@ func TestStatusMapping(t *testing.T) {
 	if got := toAppErr(existing); !errors.Is(got, existing) {
 		t.Fatalf("app error was wrapped: %v", got)
 	}
+	if got := appCode(toAppErr(errors.New("private failure"))); got != "internal_error" {
+		t.Fatalf("plain failure: %q", got)
+	}
 }

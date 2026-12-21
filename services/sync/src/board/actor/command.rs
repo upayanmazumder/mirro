@@ -1,5 +1,6 @@
 use crate::{
     board::changeset::{ApplyResult, RevertResult},
+    fanout::RemoteMessage,
     r#gen::sync::{BoardObject, Mutation},
     persist::store::StoreError,
     ticket::Claims,
@@ -47,5 +48,6 @@ pub(crate) enum Command {
         changeset_json: String,
         reply: Reply<RevertResult>,
     },
+    Remote(RemoteMessage),
     Shutdown(Reply<()>),
 }

@@ -40,15 +40,33 @@ Service shutdown prevents new loads and flushes existing actors before closing s
 
 ## Cross-instance recovery
 
-Each actor reads durable updates every two seconds.
+Sync publishes local document and awareness frames through Valkey pub/sub.
+The document channel is `mirro:board:{id}:doc` and the awareness channel is `mirro:board:{id}:awareness`.
+Each payload starts with a 16-byte instance UUID.
+The UUID is derived from `MIRRO_INSTANCE_ID`, so a restarted instance still drops its own echoes.
+The events channel is `mirro:board:{id}:events` and carries JSON from the API outbox.
+The notifications socket subscribes to `mirro:user:{id}:notifications` and forwards JSON events as tag 100 frames.
+
+The registry subscribes to the board channels before it loads the board.
+Messages received during the load stay buffered in the subscription queue.
+After the load, the actor applies each buffered message in order.
+Remote document updates use origin `remote` and broadcast to local sockets only.
+The origin instance commits the row first, so a remote instance does not persist the update again.
+Remote awareness updates use origin `remote` and broadcast to local sockets only.
+Board events become tag 100 frames for every local connection.
+A publish failure logs a warning and increments `mirro_sync_redis_publish_errors_total`.
+Local sockets keep working while Valkey is down.
+
+A subscription reconnects with exponential backoff from 500 ms up to 15 s.
+After a reconnect, the actor runs catch-up immediately instead of waiting for the poll.
+Each actor still reads durable updates every two seconds.
 It skips updates from its own instance and applies remote updates without persisting them again.
 It tracks all observed sequence numbers, including its own rows.
 When a newer snapshot passes that watermark, the actor applies the snapshot first.
 Yjs makes duplicate delivery idempotent.
 
 The store and fan-out boundaries are injected traits.
-I13 uses local fan-out and Postgres catch-up.
-I14 adds Valkey subscriptions before board loading and sends document, awareness, and event frames.
+Tests replace the store and fan-out with in-memory implementations or testcontainers Postgres and Valkey.
 Readiness depends on Postgres, not Valkey.
 
 ## Mutations and changesets
@@ -92,6 +110,26 @@ Validation failures map to catalog codes.
 The browser uses `LOCAL_ORIGIN` for local edits.
 Its UndoManager tracks only that origin and groups edits for 400 ms.
 Per-user undo, the AI undo stack, and presence rendering belong to the web issues.
+
+## Board document
+
+`packages/board-model` owns the object model of the board document.
+The web app edits objects only through its functions.
+The sync service must apply the same rules when it changes objects.
+
+- `doc.getMap("objects")` holds one Y.Map for each object, keyed by a ULID.
+- Each object has `id`, `type`, `x`, `y`, `w`, `h`, `rotation`, `text` (Y.Text), `z`, `parent`, `style` (Y.Map), `createdBy`, `createdAt`, and `updatedAt`.
+- `rotation` is in degrees, clockwise on screen, around the object center.
+- `z` is a fractional-index key. A new object goes on top of the z order.
+- A connector also has `from` and `to`. An attached endpoint follows the anchor of its object. A free endpoint uses its stored `x` and `y`.
+- A connector box is the box of its path. A move of a shape updates the box of each attached connector in the same transaction.
+- A delete of an object clears `parent` on its children. It also turns each attached connector end into a free end at the same point.
+- Numbers stay inside the limits of the `BoardObject` schema in `api/public`. Text keeps at most 10,000 characters. A board holds at most 20,000 objects.
+- Local edits use the origin `LOCAL_ORIGIN`. A patch that changes nothing writes nothing, so it adds no undo step.
+
+`testdata/fractional-index.json` holds the shared key vectors.
+The TypeScript package and the Rust port both pass them.
+Run `pnpm --filter @mirro/board-model vectors` to generate the file again.
 
 ## Related
 

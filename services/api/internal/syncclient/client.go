@@ -21,7 +21,8 @@ type Client struct {
 
 func New(addr string) *Client {
 	protocols := new(http.Protocols)
-	protocols.SetHTTP1(true)
+	// Tonic listens for h2c only, so http:// URLs must not negotiate HTTP/1.1.
+	protocols.SetHTTP1(false)
 	protocols.SetHTTP2(true)
 	protocols.SetUnencryptedHTTP2(true)
 	httpClient := &http.Client{Transport: &http.Transport{Protocols: protocols}, Timeout: 15 * time.Second}
@@ -30,6 +31,14 @@ func New(addr string) *Client {
 		baseURL = "http://" + baseURL
 	}
 	return &Client{rpc: syncpbconnect.NewBoardSyncClient(httpClient, baseURL, connect.WithGRPC())}
+}
+
+func (c *Client) GetObjects(ctx context.Context, boardID uuid.UUID) ([]*syncpb.BoardObject, error) {
+	response, err := c.rpc.GetObjects(ctx, connect.NewRequest(&syncpb.GetObjectsRequest{BoardId: boardID.String()}))
+	if err != nil {
+		return nil, toAppErr(err)
+	}
+	return response.Msg.Objects, nil
 }
 
 func (c *Client) ApplyMutations(ctx context.Context, boardID, actorID uuid.UUID, origin string, mutations []*syncpb.Mutation) ([]string, string, error) {

@@ -63,3 +63,21 @@ sql:
         out: internal/version/db
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/realtime/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/realtime/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/eval/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/eval/db
+        sql_package: pgx/v5
+        emit_empty_slices: true

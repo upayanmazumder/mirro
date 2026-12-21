@@ -40,3 +40,19 @@ type Board interface {
 	SetBoardMember(context.Context, apigen.SetBoardMemberRequestObject) (apigen.SetBoardMemberResponseObject, error)
 	RemoveBoardMember(context.Context, apigen.RemoveBoardMemberRequestObject) (apigen.RemoveBoardMemberResponseObject, error)
 }
+
+type Object interface {
+	ListBoardObjects(context.Context, apigen.ListBoardObjectsRequestObject) (apigen.ListBoardObjectsResponseObject, error)
+	CreateBoardObject(context.Context, apigen.CreateBoardObjectRequestObject) (apigen.CreateBoardObjectResponseObject, error)
+	UpdateBoardObject(context.Context, apigen.UpdateBoardObjectRequestObject) (apigen.UpdateBoardObjectResponseObject, error)
+	DeleteBoardObject(context.Context, apigen.DeleteBoardObjectRequestObject) (apigen.DeleteBoardObjectResponseObject, error)
+}
+
+type Realtime interface {
+	CreateBoardRealtimeTicket(context.Context, apigen.CreateBoardRealtimeTicketRequestObject) (apigen.CreateBoardRealtimeTicketResponseObject, error)
+	CreateNotificationRealtimeTicket(context.Context, apigen.CreateNotificationRealtimeTicketRequestObject) (apigen.CreateNotificationRealtimeTicketResponseObject, error)
+}
+
+type Eval interface {
+	CreateEvalSession(context.Context, apigen.CreateEvalSessionRequestObject) (apigen.CreateEvalSessionResponseObject, error)
+}
