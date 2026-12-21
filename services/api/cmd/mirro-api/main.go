@@ -14,14 +14,20 @@ import (
 	"time"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
+	"github.com/upayanmazumder/mirro/services/api/internal/authz"
+	"github.com/upayanmazumder/mirro/services/api/internal/board"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
+	"github.com/upayanmazumder/mirro/services/api/internal/member"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/httpserver"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/pagination"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
+	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
+	"github.com/upayanmazumder/mirro/services/api/internal/workspace"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
 )
 
@@ -71,7 +77,14 @@ func run(ctx context.Context, args []string) error {
 		if !cfg.SeedDemo {
 			return nil
 		}
-		return seed(ctx, telemetry.Logger, nil)
+		pool, err := postgres.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		return seed(ctx, telemetry.Logger, []seeder{
+			func(ctx context.Context) error { return workspace.SeedDemo(ctx, pool, cfg.DemoPassword) },
+		})
 	case "serve":
 		migrate := flags.Bool("migrate", false, "Migrate before listening")
 		if err = flags.Parse(args[1:]); err != nil {
@@ -108,8 +121,21 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	if err != nil {
 		return err
 	}
+	authorizer := authz.New(pool)
+	codec := pagination.NewCodec(cfg.CursorKey)
+	memberService := member.NewService(pool, codec)
+	workspaceService := workspace.NewService(pool, codec)
+	boardService := board.NewService(pool, codec, syncclient.New(cfg.SyncGRPCAddr))
 	startBackground(ctx, pool, cache, telemetry.Logger)
-	handler, err := httpapi.New(cfg, httpapi.Dependencies{Postgres: pool, Valkey: cache, Sync: syncHealth, Auth: auth.NewHandler(authService), Database: pool}, telemetry.Logger)
+	handler, err := httpapi.New(cfg, httpapi.Dependencies{
+		Postgres:  pool,
+		Valkey:    cache,
+		Sync:      syncHealth,
+		Auth:      auth.NewHandler(authService),
+		Workspace: workspace.NewHandler(workspaceService, memberService, authorizer),
+		Board:     board.NewHandler(boardService, memberService, authorizer),
+		Database:  pool,
+	}, telemetry.Logger)
 	if err != nil {
 		return err
 	}
