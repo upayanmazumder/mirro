@@ -9,6 +9,8 @@ properties:
   author_id:
     type: string
     format: uuid
+  author:
+    $ref: ./CommentAuthor.yaml
   body:
     type: string
     maxLength: 4000
@@ -34,6 +36,7 @@ required:
   - id
   - thread_id
   - author_id
+  - author
   - body
   - mentions
   - created_at

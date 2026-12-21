@@ -27,6 +27,7 @@ func (s *Service) CreateThread(ctx context.Context, boardID, actorID uuid.UUID, 
 func (s *Service) createThread(ctx context.Context, boardID, authorID uuid.UUID, input apigen.ThreadInput) (apigen.Thread, error) {
 	var thread db.CommentThread
 	var comment db.Comment
+	var authors map[uuid.UUID]apigen.CommentAuthor
 	err := postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		var err error
@@ -41,16 +42,21 @@ func (s *Service) createThread(ctx context.Context, boardID, authorID uuid.UUID,
 			return err
 		}
 		comment, err = insertComment(ctx, tx, q, boardID, uuid.UUID(thread.ID.Bytes), authorID, input.Body, false)
+		if err != nil {
+			return err
+		}
+		authors, err = loadAuthors(ctx, q, []db.CommentThread{thread}, []db.Comment{comment})
 		return err
 	})
 	if err != nil {
 		return apigen.Thread{}, err
 	}
-	return threadResponse(thread, []db.Comment{comment}), nil
+	return threadResponse(thread, []db.Comment{comment}, authors), nil
 }
 
 func (s *Service) CreateComment(ctx context.Context, threadID, boardID, actorID uuid.UUID, body string) (apigen.Comment, error) {
 	var comment db.Comment
+	var authors map[uuid.UUID]apigen.CommentAuthor
 	err := postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if _, err := q.GetThreadForBoard(ctx, db.GetThreadForBoardParams{ID: pgUUID(threadID), BoardID: pgUUID(boardID)}); err != nil {
@@ -61,12 +67,16 @@ func (s *Service) CreateComment(ctx context.Context, threadID, boardID, actorID 
 		}
 		var err error
 		comment, err = insertComment(ctx, tx, q, boardID, threadID, actorID, body, true)
+		if err != nil {
+			return err
+		}
+		authors, err = loadAuthors(ctx, q, nil, []db.Comment{comment})
 		return err
 	})
 	if err != nil {
 		return apigen.Comment{}, err
 	}
-	return commentResponse(comment), nil
+	return commentResponse(comment, authors), nil
 }
 
 func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threadID, actorID uuid.UUID, body string, notifyReplies bool) (db.Comment, error) {
@@ -128,6 +138,7 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 
 func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID uuid.UUID, body string) (apigen.Comment, error) {
 	var updated db.Comment
+	var authors map[uuid.UUID]apigen.CommentAuthor
 	err := postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		row, err := q.GetCommentForWrite(ctx, pgUUID(commentID))
@@ -154,6 +165,10 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 		if err != nil {
 			return err
 		}
+		authors, err = loadAuthors(ctx, q, nil, []db.Comment{updated})
+		if err != nil {
+			return err
+		}
 		previous := uuidSet(row.Mentions)
 		added := make([]uuid.UUID, 0, len(mentioned))
 		for _, id := range mentioned {
@@ -175,7 +190,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 	if err != nil {
 		return apigen.Comment{}, err
 	}
-	return commentResponse(updated), nil
+	return commentResponse(updated, authors), nil
 }
 
 func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID uuid.UUID) error {
@@ -212,6 +227,7 @@ func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID
 func (s *Service) ResolveThread(ctx context.Context, threadID, boardID uuid.UUID, resolved bool) (apigen.Thread, error) {
 	var thread db.CommentThread
 	var comments []db.Comment
+	var authors map[uuid.UUID]apigen.CommentAuthor
 	err := postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		if _, err := q.GetThreadForBoard(ctx, db.GetThreadForBoardParams{ID: pgUUID(threadID), BoardID: pgUUID(boardID)}); err != nil {
@@ -229,6 +245,10 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID uuid.UUID
 		if err != nil {
 			return err
 		}
+		authors, err = loadAuthors(ctx, q, []db.CommentThread{thread}, comments)
+		if err != nil {
+			return err
+		}
 		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.ThreadUpdatedEvent{
 			Type:     apigen.ThreadUpdated,
 			BoardId:  boardID,
@@ -238,7 +258,7 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID uuid.UUID
 	if err != nil {
 		return apigen.Thread{}, err
 	}
-	return threadResponse(thread, comments), nil
+	return threadResponse(thread, comments, authors), nil
 }
 
 func accessibleMentions(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {

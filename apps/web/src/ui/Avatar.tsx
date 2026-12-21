@@ -5,7 +5,7 @@ function safeAvatar(url: string | null): string | null {
   return url?.startsWith("https://") ? url : null;
 }
 
-export function Avatar({ user }: { user: User }) {
+export function Avatar({ user }: { user: Pick<User, "name" | "avatar_url"> }) {
   const src = safeAvatar(user.avatar_url);
   return src ? (
     <img src={src} alt={user.name} className="size-8 rounded-full" />

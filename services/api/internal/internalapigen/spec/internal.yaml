@@ -522,6 +522,24 @@ components:
         - anchor_x
         - anchor_y
         - body
+    CommentAuthor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        avatar_url:
+          type:
+            - string
+            - "null"
+          format: uri
+          pattern: ^https://
+      required:
+        - id
+        - name
+        - avatar_url
     Comment:
       type: object
       properties:
@@ -534,6 +552,8 @@ components:
         author_id:
           type: string
           format: uuid
+        author:
+          $ref: "#/components/schemas/CommentAuthor"
         body:
           type: string
           maxLength: 4000
@@ -559,6 +579,7 @@ components:
         - id
         - thread_id
         - author_id
+        - author
         - body
         - mentions
         - created_at
@@ -593,6 +614,8 @@ components:
         created_by:
           type: string
           format: uuid
+        author:
+          $ref: "#/components/schemas/CommentAuthor"
         created_at:
           type: string
           format: date-time
@@ -608,6 +631,7 @@ components:
         - anchor_y
         - resolved_at
         - created_by
+        - author
         - created_at
         - comments
   responses:

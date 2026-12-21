@@ -20,6 +20,7 @@ THREAD_ID = UUID("018f0000-0000-7000-8000-000000000004")
 
 
 def thread_payload() -> dict[str, Any]:
+    author_id = "018f0000-0000-7000-8000-000000000005"
     return {
         "id": str(THREAD_ID),
         "board_id": str(BOARD_ID),
@@ -27,7 +28,8 @@ def thread_payload() -> dict[str, Any]:
         "anchor_x": 10.0,
         "anchor_y": 20.0,
         "resolved_at": None,
-        "created_by": str(UUID("018f0000-0000-7000-8000-000000000005")),
+        "created_by": author_id,
+        "author": {"id": author_id, "name": "Mirro AI", "avatar_url": None},
         "created_at": NOW.isoformat(),
         "comments": [],
     }

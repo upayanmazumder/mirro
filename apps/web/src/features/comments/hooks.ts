@@ -1,13 +1,9 @@
 import { objectsMap, readObject, type BoardObject } from "@mirro/board-model";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
 import { mutations } from "../../api/mutations";
-import { membersQuery, threadsQuery } from "./queries";
+import { threadsQuery } from "./queries";
 
 const NO_OBJECTS: ReadonlyMap<string, BoardObject> = new Map();
 
@@ -52,17 +48,6 @@ export function useBoardObjects(
 
 const noSubscribe = () => () => undefined;
 const noObjects = () => NO_OBJECTS;
-
-/** Member names for authors. The UI still works when the member list fails. */
-export function useMemberNames(boardId: string) {
-  const members = useInfiniteQuery(membersQuery(boardId));
-  const names = new Map(
-    (members.data?.pages ?? [])
-      .flatMap((page) => page.items)
-      .map(({ user }) => [user.id, user.name]),
-  );
-  return (userId: string) => names.get(userId) ?? "A board member";
-}
 
 /** The comment mutations. Each one refetches the threads when it settles. */
 export function useThreadMutations(boardId: string) {

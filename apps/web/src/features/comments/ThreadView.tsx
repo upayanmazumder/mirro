@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { Comment, Thread } from "../../api/gen";
+import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Switch } from "../../ui/Switch";
 import { CommentComposer } from "./CommentComposer";
-import { useMemberNames, useThreadMutations } from "./hooks";
+import { useThreadMutations } from "./hooks";
 import { parseMentions } from "./mentions";
 
 type ThreadViewProps = {
@@ -21,7 +22,6 @@ export function ThreadView({
   userId,
   canComment,
 }: ThreadViewProps) {
-  const nameOf = useMemberNames(boardId);
   const { updateThread, createComment } = useThreadMutations(boardId);
   const resolved = thread.resolved_at !== null;
   const error = updateThread.error ?? createComment.error;
@@ -45,7 +45,6 @@ export function ThreadView({
             key={comment.id}
             boardId={boardId}
             comment={comment}
-            author={nameOf(comment.author_id)}
             isOwn={comment.author_id === userId}
           />
         ))}
@@ -90,12 +89,10 @@ export function CommentBody({ body }: { body: string }) {
 function CommentItem({
   boardId,
   comment,
-  author,
   isOwn,
 }: {
   boardId: string;
   comment: Comment;
-  author: string;
   isOwn: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -105,8 +102,9 @@ function CommentItem({
 
   return (
     <li className="rounded-control border-grid flex flex-col gap-1 border p-2">
-      <span className="text-sm">
-        <span className="font-bold">{author}</span> ·{" "}
+      <span className="flex items-center gap-2 text-sm">
+        <Avatar user={comment.author} />
+        <span className="font-bold">{comment.author.name}</span> ·{" "}
         <time dateTime={comment.created_at}>
           {new Date(comment.created_at).toLocaleString()}
         </time>

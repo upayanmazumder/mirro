@@ -389,10 +389,17 @@ export type RestoreResult = {
   pre_restore_version_id: string;
 };
 
+export type CommentAuthor = {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+};
+
 export type Comment = {
   id: string;
   thread_id: string;
   author_id: string;
+  author: CommentAuthor;
   body: string;
   mentions: Array<string>;
   created_at: string;
@@ -408,6 +415,7 @@ export type Thread = {
   anchor_y: number;
   resolved_at: string | null;
   created_by: string;
+  author: CommentAuthor;
   created_at: string;
   comments: Array<Comment>;
 };

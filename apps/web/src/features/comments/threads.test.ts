@@ -11,6 +11,7 @@ const thread = (id: string, objectId: string | null): Thread => ({
   anchor_y: 0,
   resolved_at: null,
   created_by: "user",
+  author: { id: "user", name: "User", avatar_url: null },
   created_at: "2026-12-21T10:00:00Z",
   comments: [],
 });

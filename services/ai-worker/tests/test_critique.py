@@ -26,6 +26,7 @@ class ThreadApi(FakeInternalApi):
         if self.fail_at == len(self.threads):
             raise InternalApiTransportError("offline")
         thread_id = uuid4()
+        author_id = uuid4()
         self.threads.append((board_id, thread, thread_id))
         return Thread.model_validate(
             {
@@ -35,7 +36,12 @@ class ThreadApi(FakeInternalApi):
                 "anchor_x": thread.anchor_x,
                 "anchor_y": thread.anchor_y,
                 "resolved_at": None,
-                "created_by": str(uuid4()),
+                "created_by": str(author_id),
+                "author": {
+                    "id": str(author_id),
+                    "name": "Mirro AI",
+                    "avatar_url": None,
+                },
                 "created_at": "2026-12-21T00:00:00Z",
                 "comments": [],
             }

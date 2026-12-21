@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, RootModel
+from pydantic import AnyUrl, AwareDatetime, BaseModel, Field, RootModel
 
 
 class AiJobKind(
@@ -216,10 +216,17 @@ class ThreadInput(BaseModel):
     ]
 
 
+class CommentAuthor(BaseModel):
+    id: UUID
+    name: str
+    avatar_url: AnyUrl | None
+
+
 class Comment(BaseModel):
     id: UUID
     thread_id: UUID
     author_id: UUID
+    author: CommentAuthor
     body: Annotated[str, Field(max_length=4000)]
     mentions: list[UUID]
     created_at: AwareDatetime
@@ -235,5 +242,6 @@ class Thread(BaseModel):
     anchor_y: Annotated[float, Field(ge=-10000000.0, le=10000000.0)]
     resolved_at: AwareDatetime | None
     created_by: UUID
+    author: CommentAuthor
     created_at: AwareDatetime
     comments: list[Comment]
