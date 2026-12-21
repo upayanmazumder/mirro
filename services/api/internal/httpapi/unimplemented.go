@@ -28,26 +28,6 @@ func (unimplemented) CreateAiJob(context.Context, apigen.CreateAiJobRequestObjec
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) ListBoardObjects(context.Context, apigen.ListBoardObjectsRequestObject) (apigen.ListBoardObjectsResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) CreateBoardObject(context.Context, apigen.CreateBoardObjectRequestObject) (apigen.CreateBoardObjectResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) DeleteBoardObject(context.Context, apigen.DeleteBoardObjectRequestObject) (apigen.DeleteBoardObjectResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) UpdateBoardObject(context.Context, apigen.UpdateBoardObjectRequestObject) (apigen.UpdateBoardObjectResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) CreateBoardRealtimeTicket(context.Context, apigen.CreateBoardRealtimeTicketRequestObject) (apigen.CreateBoardRealtimeTicketResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) ListThreads(context.Context, apigen.ListThreadsRequestObject) (apigen.ListThreadsResponseObject, error) {
 	return nil, pendingFeature{}
 }
@@ -76,19 +56,11 @@ func (unimplemented) UpdateComment(context.Context, apigen.UpdateCommentRequestO
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) CreateEvalSession(context.Context, apigen.CreateEvalSessionRequestObject) (apigen.CreateEvalSessionResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) ListNotifications(context.Context, apigen.ListNotificationsRequestObject) (apigen.ListNotificationsResponseObject, error) {
 	return nil, pendingFeature{}
 }
 
 func (unimplemented) ReadNotifications(context.Context, apigen.ReadNotificationsRequestObject) (apigen.ReadNotificationsResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) CreateNotificationRealtimeTicket(context.Context, apigen.CreateNotificationRealtimeTicketRequestObject) (apigen.CreateNotificationRealtimeTicketResponseObject, error) {
 	return nil, pendingFeature{}
 }
 
