@@ -45,6 +45,18 @@ pub(crate) fn restorable_value(
             Ok(Value::String(parent.to_owned()))
         }
         "style" => Ok(parse_style(&value)?.to_json()),
+        "locked" => value.as_bool().map(Value::Bool).ok_or_else(invalid),
+        "points" => {
+            if kind.is_some_and(|value| value != "path") {
+                return Err(invalid());
+            }
+            Ok(Value::Array(
+                super::parse_points(&value)?
+                    .into_iter()
+                    .map(super::number_json)
+                    .collect(),
+            ))
+        }
         "from" | "to" => {
             if kind.is_some_and(|value| value != "connector") {
                 return Err(invalid());
@@ -113,6 +125,15 @@ pub(crate) fn parse_deleted(value: &Value) -> Result<DocumentObject, StoreError>
         };
     }
     let [from, to] = endpoints;
+    let points = match object.get("points") {
+        Some(value) if kind == "path" => super::parse_points(value)?,
+        None if kind != "path" => Vec::new(),
+        _ => return Err(invalid()),
+    };
+    let locked = match object.get("locked") {
+        None => false,
+        Some(value) => value.as_bool().ok_or_else(invalid)?,
+    };
     Ok(DocumentObject {
         id: id.to_owned(),
         kind: kind.to_owned(),
@@ -130,5 +151,7 @@ pub(crate) fn parse_deleted(value: &Value) -> Result<DocumentObject, StoreError>
         updated_at,
         from,
         to,
+        points,
+        locked,
     })
 }

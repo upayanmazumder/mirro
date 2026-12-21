@@ -12,6 +12,7 @@ import {
   finite,
   limitText,
   sanitizeEndpoint,
+  sanitizePoints,
   sanitizeStyle,
   size,
 } from "./limits";
@@ -133,6 +134,10 @@ export function createObject(
 ): string {
   if (!OBJECT_TYPES.includes(input.type))
     throw new RangeError("type is not supported.");
+  if (input.type !== "path" && input.points !== undefined)
+    throw new RangeError("Only paths have points.");
+  const points =
+    input.type === "path" ? sanitizePoints(input.points ?? []) : undefined;
   const objects = objectsMap(doc);
   if (objects.size >= MAX_OBJECTS) throw new BoardFullError();
   const now = options.now ?? Date.now();
@@ -149,6 +154,8 @@ export function createObject(
     map.set("updatedAt", now);
     map.set("rotation", 0);
     map.set("parent", null);
+    map.set("locked", input.locked ?? false);
+    if (points !== undefined) map.set("points", Y.Array.from(points));
     writeGeometry(map, input);
     writeText(map, input.text ?? "");
     writeStyle(map, input.style ?? {});
@@ -186,9 +193,26 @@ export function updateObject(
   const map = objects.get(id);
   const object = map === undefined ? null : readObject(map);
   if (map === undefined || object === null) return false;
+  if (object.locked && patch.locked !== false) return false;
+  if (patch.points !== undefined && object.type !== "path")
+    throw new RangeError("Only paths have points.");
+  const points =
+    patch.points === undefined ? undefined : sanitizePoints(patch.points);
   doc.transact(() => {
     let changed = false;
     let moved = false;
+    if (patch.locked !== undefined)
+      changed = setField(map, "locked", patch.locked) || changed;
+    if (points !== undefined) {
+      const current = map.get("points");
+      if (
+        !(current instanceof Y.Array) ||
+        !sameValue(current.toArray(), points)
+      ) {
+        map.set("points", Y.Array.from(points));
+        changed = true;
+      }
+    }
     if (object.type === "connector") {
       if (patch.from !== undefined)
         changed =
@@ -200,7 +224,7 @@ export function updateObject(
       if (changed) writeConnectorPath(objects, map);
     } else {
       moved = writeGeometry(map, patch);
-      changed = moved;
+      changed = moved || changed;
     }
     if (patch.text !== undefined)
       changed = writeText(map, patch.text) || changed;
@@ -226,7 +250,12 @@ export function deleteObjects(
   options: EditOptions = {},
 ): string[] {
   const objects = objectsMap(doc);
-  const removed = new Set([...ids].filter((id) => objects.has(id)));
+  const removed = new Set(
+    [...ids].filter((id) => {
+      const map = objects.get(id);
+      return map !== undefined && map.get("locked") !== true;
+    }),
+  );
   if (removed.size === 0) return [];
   const resolve = lookup(objects);
   doc.transact(() => {

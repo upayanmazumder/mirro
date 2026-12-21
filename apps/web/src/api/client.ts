@@ -4,6 +4,21 @@ import { toApiError } from "./errors";
 import { client } from "./gen/client.gen";
 import { getConfigOptions } from "./gen/@tanstack/react-query.gen";
 import { getValidRequestBody } from "./gen/core/utils.gen";
+import { getVersionObjects } from "./gen/sdk.gen";
+
+/** Loads a saved version without restoring it or changing the live board. */
+export async function loadVersionObjects(
+  boardId: string,
+  versionId: string,
+  signal?: AbortSignal,
+) {
+  const { data } = await getVersionObjects({
+    path: { board_id: boardId, version_id: versionId },
+    signal,
+    throwOnError: true,
+  });
+  return data.objects;
+}
 
 const validateResponses = import.meta.env.MODE !== "production";
 

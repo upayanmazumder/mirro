@@ -36,6 +36,8 @@ fn sticky(id: &str, text: &str) -> rpc::BoardObject {
         updated_at: 0,
         from: None,
         to: None,
+        points: Vec::new(),
+        locked: false,
     }
 }
 

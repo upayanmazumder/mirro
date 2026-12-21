@@ -35,6 +35,9 @@ const (
 const (
 	// BoardSyncGetObjectsProcedure is the fully-qualified name of the BoardSync's GetObjects RPC.
 	BoardSyncGetObjectsProcedure = "/mirro.sync.v1.BoardSync/GetObjects"
+	// BoardSyncGetVersionObjectsProcedure is the fully-qualified name of the BoardSync's
+	// GetVersionObjects RPC.
+	BoardSyncGetVersionObjectsProcedure = "/mirro.sync.v1.BoardSync/GetVersionObjects"
 	// BoardSyncApplyMutationsProcedure is the fully-qualified name of the BoardSync's ApplyMutations
 	// RPC.
 	BoardSyncApplyMutationsProcedure = "/mirro.sync.v1.BoardSync/ApplyMutations"
@@ -51,6 +54,7 @@ const (
 // BoardSyncClient is a client for the mirro.sync.v1.BoardSync service.
 type BoardSyncClient interface {
 	GetObjects(context.Context, *connect.Request[syncpb.GetObjectsRequest]) (*connect.Response[syncpb.GetObjectsResponse], error)
+	GetVersionObjects(context.Context, *connect.Request[syncpb.GetVersionObjectsRequest]) (*connect.Response[syncpb.GetVersionObjectsResponse], error)
 	ApplyMutations(context.Context, *connect.Request[syncpb.ApplyMutationsRequest]) (*connect.Response[syncpb.ApplyMutationsResponse], error)
 	RevertChangeset(context.Context, *connect.Request[syncpb.RevertChangesetRequest]) (*connect.Response[syncpb.RevertChangesetResponse], error)
 	SaveVersion(context.Context, *connect.Request[syncpb.SaveVersionRequest]) (*connect.Response[syncpb.SaveVersionResponse], error)
@@ -72,6 +76,12 @@ func NewBoardSyncClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+BoardSyncGetObjectsProcedure,
 			connect.WithSchema(boardSyncMethods.ByName("GetObjects")),
+			connect.WithClientOptions(opts...),
+		),
+		getVersionObjects: connect.NewClient[syncpb.GetVersionObjectsRequest, syncpb.GetVersionObjectsResponse](
+			httpClient,
+			baseURL+BoardSyncGetVersionObjectsProcedure,
+			connect.WithSchema(boardSyncMethods.ByName("GetVersionObjects")),
 			connect.WithClientOptions(opts...),
 		),
 		applyMutations: connect.NewClient[syncpb.ApplyMutationsRequest, syncpb.ApplyMutationsResponse](
@@ -103,16 +113,22 @@ func NewBoardSyncClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 
 // boardSyncClient implements BoardSyncClient.
 type boardSyncClient struct {
-	getObjects      *connect.Client[syncpb.GetObjectsRequest, syncpb.GetObjectsResponse]
-	applyMutations  *connect.Client[syncpb.ApplyMutationsRequest, syncpb.ApplyMutationsResponse]
-	revertChangeset *connect.Client[syncpb.RevertChangesetRequest, syncpb.RevertChangesetResponse]
-	saveVersion     *connect.Client[syncpb.SaveVersionRequest, syncpb.SaveVersionResponse]
-	restoreVersion  *connect.Client[syncpb.RestoreVersionRequest, syncpb.RestoreVersionResponse]
+	getObjects        *connect.Client[syncpb.GetObjectsRequest, syncpb.GetObjectsResponse]
+	getVersionObjects *connect.Client[syncpb.GetVersionObjectsRequest, syncpb.GetVersionObjectsResponse]
+	applyMutations    *connect.Client[syncpb.ApplyMutationsRequest, syncpb.ApplyMutationsResponse]
+	revertChangeset   *connect.Client[syncpb.RevertChangesetRequest, syncpb.RevertChangesetResponse]
+	saveVersion       *connect.Client[syncpb.SaveVersionRequest, syncpb.SaveVersionResponse]
+	restoreVersion    *connect.Client[syncpb.RestoreVersionRequest, syncpb.RestoreVersionResponse]
 }
 
 // GetObjects calls mirro.sync.v1.BoardSync.GetObjects.
 func (c *boardSyncClient) GetObjects(ctx context.Context, req *connect.Request[syncpb.GetObjectsRequest]) (*connect.Response[syncpb.GetObjectsResponse], error) {
 	return c.getObjects.CallUnary(ctx, req)
+}
+
+// GetVersionObjects calls mirro.sync.v1.BoardSync.GetVersionObjects.
+func (c *boardSyncClient) GetVersionObjects(ctx context.Context, req *connect.Request[syncpb.GetVersionObjectsRequest]) (*connect.Response[syncpb.GetVersionObjectsResponse], error) {
+	return c.getVersionObjects.CallUnary(ctx, req)
 }
 
 // ApplyMutations calls mirro.sync.v1.BoardSync.ApplyMutations.
@@ -138,6 +154,7 @@ func (c *boardSyncClient) RestoreVersion(ctx context.Context, req *connect.Reque
 // BoardSyncHandler is an implementation of the mirro.sync.v1.BoardSync service.
 type BoardSyncHandler interface {
 	GetObjects(context.Context, *connect.Request[syncpb.GetObjectsRequest]) (*connect.Response[syncpb.GetObjectsResponse], error)
+	GetVersionObjects(context.Context, *connect.Request[syncpb.GetVersionObjectsRequest]) (*connect.Response[syncpb.GetVersionObjectsResponse], error)
 	ApplyMutations(context.Context, *connect.Request[syncpb.ApplyMutationsRequest]) (*connect.Response[syncpb.ApplyMutationsResponse], error)
 	RevertChangeset(context.Context, *connect.Request[syncpb.RevertChangesetRequest]) (*connect.Response[syncpb.RevertChangesetResponse], error)
 	SaveVersion(context.Context, *connect.Request[syncpb.SaveVersionRequest]) (*connect.Response[syncpb.SaveVersionResponse], error)
@@ -155,6 +172,12 @@ func NewBoardSyncHandler(svc BoardSyncHandler, opts ...connect.HandlerOption) (s
 		BoardSyncGetObjectsProcedure,
 		svc.GetObjects,
 		connect.WithSchema(boardSyncMethods.ByName("GetObjects")),
+		connect.WithHandlerOptions(opts...),
+	)
+	boardSyncGetVersionObjectsHandler := connect.NewUnaryHandler(
+		BoardSyncGetVersionObjectsProcedure,
+		svc.GetVersionObjects,
+		connect.WithSchema(boardSyncMethods.ByName("GetVersionObjects")),
 		connect.WithHandlerOptions(opts...),
 	)
 	boardSyncApplyMutationsHandler := connect.NewUnaryHandler(
@@ -185,6 +208,8 @@ func NewBoardSyncHandler(svc BoardSyncHandler, opts ...connect.HandlerOption) (s
 		switch r.URL.Path {
 		case BoardSyncGetObjectsProcedure:
 			boardSyncGetObjectsHandler.ServeHTTP(w, r)
+		case BoardSyncGetVersionObjectsProcedure:
+			boardSyncGetVersionObjectsHandler.ServeHTTP(w, r)
 		case BoardSyncApplyMutationsProcedure:
 			boardSyncApplyMutationsHandler.ServeHTTP(w, r)
 		case BoardSyncRevertChangesetProcedure:
@@ -204,6 +229,10 @@ type UnimplementedBoardSyncHandler struct{}
 
 func (UnimplementedBoardSyncHandler) GetObjects(context.Context, *connect.Request[syncpb.GetObjectsRequest]) (*connect.Response[syncpb.GetObjectsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("mirro.sync.v1.BoardSync.GetObjects is not implemented"))
+}
+
+func (UnimplementedBoardSyncHandler) GetVersionObjects(context.Context, *connect.Request[syncpb.GetVersionObjectsRequest]) (*connect.Response[syncpb.GetVersionObjectsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("mirro.sync.v1.BoardSync.GetVersionObjects is not implemented"))
 }
 
 func (UnimplementedBoardSyncHandler) ApplyMutations(context.Context, *connect.Request[syncpb.ApplyMutationsRequest]) (*connect.Response[syncpb.ApplyMutationsResponse], error) {

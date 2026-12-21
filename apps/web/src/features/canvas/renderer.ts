@@ -1,7 +1,11 @@
-import { connectorPath, type ShapeObject } from "@mirro/board-model";
+import {
+  connectorPath,
+  type PathObject,
+  type ShapeObject,
+} from "@mirro/board-model";
 import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
 import { viewport, zoomBucket, type Camera } from "./camera";
-import { paintConnector, paintShape, type Theme } from "./draw";
+import { paintConnector, paintPath, paintShape, type Theme } from "./draw";
 import type { ArrangeMotion } from "./motion";
 import { paintOverlay, type OverlayState } from "./overlay";
 import type { Scene } from "./scene";
@@ -150,7 +154,7 @@ export class Renderer {
 
   private paintCached(
     ctx: CanvasRenderingContext2D,
-    object: ShapeObject,
+    object: ShapeObject | PathObject,
     scale: number,
     showText: boolean,
   ): void {
@@ -158,10 +162,19 @@ export class Renderer {
     ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
     ctx.rotate((object.rotation * Math.PI) / 180);
     ctx.translate(-object.w / 2, -object.h / 2);
-    const bitmap = this.bitmap(object, zoomBucket(scale), showText);
-    if (bitmap === null) paintShape(ctx, object, this.theme, showText);
-    else
-      ctx.drawImage(bitmap, -PAD, -PAD, object.w + PAD * 2, object.h + PAD * 2);
+    if (object.type === "path") paintPath(ctx, object, this.theme);
+    else {
+      const bitmap = this.bitmap(object, zoomBucket(scale), showText);
+      if (bitmap === null) paintShape(ctx, object, this.theme, showText);
+      else
+        ctx.drawImage(
+          bitmap,
+          -PAD,
+          -PAD,
+          object.w + PAD * 2,
+          object.h + PAD * 2,
+        );
+    }
     ctx.restore();
   }
 }

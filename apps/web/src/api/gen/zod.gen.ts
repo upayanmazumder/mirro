@@ -102,6 +102,7 @@ export const zConfig = z.object({
 export const zStyle = z.object({
   fill: z.string().max(100).optional(),
   stroke: z.string().max(100).optional(),
+  strokeWidth: z.number().gte(1).lte(24).optional(),
   fontSize: z.number().gte(1).lte(1000).optional(),
   align: z.enum(["left", "center", "right"]).optional(),
 });
@@ -113,9 +114,25 @@ export const zEndpoint = z.object({
   y: z.number().gte(-10000000).lte(10000000),
 });
 
+/**
+ * Flat x,y pairs relative to the path position. The number of values must be even.
+ */
+export const zPathPoints = z
+  .array(z.number().gte(-10000000).lte(10000000))
+  .min(4)
+  .max(4000);
+
 export const zBoardObject = z.object({
   id: z.string(),
-  type: z.enum(["sticky", "rect", "ellipse", "text", "connector", "frame"]),
+  type: z.enum([
+    "sticky",
+    "rect",
+    "ellipse",
+    "text",
+    "connector",
+    "frame",
+    "path",
+  ]),
   x: z.number().gte(-10000000).lte(10000000),
   y: z.number().gte(-10000000).lte(10000000),
   w: z.number().gte(0).lte(10000000),
@@ -126,6 +143,8 @@ export const zBoardObject = z.object({
   style: zStyle.optional(),
   from: zEndpoint.optional(),
   to: zEndpoint.optional(),
+  points: zPathPoints.optional(),
+  locked: z.boolean().optional().default(false),
   z: z.string().optional(),
   createdBy: z.uuid().optional(),
   createdAt: z.coerce
@@ -311,11 +330,21 @@ export const zObjects = z.object({
  * Unknown fields are ignored. Numbers must be finite. The board supports at most 20,000 objects.
  */
 export const zCreateObjectInput = z.object({
-  type: z.enum(["sticky", "rect", "ellipse", "text", "connector", "frame"]),
+  type: z.enum([
+    "sticky",
+    "rect",
+    "ellipse",
+    "text",
+    "connector",
+    "frame",
+    "path",
+  ]),
   x: z.number().gte(-10000000).lte(10000000),
   y: z.number().gte(-10000000).lte(10000000),
   w: z.number().gte(0).lte(10000000),
   h: z.number().gte(0).lte(10000000),
+  points: zPathPoints.optional(),
+  locked: z.boolean().optional().default(false),
   text: z.string().max(10000),
   rotation: z.number().gte(-10000000).lte(10000000).optional(),
   parent: z.string().nullish(),
@@ -336,6 +365,8 @@ export const zPatchObjectInput = z.object({
   y: z.number().gte(-10000000).lte(10000000).optional(),
   w: z.number().gte(0).lte(10000000).optional(),
   h: z.number().gte(0).lte(10000000).optional(),
+  points: zPathPoints.optional(),
+  locked: z.boolean().optional(),
   text: z.string().max(10000).optional(),
   rotation: z.number().gte(-10000000).lte(10000000).optional(),
   parent: z.string().nullish(),
@@ -1097,6 +1128,16 @@ export const zSaveVersionPath = z.object({
  * Successful response.
  */
 export const zSaveVersionResponse = zVersion;
+
+export const zGetVersionObjectsPath = z.object({
+  board_id: z.uuid(),
+  version_id: z.uuid(),
+});
+
+/**
+ * Objects from the saved version. The live board is unchanged.
+ */
+export const zGetVersionObjectsResponse = zObjects;
 
 export const zRestoreVersionPath = z.object({
   board_id: z.uuid(),

@@ -130,6 +130,77 @@ fn rejects_more_than_twenty_thousand_objects() {
 }
 
 #[test]
+fn locks_apply_sequentially_and_reject_the_whole_batch() -> anyhow::Result<()> {
+    let doc = Doc::new();
+    let actor = actor();
+    let mut path = object(sync::ObjectType::Path, 0.0);
+    path.id = "pen".to_owned();
+    path.points = vec![0.0, 0.0, 20.0, 30.0];
+    path.locked = true;
+    let locked = prost_types::Value {
+        kind: Some(prost_types::value::Kind::BoolValue(true)),
+    };
+    let unlocked = prost_types::Value {
+        kind: Some(prost_types::value::Kind::BoolValue(false)),
+    };
+    apply(&doc, &actor, "test", &[create(path)], NOW)?;
+    for (field, value) in [
+        ("x", number(1.0)),
+        ("y", number(1.0)),
+        ("w", number(1.0)),
+        ("h", number(1.0)),
+        ("rotation", number(1.0)),
+        ("text", string("changed")),
+        ("parent", string("frame")),
+        ("style", structure(&[("strokeWidth", number(4.0))])),
+    ] {
+        assert!(matches!(
+            apply(
+                &doc,
+                &actor,
+                "test",
+                &[update("pen", &[(field, value)])],
+                NOW
+            ),
+            Err(StoreError::Locked)
+        ));
+    }
+    let batch = [create(object(sync::ObjectType::Sticky, 0.0)), delete("pen")];
+    assert!(matches!(
+        apply(&doc, &actor, "test", &batch, NOW),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(document::snapshot(&doc)?.count, 1);
+    apply(
+        &doc,
+        &actor,
+        "test",
+        &[update(
+            "pen",
+            &[("locked", unlocked.clone()), ("x", number(5.0))],
+        )],
+        NOW,
+    )?;
+    let batch = [
+        update("pen", &[("locked", locked)]),
+        update("pen", &[("text", string("blocked"))]),
+    ];
+    assert!(matches!(
+        apply(&doc, &actor, "test", &batch, NOW),
+        Err(StoreError::Locked)
+    ));
+    apply(
+        &doc,
+        &actor,
+        "test",
+        &[update("pen", &[("locked", unlocked)]), delete("pen")],
+        NOW,
+    )?;
+    assert_eq!(document::snapshot(&doc)?.count, 0);
+    Ok(())
+}
+
+#[test]
 fn validates_helper_boundaries() {
     assert!(validate::validate_id("retro-frame-0").is_ok());
     assert!(validate::validate_id("").is_err());

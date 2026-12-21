@@ -1,5 +1,5 @@
 import { connectorPath, type Rect } from "@mirro/board-model";
-import { paintConnector, paintShape } from "../draw";
+import { paintConnector, paintPath, paintShape } from "../draw";
 import type { ExportInput } from "./area";
 
 /** The PNG has two pixels for each canvas unit, so it stays sharp on dense screens. */
@@ -30,7 +30,8 @@ export function paintBoard(
     ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
     ctx.rotate((object.rotation * Math.PI) / 180);
     ctx.translate(-object.w / 2, -object.h / 2);
-    paintShape(ctx, object, theme, true);
+    if (object.type === "path") paintPath(ctx, object, theme);
+    else paintShape(ctx, object, theme, true);
     ctx.restore();
   }
 }

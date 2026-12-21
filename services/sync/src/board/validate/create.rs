@@ -23,6 +23,8 @@ pub(crate) struct CreateValues {
     pub style: Style,
     pub from: Option<Endpoint>,
     pub to: Option<Endpoint>,
+    pub points: Vec<f64>,
+    pub locked: bool,
 }
 
 fn object_type(value: i32) -> Result<&'static str, StoreError> {
@@ -33,6 +35,7 @@ fn object_type(value: i32) -> Result<&'static str, StoreError> {
         Ok(sync::ObjectType::Text) => Ok("text"),
         Ok(sync::ObjectType::Connector) => Ok("connector"),
         Ok(sync::ObjectType::Frame) => Ok("frame"),
+        Ok(sync::ObjectType::Path) => Ok("path"),
         _ => Err(invalid()),
     }
 }
@@ -85,6 +88,16 @@ pub(crate) fn parse_create(object: &sync::BoardObject) -> Result<CreateValues, S
         Some(object.z.clone())
     };
     let kind = object_type(object.r#type)?;
+    if kind == "path" {
+        if !(4..=4000).contains(&object.points.len()) || !object.points.len().is_multiple_of(2) {
+            return Err(invalid());
+        }
+        for point in &object.points {
+            check_range(*point, -MAX_COORDINATE, MAX_COORDINATE)?;
+        }
+    } else if !object.points.is_empty() {
+        return Err(invalid());
+    }
     check_range(object.x, -MAX_COORDINATE, MAX_COORDINATE)?;
     check_range(object.y, -MAX_COORDINATE, MAX_COORDINATE)?;
     check_range(object.w, 0.0, MAX_COORDINATE)?;
@@ -121,5 +134,7 @@ pub(crate) fn parse_create(object: &sync::BoardObject) -> Result<CreateValues, S
         style,
         from,
         to,
+        points: object.points.clone(),
+        locked: object.locked,
     })
 }

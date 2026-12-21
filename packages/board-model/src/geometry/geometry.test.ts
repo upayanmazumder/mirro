@@ -18,6 +18,7 @@ function shape(overrides: Partial<ShapeObject>): ShapeObject {
     z: "a0",
     parent: null,
     style: {},
+    locked: false,
     createdBy: "",
     createdAt: 0,
     updatedAt: 0,

@@ -32,6 +32,7 @@ import {
   getLiveness,
   getMe,
   getReadiness,
+  getVersionObjects,
   getWorkspace,
   listAiJobs,
   listBoardMembers,
@@ -134,6 +135,9 @@ import type {
   GetReadinessData,
   GetReadinessError,
   GetReadinessResponse,
+  GetVersionObjectsData,
+  GetVersionObjectsError,
+  GetVersionObjectsResponse,
   GetWorkspaceData,
   GetWorkspaceError,
   GetWorkspaceResponse,
@@ -1631,6 +1635,34 @@ export const saveVersionMutation = (
   };
   return mutationOptions;
 };
+
+export const getVersionObjectsQueryKey = (
+  options: Options<GetVersionObjectsData>,
+) => createQueryKey("getVersionObjects", options);
+
+/**
+ * Read the objects in a saved board version
+ */
+export const getVersionObjectsOptions = (
+  options: Options<GetVersionObjectsData>,
+) =>
+  queryOptions<
+    GetVersionObjectsResponse,
+    GetVersionObjectsError,
+    GetVersionObjectsResponse,
+    ReturnType<typeof getVersionObjectsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVersionObjects({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVersionObjectsQueryKey(options),
+  });
 
 /**
  * Restore a board version

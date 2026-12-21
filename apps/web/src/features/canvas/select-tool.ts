@@ -4,6 +4,7 @@ import {
   unionBounds,
   updateObject,
   type ConnectorObject,
+  type PathObject,
   type Point,
   type Rect,
   type ShapeObject,
@@ -98,14 +99,22 @@ function moveGesture(
 
 function resizeGesture(
   ctx: ToolContext,
-  target: ShapeObject,
+  target: ShapeObject | PathObject,
   handle: Handle,
 ): Gesture {
   const start: Rect = { x: target.x, y: target.y, w: target.w, h: target.h };
   const targets = snapTargets(ctx, start, new Set([target.id]));
-  const write = throttleRaf((rect: Rect) =>
-    updateObject(ctx.doc, target.id, rect),
-  );
+  const write = throttleRaf((rect: Rect) => {
+    const points =
+      target.type === "path"
+        ? target.points.map((value, index) => {
+            const previous = index % 2 === 0 ? start.w : start.h;
+            const next = index % 2 === 0 ? rect.w : rect.h;
+            return previous === 0 ? value : (value * next) / previous;
+          })
+        : undefined;
+    updateObject(ctx.doc, target.id, { ...rect, points });
+  });
   const move = (pointer: Pointer) => {
     const snap = pointer.alt
       ? { point: pointer.point, guides: NO_GUIDES }

@@ -33,6 +33,17 @@ func New(addr string) *Client {
 	return &Client{rpc: syncpbconnect.NewBoardSyncClient(httpClient, baseURL, connect.WithGRPC())}
 }
 
+func (c *Client) GetVersionObjects(ctx context.Context, boardID, versionID uuid.UUID) ([]*syncpb.BoardObject, error) {
+	response, err := c.rpc.GetVersionObjects(ctx, connect.NewRequest(&syncpb.GetVersionObjectsRequest{
+		BoardId:   boardID.String(),
+		VersionId: versionID.String(),
+	}))
+	if err != nil {
+		return nil, toAppErr(err)
+	}
+	return response.Msg.Objects, nil
+}
+
 func (c *Client) GetObjects(ctx context.Context, boardID uuid.UUID) ([]*syncpb.BoardObject, error) {
 	response, err := c.rpc.GetObjects(ctx, connect.NewRequest(&syncpb.GetObjectsRequest{BoardId: boardID.String()}))
 	if err != nil {
@@ -129,7 +140,11 @@ func toAppErr(err error) error {
 			return internalError(err)
 		}
 	case connect.CodeInvalidArgument:
-		return apperr.ValidationError()
+		domain := apperr.ValidationError()
+		if connectErr, ok := errors.AsType[*connect.Error](err); ok && connectErr.Meta().Get("mirro-validation-field") == "locked" {
+			domain.Fields = []apperr.FieldError{{Field: "locked", Code: "locked"}}
+		}
+		return domain
 	case connect.CodeUnauthenticated:
 		return apperr.Unauthenticated()
 	case connect.CodePermissionDenied:

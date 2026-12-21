@@ -24,6 +24,8 @@ func typeFromProto(kind syncpb.ObjectType) (apigen.BoardObjectType, error) {
 		return apigen.BoardObjectTypeConnector, nil
 	case syncpb.ObjectType_OBJECT_TYPE_FRAME:
 		return apigen.BoardObjectTypeFrame, nil
+	case syncpb.ObjectType_OBJECT_TYPE_PATH:
+		return apigen.BoardObjectTypePath, nil
 	default:
 		return "", fmt.Errorf("unknown object type %v", kind)
 	}
@@ -43,9 +45,24 @@ func typeToProto(kind apigen.CreateObjectInputType) (syncpb.ObjectType, error) {
 		return syncpb.ObjectType_OBJECT_TYPE_CONNECTOR, nil
 	case apigen.CreateObjectInputTypeFrame:
 		return syncpb.ObjectType_OBJECT_TYPE_FRAME, nil
+	case apigen.CreateObjectInputTypePath:
+		return syncpb.ObjectType_OBJECT_TYPE_PATH, nil
 	default:
 		return syncpb.ObjectType_OBJECT_TYPE_UNSPECIFIED, fmt.Errorf("unknown object type %q", kind)
 	}
+}
+
+// ObjectsFromProto converts live or saved board objects to the public contract.
+func ObjectsFromProto(objects []*syncpb.BoardObject) (apigen.Objects, error) {
+	items := make([]apigen.BoardObject, len(objects))
+	for i, object := range objects {
+		var err error
+		items[i], err = boardObjectFromProto(object)
+		if err != nil {
+			return apigen.Objects{}, err
+		}
+	}
+	return apigen.Objects{Objects: items}, nil
 }
 
 func boardObjectFromProto(object *syncpb.BoardObject) (apigen.BoardObject, error) {
@@ -65,6 +82,11 @@ func boardObjectFromProto(object *syncpb.BoardObject) (apigen.BoardObject, error
 		Style:  styleFromProto(object.Style),
 		From:   endpointFromProto(object.From),
 		To:     endpointFromProto(object.To),
+	}
+	locked := object.Locked
+	result.Locked = &locked
+	if object.Type == syncpb.ObjectType_OBJECT_TYPE_PATH {
+		result.Points = &object.Points
 	}
 	if object.Rotation != 0 {
 		rotation := float32(object.Rotation)
@@ -105,6 +127,11 @@ func styleFromProto(style *structpb.Struct) *apigen.Style {
 			if text, ok := value.Kind.(*structpb.Value_StringValue); ok {
 				result.Stroke = &text.StringValue
 			}
+		case "strokeWidth":
+			if number, ok := value.Kind.(*structpb.Value_NumberValue); ok {
+				width := float32(number.NumberValue)
+				result.StrokeWidth = &width
+			}
 		case "fontSize":
 			if number, ok := value.Kind.(*structpb.Value_NumberValue); ok {
 				size := float32(number.NumberValue)
@@ -119,7 +146,7 @@ func styleFromProto(style *structpb.Struct) *apigen.Style {
 			}
 		}
 	}
-	if result.Fill == nil && result.Stroke == nil && result.FontSize == nil && result.Align == nil {
+	if result.Fill == nil && result.Stroke == nil && result.StrokeWidth == nil && result.FontSize == nil && result.Align == nil {
 		return nil
 	}
 	return result
@@ -132,6 +159,9 @@ func styleMap(style *apigen.Style) map[string]any {
 	}
 	if style.Stroke != nil {
 		values["stroke"] = *style.Stroke
+	}
+	if style.StrokeWidth != nil {
+		values["strokeWidth"] = float64(*style.StrokeWidth)
 	}
 	if style.FontSize != nil {
 		values["fontSize"] = float64(*style.FontSize)

@@ -86,6 +86,12 @@ The `browser` consumer marks navigation-only routes, such as OAuth redirects, wh
 Worker-only and evaluator-only operations do not need web call sites.
 The pending web operation list is empty.
 
+## Saved version previews
+
+`GET /api/boards/{board_id}/versions/{version_id}/objects` returns `{objects}`.
+Any board reader can preview a saved version without restoring it.
+A version from another board returns `version_not_found`.
+
 ## Evaluator invariants
 
 There is no version prefix or response envelope.

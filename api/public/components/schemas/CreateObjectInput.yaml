@@ -9,6 +9,7 @@ properties:
       - text
       - connector
       - frame
+      - path
   x:
     type: number
     minimum: -10000000
@@ -25,6 +26,11 @@ properties:
     type: number
     minimum: 0
     maximum: 10000000
+  points:
+    $ref: ./PathPoints.yaml
+  locked:
+    type: boolean
+    default: false
   text:
     type: string
     maxLength: 10000

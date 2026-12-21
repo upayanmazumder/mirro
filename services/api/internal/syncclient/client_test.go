@@ -16,6 +16,15 @@ func appCode(err error) string {
 	return ""
 }
 
+func TestLockedFieldSurvivesRPCMapping(t *testing.T) {
+	rpcErr := connect.NewError(connect.CodeInvalidArgument, errors.New("validation_error"))
+	rpcErr.Meta().Set("mirro-validation-field", "locked")
+	domain, ok := errors.AsType[*apperr.Error](toAppErr(rpcErr))
+	if !ok || domain.Code != "validation_error" || len(domain.Fields) != 1 || domain.Fields[0].Field != "locked" {
+		t.Fatalf("mapped error=%+v", domain)
+	}
+}
+
 func TestStatusMapping(t *testing.T) {
 	cases := []struct {
 		code    connect.Code

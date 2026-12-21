@@ -5,9 +5,10 @@ export const OBJECT_TYPES = [
   "text",
   "connector",
   "frame",
+  "path",
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
-export type ShapeType = Exclude<ObjectType, "connector">;
+export type ShapeType = Exclude<ObjectType, "connector" | "path">;
 
 export const ANCHORS = ["top", "right", "bottom", "left", "center"] as const;
 export type Anchor = (typeof ANCHORS)[number];
@@ -30,6 +31,7 @@ export interface Rect {
 export interface Style {
   fill?: string;
   stroke?: string;
+  strokeWidth?: number;
   fontSize?: number;
   align?: TextAlign;
 }
@@ -48,6 +50,7 @@ interface ObjectBase extends Rect {
   z: string;
   parent: string | null;
   style: Style;
+  locked: boolean;
   createdBy: string;
   createdAt: number;
   updatedAt: number;
@@ -64,7 +67,12 @@ export interface ConnectorObject extends ObjectBase {
   to: Endpoint;
 }
 
-export type BoardObject = ShapeObject | ConnectorObject;
+export interface PathObject extends ObjectBase {
+  type: "path";
+  points: number[];
+}
+
+export type BoardObject = ShapeObject | ConnectorObject | PathObject;
 
 export interface ObjectInput extends Rect {
   type: ObjectType;
@@ -73,6 +81,8 @@ export interface ObjectInput extends Rect {
   z?: string;
   parent?: string | null;
   style?: Style;
+  locked?: boolean;
+  points?: number[];
   from?: Endpoint;
   to?: Endpoint;
 }
@@ -83,6 +93,8 @@ export interface ObjectPatch extends Partial<Rect> {
   z?: string;
   parent?: string | null;
   style?: Style;
+  locked?: boolean;
+  points?: number[];
   from?: Endpoint;
   to?: Endpoint;
 }

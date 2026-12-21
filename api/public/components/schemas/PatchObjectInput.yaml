@@ -16,6 +16,10 @@ properties:
     type: number
     minimum: 0
     maximum: 10000000
+  points:
+    $ref: ./PathPoints.yaml
+  locked:
+    type: boolean
   text:
     type: string
     maxLength: 10000

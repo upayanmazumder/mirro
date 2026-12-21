@@ -131,6 +131,7 @@ const (
 	BoardObjectTypeConnector BoardObjectType = "connector"
 	BoardObjectTypeEllipse   BoardObjectType = "ellipse"
 	BoardObjectTypeFrame     BoardObjectType = "frame"
+	BoardObjectTypePath      BoardObjectType = "path"
 	BoardObjectTypeRect      BoardObjectType = "rect"
 	BoardObjectTypeSticky    BoardObjectType = "sticky"
 	BoardObjectTypeText      BoardObjectType = "text"
@@ -144,6 +145,8 @@ func (e BoardObjectType) Valid() bool {
 	case BoardObjectTypeEllipse:
 		return true
 	case BoardObjectTypeFrame:
+		return true
+	case BoardObjectTypePath:
 		return true
 	case BoardObjectTypeRect:
 		return true
@@ -302,6 +305,7 @@ const (
 	CreateObjectInputTypeConnector CreateObjectInputType = "connector"
 	CreateObjectInputTypeEllipse   CreateObjectInputType = "ellipse"
 	CreateObjectInputTypeFrame     CreateObjectInputType = "frame"
+	CreateObjectInputTypePath      CreateObjectInputType = "path"
 	CreateObjectInputTypeRect      CreateObjectInputType = "rect"
 	CreateObjectInputTypeSticky    CreateObjectInputType = "sticky"
 	CreateObjectInputTypeText      CreateObjectInputType = "text"
@@ -315,6 +319,8 @@ func (e CreateObjectInputType) Valid() bool {
 	case CreateObjectInputTypeEllipse:
 		return true
 	case CreateObjectInputTypeFrame:
+		return true
+	case CreateObjectInputTypePath:
 		return true
 	case CreateObjectInputTypeRect:
 		return true
@@ -1303,17 +1309,21 @@ type BoardObject struct {
 	From      *Endpoint           `json:"from,omitempty"`
 	H         float32             `json:"h"`
 	Id        string              `json:"id"`
+	Locked    *bool               `json:"locked,omitempty"`
 	Parent    *string             `json:"parent"`
-	Rotation  *float32            `json:"rotation,omitempty"`
-	Style     *Style              `json:"style,omitempty"`
-	Text      string              `json:"text"`
-	To        *Endpoint           `json:"to,omitempty"`
-	Type      BoardObjectType     `json:"type"`
-	UpdatedAt *int64              `json:"updatedAt,omitempty"`
-	W         float32             `json:"w"`
-	X         float32             `json:"x"`
-	Y         float32             `json:"y"`
-	Z         *string             `json:"z,omitempty"`
+
+	// Points Flat x,y pairs relative to the path position. The number of values must be even.
+	Points    *PathPoints     `json:"points,omitempty"`
+	Rotation  *float32        `json:"rotation,omitempty"`
+	Style     *Style          `json:"style,omitempty"`
+	Text      string          `json:"text"`
+	To        *Endpoint       `json:"to,omitempty"`
+	Type      BoardObjectType `json:"type"`
+	UpdatedAt *int64          `json:"updatedAt,omitempty"`
+	W         float32         `json:"w"`
+	X         float32         `json:"x"`
+	Y         float32         `json:"y"`
+	Z         *string         `json:"z,omitempty"`
 }
 
 // BoardObjectType defines model for BoardObject.Type.
@@ -1418,9 +1428,13 @@ type CreateBoardInputTemplate string
 
 // CreateObjectInput Unknown fields are ignored. Numbers must be finite. The board supports at most 20,000 objects.
 type CreateObjectInput struct {
-	From                 *Endpoint             `json:"from,omitempty"`
-	H                    float32               `json:"h"`
-	Parent               *string               `json:"parent"`
+	From   *Endpoint `json:"from,omitempty"`
+	H      float32   `json:"h"`
+	Locked *bool     `json:"locked,omitempty"`
+	Parent *string   `json:"parent"`
+
+	// Points Flat x,y pairs relative to the path position. The number of values must be even.
+	Points               *PathPoints           `json:"points,omitempty"`
 	Rotation             *float32              `json:"rotation,omitempty"`
 	Style                *Style                `json:"style,omitempty"`
 	Text                 string                `json:"text"`
@@ -1607,9 +1621,13 @@ type Objects struct {
 
 // PatchObjectInput Only supplied supported fields change. Unknown fields are ignored.
 type PatchObjectInput struct {
-	From                 *Endpoint      `json:"from,omitempty"`
-	H                    *float32       `json:"h,omitempty"`
-	Parent               *string        `json:"parent"`
+	From   *Endpoint `json:"from,omitempty"`
+	H      *float32  `json:"h,omitempty"`
+	Locked *bool     `json:"locked,omitempty"`
+	Parent *string   `json:"parent"`
+
+	// Points Flat x,y pairs relative to the path position. The number of values must be even.
+	Points               *PathPoints    `json:"points,omitempty"`
 	Rotation             *float32       `json:"rotation,omitempty"`
 	Style                *Style         `json:"style,omitempty"`
 	Text                 *string        `json:"text,omitempty"`
@@ -1619,6 +1637,9 @@ type PatchObjectInput struct {
 	Y                    *float32       `json:"y,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
 }
+
+// PathPoints Flat x,y pairs relative to the path position. The number of values must be even.
+type PathPoints = []float64
 
 // ReadNotificationsInput defines model for ReadNotificationsInput.
 type ReadNotificationsInput struct {
@@ -1721,10 +1742,11 @@ type SignupInput struct {
 
 // Style defines model for Style.
 type Style struct {
-	Align    *StyleAlign `json:"align,omitempty"`
-	Fill     *string     `json:"fill,omitempty"`
-	FontSize *float32    `json:"fontSize,omitempty"`
-	Stroke   *string     `json:"stroke,omitempty"`
+	Align       *StyleAlign `json:"align,omitempty"`
+	Fill        *string     `json:"fill,omitempty"`
+	FontSize    *float32    `json:"fontSize,omitempty"`
+	Stroke      *string     `json:"stroke,omitempty"`
+	StrokeWidth *float32    `json:"strokeWidth,omitempty"`
 }
 
 // StyleAlign defines model for Style.Align.
@@ -2300,12 +2322,28 @@ func (a *CreateObjectInput) UnmarshalJSON(b []byte) error {
 		delete(object, "h")
 	}
 
+	if raw, found := object["locked"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Locked)
+		if err != nil {
+			return fmt.Errorf("error reading 'locked': %w", err)
+		}
+		delete(object, "locked")
+	}
+
 	if raw, found := object["parent"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Parent)
 		if err != nil {
 			return fmt.Errorf("error reading 'parent': %w", err)
 		}
 		delete(object, "parent")
+	}
+
+	if raw, found := object["points"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Points)
+		if err != nil {
+			return fmt.Errorf("error reading 'points': %w", err)
+		}
+		delete(object, "points")
 	}
 
 	if raw, found := object["rotation"]; found {
@@ -2403,10 +2441,24 @@ func (a CreateObjectInput) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("error marshaling 'h': %w", err)
 	}
 
+	if a.Locked != nil {
+		object["locked"], err = runtime.JSONMarshal(a.Locked)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'locked': %w", err)
+		}
+	}
+
 	if a.Parent != nil {
 		object["parent"], err = runtime.JSONMarshal(a.Parent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'parent': %w", err)
+		}
+	}
+
+	if a.Points != nil {
+		object["points"], err = runtime.JSONMarshal(a.Points)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'points': %w", err)
 		}
 	}
 
@@ -2506,12 +2558,28 @@ func (a *PatchObjectInput) UnmarshalJSON(b []byte) error {
 		delete(object, "h")
 	}
 
+	if raw, found := object["locked"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Locked)
+		if err != nil {
+			return fmt.Errorf("error reading 'locked': %w", err)
+		}
+		delete(object, "locked")
+	}
+
 	if raw, found := object["parent"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Parent)
 		if err != nil {
 			return fmt.Errorf("error reading 'parent': %w", err)
 		}
 		delete(object, "parent")
+	}
+
+	if raw, found := object["points"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Points)
+		if err != nil {
+			return fmt.Errorf("error reading 'points': %w", err)
+		}
+		delete(object, "points")
 	}
 
 	if raw, found := object["rotation"]; found {
@@ -2603,10 +2671,24 @@ func (a PatchObjectInput) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.Locked != nil {
+		object["locked"], err = runtime.JSONMarshal(a.Locked)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'locked': %w", err)
+		}
+	}
+
 	if a.Parent != nil {
 		object["parent"], err = runtime.JSONMarshal(a.Parent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'parent': %w", err)
+		}
+	}
+
+	if a.Points != nil {
+		object["points"], err = runtime.JSONMarshal(a.Points)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'points': %w", err)
 		}
 	}
 
@@ -3559,6 +3641,9 @@ type ServerInterface interface {
 	// SaveVersion Save a board version
 	// (POST /api/boards/{board_id}/versions)
 	SaveVersion(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, params SaveVersionParams)
+	// GetVersionObjects Read the objects in a saved board version
+	// (GET /api/boards/{board_id}/versions/{version_id}/objects)
+	GetVersionObjects(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, versionId openapi_types.UUID)
 	// RestoreVersion Restore a board version
 	// (POST /api/boards/{board_id}/versions/{version_id}/restore)
 	RestoreVersion(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, versionId openapi_types.UUID)
@@ -4852,6 +4937,41 @@ func (siw *ServerInterfaceWrapper) SaveVersion(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetVersionObjects operation middleware
+func (siw *ServerInterfaceWrapper) GetVersionObjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "board_id" -------------
+	var boardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "board_id", r.PathValue("board_id"), &boardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "board_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version_id" -------------
+	var versionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version_id", r.PathValue("version_id"), &versionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVersionObjects(w, r, boardId, versionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RestoreVersion operation middleware
 func (siw *ServerInterfaceWrapper) RestoreVersion(w http.ResponseWriter, r *http.Request) {
 
@@ -5870,6 +5990,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/boards/{board_id}/objects/{id}", wrapper.UpdateBoardObject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/versions", wrapper.ListVersions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/versions", wrapper.SaveVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/versions/{version_id}/objects", wrapper.GetVersionObjects)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/versions/{version_id}/restore", wrapper.RestoreVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/threads", wrapper.ListThreads)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/threads", wrapper.CreateThread)
@@ -8963,6 +9084,99 @@ func (response SaveVersion500JSONResponse) VisitSaveVersionResponse(w http.Respo
 	return err
 }
 
+type GetVersionObjectsRequestObject struct {
+	BoardId   openapi_types.UUID `json:"board_id"`
+	VersionId openapi_types.UUID `json:"version_id"`
+}
+
+type GetVersionObjectsResponseObject interface {
+	VisitGetVersionObjectsResponse(w http.ResponseWriter) error
+}
+
+type GetVersionObjects200JSONResponse Objects
+
+func (response GetVersionObjects200JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVersionObjects401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetVersionObjects401JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVersionObjects403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetVersionObjects403JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVersionObjects404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetVersionObjects404JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVersionObjects422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response GetVersionObjects422JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVersionObjects500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetVersionObjects500JSONResponse) VisitGetVersionObjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RestoreVersionRequestObject struct {
 	BoardId   openapi_types.UUID `json:"board_id"`
 	VersionId openapi_types.UUID `json:"version_id"`
@@ -11204,6 +11418,9 @@ type StrictServerInterface interface {
 	// SaveVersion Save a board version
 	// (POST /api/boards/{board_id}/versions)
 	SaveVersion(ctx context.Context, request SaveVersionRequestObject) (SaveVersionResponseObject, error)
+	// GetVersionObjects Read the objects in a saved board version
+	// (GET /api/boards/{board_id}/versions/{version_id}/objects)
+	GetVersionObjects(ctx context.Context, request GetVersionObjectsRequestObject) (GetVersionObjectsResponseObject, error)
 	// RestoreVersion Restore a board version
 	// (POST /api/boards/{board_id}/versions/{version_id}/restore)
 	RestoreVersion(ctx context.Context, request RestoreVersionRequestObject) (RestoreVersionResponseObject, error)
@@ -12158,6 +12375,33 @@ func (sh *strictHandler) SaveVersion(w http.ResponseWriter, r *http.Request, boa
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveVersionResponseObject); ok {
 		if err := validResponse.VisitSaveVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVersionObjects operation middleware
+func (sh *strictHandler) GetVersionObjects(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, versionId openapi_types.UUID) {
+	var request GetVersionObjectsRequestObject
+
+	request.BoardId = boardId
+	request.VersionId = versionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVersionObjects(ctx, request.(GetVersionObjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVersionObjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVersionObjectsResponseObject); ok {
+		if err := validResponse.VisitGetVersionObjectsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
