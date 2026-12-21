@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 )
 
 type Publisher interface {
@@ -24,10 +26,11 @@ type Relay struct {
 	interval  time.Duration
 	mu        sync.Mutex
 	retryAt   map[int64]time.Time
+	metrics   *obs.Metrics
 }
 
-func NewRelay(pool *pgxpool.Pool, publisher Publisher, logger *slog.Logger) *Relay {
-	return &Relay{pool: pool, publisher: publisher, logger: logger, interval: time.Second, retryAt: map[int64]time.Time{}}
+func NewRelay(pool *pgxpool.Pool, publisher Publisher, logger *slog.Logger, metrics *obs.Metrics) *Relay {
+	return &Relay{pool: pool, publisher: publisher, logger: logger, interval: time.Second, retryAt: map[int64]time.Time{}, metrics: metrics}
 }
 
 func (r *Relay) Run(ctx context.Context) error {
@@ -122,7 +125,23 @@ func (r *Relay) Drain(ctx context.Context) error {
 			return updateErr
 		}
 	}
-	return tx.Commit(ctx)
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	r.updatePending(ctx)
+	return nil
+}
+
+func (r *Relay) updatePending(ctx context.Context) {
+	if r.metrics == nil {
+		return
+	}
+	var pending int64
+	if err := r.pool.QueryRow(ctx, "SELECT count(*) FROM outbox WHERE published_at IS NULL").Scan(&pending); err != nil {
+		r.logger.WarnContext(ctx, "outbox pending count failed", slog.Any("error", err))
+		return
+	}
+	r.metrics.SetOutboxPending(int(pending))
 }
 
 func (r *Relay) deliver(ctx context.Context, item row) error {

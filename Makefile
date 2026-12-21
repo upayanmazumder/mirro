@@ -210,8 +210,8 @@ e2e: stack ## Run the Playwright suite against the runtime stack
 	$(MISE) pnpm --filter web exec playwright test --project=chromium
 
 .PHONY: load
-load: ## Run the load generator (LOAD_ARGS=...)
-	cargo run --release --locked -p mirro-loadgen -- $(LOAD_ARGS)
+load: ## Run load scenarios S1-S3 (LOAD_ARGS=... for one custom run)
+	scripts/load.sh $(LOAD_ARGS)
 
 .PHONY: images
 images: ## Build every service's runtime image as mirro/<svc>:dev

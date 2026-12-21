@@ -141,7 +141,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
 	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient, commentService)
-	startBackground(ctx, pool, cache, telemetry.Logger)
+	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
 		Valkey:       cache,
@@ -158,6 +158,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Notification: notification.NewHandler(notificationService),
 		AIJob:        aijob.NewHandler(aiService, authorizer),
 		Database:     pool,
+		Metrics:      telemetry.AppMetrics,
 	}, telemetry.Logger)
 	if err != nil {
 		return err

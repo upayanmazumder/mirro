@@ -4,18 +4,11 @@ import {
   useSuspenseInfiniteQuery,
 } from "@tanstack/react-query";
 import { toUserMessage } from "../../api/errors";
-import type { Notification } from "../../api/gen";
 import { mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
-import { notificationsQuery } from "./queries";
-
-const kinds: Record<Notification["kind"], string> = {
-  mention: "Someone mentioned you in a comment.",
-  reply: "Someone replied in a thread that you follow.",
-  ai_job: "An AI job finished.",
-};
+import { notificationKinds, notificationsQuery } from "./queries";
 
 export function NotificationList() {
   const queryClient = useQueryClient();
@@ -57,8 +50,12 @@ export function NotificationList() {
                 to="/b/$boardId"
                 params={{ boardId: notification.board_id }}
                 className="font-bold"
+                onPress={() => {
+                  if (notification.read_at === null)
+                    read.mutate({ body: { ids: [notification.id] } });
+                }}
               >
-                {kinds[notification.kind]}
+                {notificationKinds[notification.kind]}
               </Link>
               <span className="text-sm">
                 {notification.read_at ? "Read" : "Unread"} ·{" "}

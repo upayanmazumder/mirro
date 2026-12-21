@@ -7,6 +7,7 @@ import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { ExportMenu } from "./ExportMenu";
 import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
@@ -20,6 +21,8 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board name. Exported files take their name from it. */
+  name?: string;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
   /** The state that the canvas shares with the Objects panel. Without it the canvas makes its own. */
@@ -27,8 +30,12 @@ interface BoardCanvasProps {
   /**
    * Renders a DOM layer over the canvas, such as remote cursors and selections.
    * A canvas point (px, py) shows at ((px - x) * zoom, (py - y) * zoom) in the layer.
+   * The layer also gets the ids that this user has selected.
    */
-  layer?: (camera: { x: number; y: number; zoom: number }) => ReactNode;
+  layer?: (
+    camera: { x: number; y: number; zoom: number },
+    selection: readonly string[],
+  ) => ReactNode;
 }
 
 function readTheme(element: HTMLElement): Theme {
@@ -51,6 +58,7 @@ export function BoardCanvas({
   boardId,
   userId,
   canEdit,
+  name = "board",
   doc: shared,
   session: given,
   layer,
@@ -65,6 +73,7 @@ export function BoardCanvas({
   const base = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
+  const selection = useStore(store, (state) => state.selection);
 
   useEffect(() => {
     const element = host.current;
@@ -180,14 +189,13 @@ export function BoardCanvas({
         <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
         <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
         {layer === undefined ? null : (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-          >
-            {layer(camera)}
+          // Each layer hides its own decoration from assistive tech, because comment pins are buttons.
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {layer(camera, selection)}
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
+        <ExportMenu scene={scene} name={name} />
         <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>

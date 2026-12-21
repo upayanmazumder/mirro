@@ -77,22 +77,26 @@ function outline(ctx: CanvasRenderingContext2D, object: ShapeObject): void {
   else ctx.rect(0, 0, object.w, object.h);
 }
 
-function paintText(
-  ctx: CanvasRenderingContext2D,
+interface PlacedText {
+  font: string;
+  weight: number;
+  size: number;
+  align: TextAlign;
+  x: number;
+  /** The top edge of each line, in shape units. */
+  lines: { text: string; top: number }[];
+}
+
+/** Places the wrapped lines of a shape's text, so the canvas and the exports agree. */
+export function placeText(
   object: ShapeObject,
-  ink: string,
-): void {
+  measure: (font: string, text: string) => number,
+): PlacedText {
   const layout = textLayout(object);
+  const weight = object.type === "frame" ? 600 : 400;
+  const font = `${weight === 600 ? "600 " : ""}${layout.size}px ${FONT_FAMILY}`;
   const width = Math.max(1, object.w - layout.padding * 2);
-  ctx.font = `${object.type === "frame" ? "600 " : ""}${layout.size}px ${FONT_FAMILY}`;
-  ctx.fillStyle = ink;
-  ctx.textBaseline = "top";
-  ctx.textAlign = layout.align;
-  const lines = wrapLines(
-    (text) => ctx.measureText(text).width,
-    object.text,
-    width,
-  );
+  const lines = wrapLines((text) => measure(font, text), object.text, width);
   const lineHeight = layout.size * LINE_HEIGHT;
   const top = layout.middle
     ? Math.max(layout.padding, (object.h - lines.length * lineHeight) / 2)
@@ -103,9 +107,60 @@ function paintText(
       : layout.align === "right"
         ? object.w - layout.padding
         : object.w / 2;
-  lines.forEach((line, index) =>
-    ctx.fillText(line, x, top + index * lineHeight),
-  );
+  return {
+    font,
+    weight,
+    size: layout.size,
+    align: layout.align,
+    x,
+    lines: lines.map((text, index) => ({
+      text,
+      top: top + index * lineHeight,
+    })),
+  };
+}
+
+function paintText(
+  ctx: CanvasRenderingContext2D,
+  object: ShapeObject,
+  ink: string,
+): void {
+  const placed = placeText(object, (font, text) => {
+    ctx.font = font;
+    return ctx.measureText(text).width;
+  });
+  ctx.font = placed.font;
+  ctx.fillStyle = ink;
+  ctx.textBaseline = "top";
+  ctx.textAlign = placed.align;
+  for (const line of placed.lines) ctx.fillText(line.text, placed.x, line.top);
+}
+
+export const STROKE_WIDTH = 2;
+export const FRAME_DASH = [6, 4];
+
+interface ShapePaint {
+  fill: string | null;
+  stroke: string | null;
+  dashed: boolean;
+  ink: string;
+}
+
+/** Returns the colors of a shape. The canvas and the exports both use it, so they match. */
+export function shapePaint(object: ShapeObject, theme: Theme): ShapePaint {
+  const fill = object.style.fill ?? FILLS[object.type];
+  const stroke =
+    object.type === "frame"
+      ? (object.style.stroke ?? theme.grid)
+      : object.type === "rect" || object.type === "ellipse"
+        ? (object.style.stroke ?? SHAPE_INK)
+        : null;
+  return {
+    fill,
+    stroke,
+    dashed: object.type === "frame",
+    ink: fill === null ? theme.ink : SHAPE_INK,
+  };
 }
 
 /** Paints a shape at the origin of the context, in canvas units. */
@@ -115,52 +170,58 @@ export function paintShape(
   theme: Theme,
   showText: boolean,
 ): void {
-  const fill = object.style.fill ?? FILLS[object.type];
-  const onFill = fill === null ? theme.ink : SHAPE_INK;
+  const paint = shapePaint(object, theme);
   outline(ctx, object);
-  if (fill !== null) {
-    ctx.fillStyle = fill;
+  if (paint.fill !== null) {
+    ctx.fillStyle = paint.fill;
     ctx.fill();
   }
-  if (object.type === "frame") {
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = object.style.stroke ?? theme.grid;
-    ctx.lineWidth = 2;
+  if (paint.stroke !== null) {
+    ctx.setLineDash(paint.dashed ? FRAME_DASH : []);
+    ctx.strokeStyle = paint.stroke;
+    ctx.lineWidth = STROKE_WIDTH;
     ctx.stroke();
     ctx.setLineDash([]);
-  } else if (object.type === "rect" || object.type === "ellipse") {
-    ctx.strokeStyle = object.style.stroke ?? SHAPE_INK;
-    ctx.lineWidth = 2;
-    ctx.stroke();
   }
-  if (showText) paintText(ctx, object, onFill);
+  if (showText) paintText(ctx, object, paint.ink);
+}
+
+/** Returns the three corners of the arrowhead at the end of a connector. */
+export function arrowHead([from, to]: [Point, Point]): [Point, Point, Point] {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const head = 12;
+  return [
+    to,
+    {
+      x: to.x - head * Math.cos(angle - 0.4),
+      y: to.y - head * Math.sin(angle - 0.4),
+    },
+    {
+      x: to.x - head * Math.cos(angle + 0.4),
+      y: to.y - head * Math.sin(angle + 0.4),
+    },
+  ];
 }
 
 /** Paints a connector from its start to its end with an arrowhead at the end. */
 export function paintConnector(
   ctx: CanvasRenderingContext2D,
-  [from, to]: [Point, Point],
+  path: [Point, Point],
   color: string,
 ): void {
-  const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  const head = 12;
+  const [from, to] = path;
+  const [tip, left, right] = arrowHead(path);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = STROKE_WIDTH;
   ctx.beginPath();
   ctx.moveTo(from.x, from.y);
   ctx.lineTo(to.x, to.y);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(to.x, to.y);
-  ctx.lineTo(
-    to.x - head * Math.cos(angle - 0.4),
-    to.y - head * Math.sin(angle - 0.4),
-  );
-  ctx.lineTo(
-    to.x - head * Math.cos(angle + 0.4),
-    to.y - head * Math.sin(angle + 0.4),
-  );
+  ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(left.x, left.y);
+  ctx.lineTo(right.x, right.y);
   ctx.closePath();
   ctx.fill();
 }

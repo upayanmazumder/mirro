@@ -4,7 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +17,7 @@ import (
 	vk "github.com/valkey-io/valkey-go"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/outbox"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
@@ -36,7 +41,12 @@ func TestOutboxRelay(t *testing.T) {
 	}
 	defer client.Close()
 	logger := slog.New(slog.DiscardHandler)
-	relay := outbox.NewRelay(pool, client, logger)
+	telemetry, err := obs.New(ctx, io.Discard, slog.LevelInfo, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = telemetry.Shutdown(context.WithoutCancel(ctx)) }()
+	relay := outbox.NewRelay(pool, client, logger, telemetry.AppMetrics)
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() { _ = relay.Run(runCtx) }()
@@ -119,7 +129,7 @@ func TestOutboxRelay(t *testing.T) {
 		t.Fatalf("rolled back rows=%d err=%v", rolledBack, err)
 	}
 
-	failing := outbox.NewRelay(pool, failingPublisher{}, logger)
+	failing := outbox.NewRelay(pool, failingPublisher{}, logger, telemetry.AppMetrics)
 	failingTarget := "mirro:fail:" + uuid.NewString()
 	var failingID int64
 	if err = postgres.InTx(ctx, pool, func(tx pgx.Tx) error {
@@ -147,5 +157,10 @@ func TestOutboxRelay(t *testing.T) {
 	}
 	if err = pool.QueryRow(ctx, "SELECT attempts FROM outbox WHERE id = $1", failingID).Scan(&attempts); err != nil || attempts != 2 {
 		t.Fatalf("retry attempts=%d err=%v", attempts, err)
+	}
+	metricsResponse := httptest.NewRecorder()
+	telemetry.Metrics.ServeHTTP(metricsResponse, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if metricsResponse.Code != http.StatusOK || !strings.Contains(metricsResponse.Body.String(), "mirro_outbox_pending") {
+		t.Fatalf("outbox metrics missing: %s", metricsResponse.Body.String())
 	}
 }

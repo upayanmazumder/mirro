@@ -21,6 +21,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/rawbody"
 )
 
@@ -50,6 +51,7 @@ type (
 		Comment                Comment
 		Notification           Notification
 		Database               idempotency.Queryer
+		Metrics                *obs.Metrics
 	}
 	Server struct {
 		Auth
@@ -110,6 +112,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	handler = bodyLimit(logger, handler)
 	handler = security(cfg, logger, handler)
 	handler = otelhttp.NewHandler(handler, "mirro-api")
+	handler = observeHTTP(deps.Metrics, handler)
 	handler = accessLog(logger, handler)
 	handler = recoverPanic(logger, handler)
 	handler = identify(handler)
