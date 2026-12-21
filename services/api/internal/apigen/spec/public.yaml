@@ -43,7 +43,7 @@ paths:
   /api/health/live:
     get:
       operationId: getLiveness
-      summary: Get Liveness
+      summary: Check service liveness
       tags:
         - health
       x-consumers:
@@ -56,37 +56,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
   /api/health/ready:
     get:
       operationId: getReadiness
-      summary: Get Readiness
+      summary: Check service readiness
       tags:
         - health
       x-consumers:
@@ -99,37 +75,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
         "503":
           $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
   /api/config:
     get:
       operationId: getConfig
-      summary: Get Config
+      summary: Get public configuration
       tags:
         - config
       x-consumers:
@@ -141,32 +95,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Config"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
       x-realtime-events:
         oneOf:
@@ -200,7 +130,7 @@ paths:
   /api/auth/signup:
     post:
       operationId: signup
-      summary: Signup
+      summary: Create a user account
       tags:
         - auth
       x-consumers:
@@ -217,18 +147,8 @@ paths:
               description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
               schema:
                 type: string
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
@@ -237,12 +157,6 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
       requestBody:
         required: true
@@ -256,7 +170,7 @@ paths:
   /api/auth/login:
     post:
       operationId: login
-      summary: Login
+      summary: Sign in with a password
       tags:
         - auth
       x-consumers:
@@ -273,18 +187,8 @@ paths:
               description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
               schema:
                 type: string
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
@@ -293,12 +197,6 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
       requestBody:
         required: true
@@ -309,7 +207,7 @@ paths:
   /api/auth/refresh:
     post:
       operationId: refresh
-      summary: Refresh
+      summary: Refresh an access token
       tags:
         - auth
       x-consumers:
@@ -326,38 +224,18 @@ paths:
               description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
               schema:
                 type: string
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security:
         - refreshCookie: []
   /api/auth/logout:
     post:
       operationId: logout
-      summary: Logout
+      summary: End the current session
       tags:
         - auth
       x-consumers:
@@ -365,38 +243,18 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security:
         - refreshCookie: []
   /api/auth/github/start:
     get:
       operationId: startGithubSignIn
-      summary: Start Github Sign In
+      summary: Start GitHub sign-in
       tags:
         - oauth
       x-consumers:
@@ -410,37 +268,15 @@ paths:
               schema:
                 type: string
                 format: uri
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
   /api/auth/github/callback:
     get:
       operationId: completeGithubSignIn
-      summary: Complete Github Sign In
+      summary: Complete GitHub sign-in
       tags:
         - oauth
       x-consumers:
@@ -456,30 +292,14 @@ paths:
                 format: uri
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
         "503":
           $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
       parameters:
         - name: code
@@ -497,7 +317,7 @@ paths:
   /api/me:
     get:
       operationId: getMe
-      summary: Get Me
+      summary: Get the current user
       tags:
         - auth
       x-consumers:
@@ -509,36 +329,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
   /api/workspaces:
     get:
       operationId: listWorkspaces
-      summary: List Workspaces
+      summary: List accessible workspaces
       tags:
         - workspace
       x-consumers:
@@ -554,35 +352,17 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/ListWorkspacesSort"
     post:
       operationId: createWorkspace
-      summary: Create Workspace
+      summary: Create a workspace
       tags:
         - workspace
       x-consumers:
@@ -594,32 +374,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workspace"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -632,7 +396,7 @@ paths:
   /api/workspaces/{workspace_id}:
     get:
       operationId: getWorkspace
-      summary: Get Workspace
+      summary: Get a workspace
       tags:
         - workspace
       x-consumers:
@@ -644,32 +408,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workspace"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: workspace_id
           in: path
@@ -680,7 +426,7 @@ paths:
             format: uuid
     patch:
       operationId: updateWorkspace
-      summary: Update Workspace
+      summary: Rename a workspace
       tags:
         - workspace
       x-consumers:
@@ -692,32 +438,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Workspace"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -735,7 +467,7 @@ paths:
   /api/workspaces/{workspace_id}/members:
     get:
       operationId: listWorkspaceMembers
-      summary: List Workspace Members
+      summary: List workspace members
       tags:
         - workspace
       x-consumers:
@@ -751,28 +483,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: workspace_id
           in: path
@@ -797,7 +513,7 @@ paths:
             maxLength: 100
     post:
       operationId: addWorkspaceMember
-      summary: Add Workspace Member
+      summary: Add a workspace member
       tags:
         - workspace
       x-consumers:
@@ -809,8 +525,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Member"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -819,22 +533,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -852,7 +556,7 @@ paths:
   /api/workspaces/{workspace_id}/members/{user_id}:
     patch:
       operationId: setWorkspaceMember
-      summary: Set Workspace Member
+      summary: Change a workspace member role
       tags:
         - workspace
       x-consumers:
@@ -864,8 +568,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Member"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -874,22 +576,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -913,7 +605,7 @@ paths:
             format: uuid
     delete:
       operationId: removeWorkspaceMember
-      summary: Remove Workspace Member
+      summary: Remove a workspace member
       tags:
         - workspace
       x-consumers:
@@ -921,8 +613,6 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -931,22 +621,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: workspace_id
           in: path
@@ -965,7 +643,7 @@ paths:
   /api/boards/{board_id}/members:
     get:
       operationId: listBoardMembers
-      summary: List Board Members
+      summary: List board members
       tags:
         - board
       x-consumers:
@@ -981,28 +659,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1028,7 +690,7 @@ paths:
   /api/boards/{board_id}/members/{user_id}:
     put:
       operationId: setBoardMember
-      summary: Set Board Member
+      summary: Set a board member role
       tags:
         - board
       x-consumers:
@@ -1040,8 +702,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Member"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1050,22 +710,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1089,7 +739,7 @@ paths:
             format: uuid
     delete:
       operationId: removeBoardMember
-      summary: Remove Board Member
+      summary: Remove a board member
       tags:
         - board
       x-consumers:
@@ -1097,8 +747,6 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1107,22 +755,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1141,7 +777,7 @@ paths:
   /api/workspaces/{workspace_id}/boards:
     get:
       operationId: listBoards
-      summary: List Boards
+      summary: List workspace boards
       tags:
         - board
       x-consumers:
@@ -1157,28 +793,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: workspace_id
           in: path
@@ -1206,7 +826,7 @@ paths:
               - user-journey
     post:
       operationId: createBoard
-      summary: Create Board
+      summary: Create a board
       tags:
         - board
       x-consumers:
@@ -1218,8 +838,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Board"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1228,22 +846,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1263,7 +871,7 @@ paths:
   /api/boards/{board_id}:
     get:
       operationId: getBoard
-      summary: Get Board
+      summary: Get a board
       tags:
         - board
       x-consumers:
@@ -1275,32 +883,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Board"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1311,7 +901,7 @@ paths:
             format: uuid
     patch:
       operationId: updateBoard
-      summary: Update Board
+      summary: Rename a board
       tags:
         - board
       x-consumers:
@@ -1323,32 +913,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Board"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1365,7 +941,7 @@ paths:
             format: uuid
     delete:
       operationId: deleteBoard
-      summary: Delete Board
+      summary: Delete a board
       tags:
         - board
       x-consumers:
@@ -1373,32 +949,16 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1410,7 +970,7 @@ paths:
   /api/boards/{board_id}/share-links:
     get:
       operationId: listShareLinks
-      summary: List Share Links
+      summary: List board share links
       tags:
         - sharelink
       x-consumers:
@@ -1430,24 +990,10 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1461,7 +1007,7 @@ paths:
         - $ref: "#/components/parameters/ListShareLinksSort"
     post:
       operationId: createShareLink
-      summary: Create Share Link
+      summary: Create a board share link
       tags:
         - sharelink
       x-consumers:
@@ -1473,8 +1019,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreatedShareLink"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1483,22 +1027,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1518,7 +1052,7 @@ paths:
   /api/boards/{board_id}/share-links/{link_id}:
     delete:
       operationId: revokeShareLink
-      summary: Revoke Share Link
+      summary: Revoke a board share link
       tags:
         - sharelink
       x-consumers:
@@ -1526,32 +1060,16 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1570,7 +1088,7 @@ paths:
   /api/share-links/{token}/accept:
     post:
       operationId: acceptShareLink
-      summary: Accept Share Link
+      summary: Accept a board share link
       tags:
         - sharelink
       x-consumers:
@@ -1582,32 +1100,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Board"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
         "410":
           $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: token
           in: path
@@ -1618,7 +1116,7 @@ paths:
   /api/boards/{board_id}/realtime-tickets:
     post:
       operationId: createBoardRealtimeTicket
-      summary: Create Board Realtime Ticket
+      summary: Create a board realtime ticket
       tags:
         - realtime
       x-consumers:
@@ -1630,32 +1128,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RealtimeTicket"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1667,7 +1147,7 @@ paths:
   /api/notifications/realtime-tickets:
     post:
       operationId: createNotificationRealtimeTicket
-      summary: Create Notification Realtime Ticket
+      summary: Create a notification realtime ticket
       tags:
         - realtime
       x-consumers:
@@ -1679,36 +1159,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RealtimeTicket"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
   /api/boards/{board_id}/objects:
     get:
       operationId: listBoardObjects
-      summary: List Board Objects
+      summary: List board objects
       tags:
         - object
       x-consumers:
@@ -1721,32 +1179,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Objects"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1757,7 +1197,7 @@ paths:
             format: uuid
     post:
       operationId: createBoardObject
-      summary: Create Board Object
+      summary: Create a board object
       tags:
         - object
       x-consumers:
@@ -1775,8 +1215,6 @@ paths:
               description: Created object URL.
               schema:
                 type: string
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1785,8 +1223,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
@@ -1795,12 +1231,6 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1820,7 +1250,7 @@ paths:
   /api/boards/{board_id}/objects/{id}:
     patch:
       operationId: updateBoardObject
-      summary: Update Board Object
+      summary: Update a board object
       tags:
         - object
       x-consumers:
@@ -1833,18 +1263,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BoardObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
@@ -1853,12 +1277,6 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -1881,7 +1299,7 @@ paths:
             type: string
     delete:
       operationId: deleteBoardObject
-      summary: Delete Board Object
+      summary: Delete a board object
       tags:
         - object
       x-consumers:
@@ -1889,32 +1307,18 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1932,7 +1336,7 @@ paths:
   /api/boards/{board_id}/versions:
     get:
       operationId: listVersions
-      summary: List Versions
+      summary: List board versions
       tags:
         - version
       x-consumers:
@@ -1948,28 +1352,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -1988,7 +1376,7 @@ paths:
             $ref: "#/components/schemas/VersionKind"
     post:
       operationId: saveVersion
-      summary: Save Version
+      summary: Save a board version
       tags:
         - version
       x-consumers:
@@ -2000,8 +1388,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Version"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2010,22 +1396,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2045,7 +1421,7 @@ paths:
   /api/boards/{board_id}/versions/{version_id}/restore:
     post:
       operationId: restoreVersion
-      summary: Restore Version
+      summary: Restore a board version
       tags:
         - version
       x-consumers:
@@ -2057,8 +1433,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RestoreResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2067,22 +1441,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -2101,7 +1463,7 @@ paths:
   /api/boards/{board_id}/threads:
     get:
       operationId: listThreads
-      summary: List Threads
+      summary: List board comment threads
       tags:
         - comment
       x-consumers:
@@ -2117,28 +1479,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -2162,7 +1508,7 @@ paths:
             type: boolean
     post:
       operationId: createThread
-      summary: Create Thread
+      summary: Create a board comment thread
       tags:
         - comment
       x-consumers:
@@ -2174,8 +1520,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Thread"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2184,22 +1528,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2219,7 +1553,7 @@ paths:
   /api/threads/{thread_id}:
     patch:
       operationId: updateThread
-      summary: Update Thread
+      summary: Change a comment thread state
       tags:
         - comment
       x-consumers:
@@ -2231,32 +1565,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Thread"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2274,7 +1594,7 @@ paths:
   /api/threads/{thread_id}/comments:
     post:
       operationId: createComment
-      summary: Create Comment
+      summary: Create a comment
       tags:
         - comment
       x-consumers:
@@ -2286,8 +1606,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Comment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2296,22 +1614,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2331,7 +1639,7 @@ paths:
   /api/comments/{comment_id}:
     patch:
       operationId: updateComment
-      summary: Update Comment
+      summary: Update a comment
       tags:
         - comment
       x-consumers:
@@ -2343,32 +1651,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Comment"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2385,7 +1679,7 @@ paths:
             format: uuid
     delete:
       operationId: deleteComment
-      summary: Delete Comment
+      summary: Delete a comment
       tags:
         - comment
       x-consumers:
@@ -2393,32 +1687,16 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: comment_id
           in: path
@@ -2430,7 +1708,7 @@ paths:
   /api/notifications:
     get:
       operationId: listNotifications
-      summary: List Notifications
+      summary: List user notifications
       tags:
         - notification
       x-consumers:
@@ -2446,28 +1724,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
@@ -2480,7 +1740,7 @@ paths:
   /api/notifications/read:
     post:
       operationId: readNotifications
-      summary: Read Notifications
+      summary: Mark notifications as read
       tags:
         - notification
       x-consumers:
@@ -2488,32 +1748,14 @@ paths:
       responses:
         "204":
           description: No content.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2523,7 +1765,7 @@ paths:
   /api/boards/{board_id}/ai-jobs:
     get:
       operationId: listAiJobs
-      summary: List Ai Jobs
+      summary: List board AI jobs
       tags:
         - aijob
       x-consumers:
@@ -2539,28 +1781,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: board_id
           in: path
@@ -2584,7 +1810,7 @@ paths:
             $ref: "#/components/schemas/AiJobKind"
     post:
       operationId: createAiJob
-      summary: Create Ai Job
+      summary: Create a board AI job
       tags:
         - aijob
       x-consumers:
@@ -2596,8 +1822,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2606,8 +1830,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
@@ -2616,12 +1838,6 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -2647,7 +1863,7 @@ paths:
   /api/ai-jobs/{job_id}:
     get:
       operationId: getAiJob
-      summary: Get Ai Job
+      summary: Get an AI job
       tags:
         - aijob
       x-consumers:
@@ -2659,32 +1875,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: job_id
           in: path
@@ -2696,7 +1894,7 @@ paths:
   /api/ai-jobs/{job_id}/cancel:
     post:
       operationId: cancelAiJob
-      summary: Cancel Ai Job
+      summary: Cancel an AI job
       tags:
         - aijob
       x-consumers:
@@ -2708,8 +1906,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2718,22 +1914,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: job_id
           in: path
@@ -2745,7 +1929,7 @@ paths:
   /api/ai-jobs/{job_id}/revert:
     post:
       operationId: revertAiJob
-      summary: Revert Ai Job
+      summary: Revert an AI job
       tags:
         - aijob
       x-consumers:
@@ -2757,8 +1941,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RevertResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2767,22 +1949,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       parameters:
         - name: job_id
           in: path
@@ -2794,7 +1964,7 @@ paths:
   /api/eval/session:
     post:
       operationId: createEvalSession
-      summary: Create Eval Session
+      summary: Create an evaluator session
       tags:
         - eval
       x-consumers:
@@ -2806,32 +1976,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EvalSession"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
-        "422":
-          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       security: []
 components:
   securitySchemes:
@@ -4360,26 +3510,14 @@ components:
         - type
         - notification
   responses:
-    BadRequest:
-      description: HTTP 400. See the error catalog.
+    Internal:
+      description: HTTP 500. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    Unauthorized:
-      description: HTTP 401. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Forbidden:
-      description: HTTP 403. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    NotFound:
-      description: HTTP 404. See the error catalog.
+    Unavailable:
+      description: HTTP 503. See the error catalog.
       content:
         application/json:
           schema:
@@ -4396,12 +3534,6 @@ components:
           schema:
             type: integer
             minimum: 1
-    Gone:
-      description: HTTP 410. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     PayloadTooLarge:
       description: HTTP 413. See the error catalog.
       content:
@@ -4426,26 +3558,32 @@ components:
           schema:
             type: integer
             minimum: 1
-    Internal:
-      description: HTTP 500. See the error catalog.
+    Unauthorized:
+      description: HTTP 401. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    BadGateway:
-      description: HTTP 502. See the error catalog.
+    Forbidden:
+      description: HTTP 403. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    Unavailable:
-      description: HTTP 503. See the error catalog.
+    NotFound:
+      description: HTTP 404. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    GatewayTimeout:
-      description: HTTP 504. See the error catalog.
+    BadRequest:
+      description: HTTP 400. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Gone:
+      description: HTTP 410. See the error catalog.
       content:
         application/json:
           schema:

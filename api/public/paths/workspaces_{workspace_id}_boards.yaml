@@ -1,6 +1,6 @@
 get:
   operationId: listBoards
-  summary: List Boards
+  summary: List workspace boards
   tags:
     - board
   x-consumers:
@@ -16,28 +16,12 @@ get:
       $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
-    "403":
-      $ref: ../components/responses/Forbidden.yaml
     "404":
       $ref: ../components/responses/NotFound.yaml
-    "409":
-      $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
-    "413":
-      $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   parameters:
     - name: workspace_id
       in: path
@@ -65,7 +49,7 @@ get:
           - user-journey
 post:
   operationId: createBoard
-  summary: Create Board
+  summary: Create a board
   tags:
     - board
   x-consumers:
@@ -77,8 +61,6 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/Board.yaml
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
     "403":
@@ -87,22 +69,12 @@ post:
       $ref: ../components/responses/NotFound.yaml
     "409":
       $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
     "413":
       $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   requestBody:
     required: true
     content:

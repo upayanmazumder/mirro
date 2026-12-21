@@ -363,23 +363,8 @@ type ThreadInput struct {
 	ObjectId *string `json:"object_id"`
 }
 
-// BadGateway defines model for BadGateway.
-type BadGateway = Error
-
-// BadRequest defines model for BadRequest.
-type BadRequest = Error
-
 // Conflict defines model for Conflict.
 type Conflict = Error
-
-// Forbidden defines model for Forbidden.
-type Forbidden = Error
-
-// GatewayTimeout defines model for GatewayTimeout.
-type GatewayTimeout = Error
-
-// Gone defines model for Gone.
-type Gone = Error
 
 // Internal defines model for Internal.
 type Internal = Error
@@ -390,14 +375,8 @@ type NotFound = Error
 // PayloadTooLarge defines model for PayloadTooLarge.
 type PayloadTooLarge = Error
 
-// TooManyRequests defines model for TooManyRequests.
-type TooManyRequests = Error
-
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
-
-// Unavailable defines model for Unavailable.
-type Unavailable = Error
 
 // Unprocessable defines model for Unprocessable.
 type Unprocessable = Error
@@ -416,25 +395,25 @@ type CreateInternalThreadJSONRequestBody = ThreadInput
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// GetAiJobAudio get Ai Job Audio
+	// GetAiJobAudio Get AI job audio
 	// (GET /internal/ai-jobs/{id}/audio)
 	GetAiJobAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// CompleteAiJob complete Ai Job
+	// CompleteAiJob Complete an AI job
 	// (POST /internal/ai-jobs/{id}/complete)
 	CompleteAiJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// FailAiJob fail Ai Job
+	// FailAiJob Fail an AI job
 	// (POST /internal/ai-jobs/{id}/fail)
 	FailAiJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// ProgressAiJob progress Ai Job
+	// ProgressAiJob Report AI job progress
 	// (POST /internal/ai-jobs/{id}/progress)
 	ProgressAiJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// StartAiJob start Ai Job
+	// StartAiJob Start an AI job
 	// (POST /internal/ai-jobs/{id}/start)
 	StartAiJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// CreateInternalThread create Internal Thread
+	// CreateInternalThread Create an AI comment thread
 	// (POST /internal/boards/{board_id}/threads)
 	CreateInternalThread(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID)
-	// DeleteInternalThread delete Internal Thread
+	// DeleteInternalThread Delete an AI comment thread
 	// (DELETE /internal/threads/{thread_id})
 	DeleteInternalThread(w http.ResponseWriter, r *http.Request, threadId openapi_types.UUID)
 }
@@ -761,10 +740,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	return m
 }
 
-type BadGatewayJSONResponse Error
-
-type BadRequestJSONResponse Error
-
 type ConflictResponseHeaders struct {
 	RetryAfter *int
 }
@@ -774,30 +749,13 @@ type ConflictJSONResponse struct {
 	Headers ConflictResponseHeaders
 }
 
-type ForbiddenJSONResponse Error
-
-type GatewayTimeoutJSONResponse Error
-
-type GoneJSONResponse Error
-
 type InternalJSONResponse Error
 
 type NotFoundJSONResponse Error
 
 type PayloadTooLargeJSONResponse Error
 
-type TooManyRequestsResponseHeaders struct {
-	RetryAfter *int
-}
-type TooManyRequestsJSONResponse struct {
-	Body Error
-
-	Headers TooManyRequestsResponseHeaders
-}
-
 type UnauthorizedJSONResponse Error
-
-type UnavailableJSONResponse Error
 
 type UnprocessableJSONResponse Error
 
@@ -849,20 +807,6 @@ func (response GetAiJobAudio200AudiowebmResponse) VisitGetAiJobAudioResponse(w h
 	return err
 }
 
-type GetAiJobAudio400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response GetAiJobAudio400JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type GetAiJobAudio401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response GetAiJobAudio401JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
@@ -873,20 +817,6 @@ func (response GetAiJobAudio401JSONResponse) VisitGetAiJobAudioResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response GetAiJobAudio403JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -905,57 +835,6 @@ func (response GetAiJobAudio404JSONResponse) VisitGetAiJobAudioResponse(w http.R
 	return err
 }
 
-type GetAiJobAudio409JSONResponse struct{ ConflictJSONResponse }
-
-func (response GetAiJobAudio409JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio410JSONResponse struct{ GoneJSONResponse }
-
-func (response GetAiJobAudio410JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio413JSONResponse struct{ PayloadTooLargeJSONResponse }
-
-func (response GetAiJobAudio413JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(413)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type GetAiJobAudio422JSONResponse struct{ UnprocessableJSONResponse }
 
 func (response GetAiJobAudio422JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
@@ -970,29 +849,6 @@ func (response GetAiJobAudio422JSONResponse) VisitGetAiJobAudioResponse(w http.R
 	return err
 }
 
-type GetAiJobAudio429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response GetAiJobAudio429JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type GetAiJobAudio500JSONResponse struct{ InternalJSONResponse }
 
 func (response GetAiJobAudio500JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
@@ -1003,48 +859,6 @@ func (response GetAiJobAudio500JSONResponse) VisitGetAiJobAudioResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response GetAiJobAudio502JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response GetAiJobAudio503JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetAiJobAudio504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response GetAiJobAudio504JSONResponse) VisitGetAiJobAudioResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1072,20 +886,6 @@ func (response CompleteAiJob200JSONResponse) VisitCompleteAiJobResponse(w http.R
 	return err
 }
 
-type CompleteAiJob400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response CompleteAiJob400JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CompleteAiJob401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CompleteAiJob401JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
@@ -1096,20 +896,6 @@ func (response CompleteAiJob401JSONResponse) VisitCompleteAiJobResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CompleteAiJob403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response CompleteAiJob403JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1151,20 +937,6 @@ func (response CompleteAiJob409JSONResponse) VisitCompleteAiJobResponse(w http.R
 	return err
 }
 
-type CompleteAiJob410JSONResponse struct{ GoneJSONResponse }
-
-func (response CompleteAiJob410JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CompleteAiJob413JSONResponse struct{ PayloadTooLargeJSONResponse }
 
 func (response CompleteAiJob413JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
@@ -1193,29 +965,6 @@ func (response CompleteAiJob422JSONResponse) VisitCompleteAiJobResponse(w http.R
 	return err
 }
 
-type CompleteAiJob429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response CompleteAiJob429JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CompleteAiJob500JSONResponse struct{ InternalJSONResponse }
 
 func (response CompleteAiJob500JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
@@ -1226,48 +975,6 @@ func (response CompleteAiJob500JSONResponse) VisitCompleteAiJobResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CompleteAiJob502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response CompleteAiJob502JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CompleteAiJob503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response CompleteAiJob503JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CompleteAiJob504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response CompleteAiJob504JSONResponse) VisitCompleteAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1295,20 +1002,6 @@ func (response FailAiJob200JSONResponse) VisitFailAiJobResponse(w http.ResponseW
 	return err
 }
 
-type FailAiJob400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response FailAiJob400JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type FailAiJob401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response FailAiJob401JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
@@ -1319,20 +1012,6 @@ func (response FailAiJob401JSONResponse) VisitFailAiJobResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type FailAiJob403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response FailAiJob403JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1374,20 +1053,6 @@ func (response FailAiJob409JSONResponse) VisitFailAiJobResponse(w http.ResponseW
 	return err
 }
 
-type FailAiJob410JSONResponse struct{ GoneJSONResponse }
-
-func (response FailAiJob410JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type FailAiJob413JSONResponse struct{ PayloadTooLargeJSONResponse }
 
 func (response FailAiJob413JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
@@ -1416,29 +1081,6 @@ func (response FailAiJob422JSONResponse) VisitFailAiJobResponse(w http.ResponseW
 	return err
 }
 
-type FailAiJob429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response FailAiJob429JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type FailAiJob500JSONResponse struct{ InternalJSONResponse }
 
 func (response FailAiJob500JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
@@ -1449,48 +1091,6 @@ func (response FailAiJob500JSONResponse) VisitFailAiJobResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type FailAiJob502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response FailAiJob502JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type FailAiJob503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response FailAiJob503JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type FailAiJob504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response FailAiJob504JSONResponse) VisitFailAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1518,20 +1118,6 @@ func (response ProgressAiJob200JSONResponse) VisitProgressAiJobResponse(w http.R
 	return err
 }
 
-type ProgressAiJob400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response ProgressAiJob400JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type ProgressAiJob401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response ProgressAiJob401JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
@@ -1542,20 +1128,6 @@ func (response ProgressAiJob401JSONResponse) VisitProgressAiJobResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ProgressAiJob403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response ProgressAiJob403JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1597,20 +1169,6 @@ func (response ProgressAiJob409JSONResponse) VisitProgressAiJobResponse(w http.R
 	return err
 }
 
-type ProgressAiJob410JSONResponse struct{ GoneJSONResponse }
-
-func (response ProgressAiJob410JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type ProgressAiJob413JSONResponse struct{ PayloadTooLargeJSONResponse }
 
 func (response ProgressAiJob413JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
@@ -1639,29 +1197,6 @@ func (response ProgressAiJob422JSONResponse) VisitProgressAiJobResponse(w http.R
 	return err
 }
 
-type ProgressAiJob429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response ProgressAiJob429JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type ProgressAiJob500JSONResponse struct{ InternalJSONResponse }
 
 func (response ProgressAiJob500JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
@@ -1672,48 +1207,6 @@ func (response ProgressAiJob500JSONResponse) VisitProgressAiJobResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ProgressAiJob502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response ProgressAiJob502JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ProgressAiJob503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response ProgressAiJob503JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ProgressAiJob504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response ProgressAiJob504JSONResponse) VisitProgressAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1740,20 +1233,6 @@ func (response StartAiJob200JSONResponse) VisitStartAiJobResponse(w http.Respons
 	return err
 }
 
-type StartAiJob400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response StartAiJob400JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type StartAiJob401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response StartAiJob401JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
@@ -1764,20 +1243,6 @@ func (response StartAiJob401JSONResponse) VisitStartAiJobResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type StartAiJob403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response StartAiJob403JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1819,34 +1284,6 @@ func (response StartAiJob409JSONResponse) VisitStartAiJobResponse(w http.Respons
 	return err
 }
 
-type StartAiJob410JSONResponse struct{ GoneJSONResponse }
-
-func (response StartAiJob410JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type StartAiJob413JSONResponse struct{ PayloadTooLargeJSONResponse }
-
-func (response StartAiJob413JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(413)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type StartAiJob422JSONResponse struct{ UnprocessableJSONResponse }
 
 func (response StartAiJob422JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
@@ -1861,29 +1298,6 @@ func (response StartAiJob422JSONResponse) VisitStartAiJobResponse(w http.Respons
 	return err
 }
 
-type StartAiJob429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response StartAiJob429JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type StartAiJob500JSONResponse struct{ InternalJSONResponse }
 
 func (response StartAiJob500JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
@@ -1894,48 +1308,6 @@ func (response StartAiJob500JSONResponse) VisitStartAiJobResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type StartAiJob502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response StartAiJob502JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type StartAiJob503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response StartAiJob503JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type StartAiJob504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response StartAiJob504JSONResponse) VisitStartAiJobResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1963,20 +1335,6 @@ func (response CreateInternalThread201JSONResponse) VisitCreateInternalThreadRes
 	return err
 }
 
-type CreateInternalThread400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response CreateInternalThread400JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CreateInternalThread401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response CreateInternalThread401JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
@@ -1991,20 +1349,6 @@ func (response CreateInternalThread401JSONResponse) VisitCreateInternalThreadRes
 	return err
 }
 
-type CreateInternalThread403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response CreateInternalThread403JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CreateInternalThread404JSONResponse struct{ NotFoundJSONResponse }
 
 func (response CreateInternalThread404JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
@@ -2015,43 +1359,6 @@ func (response CreateInternalThread404JSONResponse) VisitCreateInternalThreadRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateInternalThread409JSONResponse struct{ ConflictJSONResponse }
-
-func (response CreateInternalThread409JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateInternalThread410JSONResponse struct{ GoneJSONResponse }
-
-func (response CreateInternalThread410JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2084,29 +1391,6 @@ func (response CreateInternalThread422JSONResponse) VisitCreateInternalThreadRes
 	return err
 }
 
-type CreateInternalThread429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response CreateInternalThread429JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type CreateInternalThread500JSONResponse struct{ InternalJSONResponse }
 
 func (response CreateInternalThread500JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
@@ -2117,48 +1401,6 @@ func (response CreateInternalThread500JSONResponse) VisitCreateInternalThreadRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateInternalThread502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response CreateInternalThread502JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateInternalThread503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response CreateInternalThread503JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateInternalThread504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response CreateInternalThread504JSONResponse) VisitCreateInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2179,20 +1421,6 @@ func (response DeleteInternalThread204Response) VisitDeleteInternalThreadRespons
 	return nil
 }
 
-type DeleteInternalThread400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response DeleteInternalThread400JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type DeleteInternalThread401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response DeleteInternalThread401JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
@@ -2203,20 +1431,6 @@ func (response DeleteInternalThread401JSONResponse) VisitDeleteInternalThreadRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response DeleteInternalThread403JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2235,57 +1449,6 @@ func (response DeleteInternalThread404JSONResponse) VisitDeleteInternalThreadRes
 	return err
 }
 
-type DeleteInternalThread409JSONResponse struct{ ConflictJSONResponse }
-
-func (response DeleteInternalThread409JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread410JSONResponse struct{ GoneJSONResponse }
-
-func (response DeleteInternalThread410JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GoneJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(410)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread413JSONResponse struct{ PayloadTooLargeJSONResponse }
-
-func (response DeleteInternalThread413JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(413)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type DeleteInternalThread422JSONResponse struct{ UnprocessableJSONResponse }
 
 func (response DeleteInternalThread422JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
@@ -2296,29 +1459,6 @@ func (response DeleteInternalThread422JSONResponse) VisitDeleteInternalThreadRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread429JSONResponse struct{ TooManyRequestsJSONResponse }
-
-func (response DeleteInternalThread429JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.RetryAfter != nil {
-		{
-			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
-			if err != nil {
-				return fmt.Errorf("error styling response header Retry-After: %w", err)
-			}
-			w.Header().Set("Retry-After", v)
-		}
-	}
-	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2337,69 +1477,27 @@ func (response DeleteInternalThread500JSONResponse) VisitDeleteInternalThreadRes
 	return err
 }
 
-type DeleteInternalThread502JSONResponse struct{ BadGatewayJSONResponse }
-
-func (response DeleteInternalThread502JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.BadGatewayJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(502)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response DeleteInternalThread503JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type DeleteInternalThread504JSONResponse struct{ GatewayTimeoutJSONResponse }
-
-func (response DeleteInternalThread504JSONResponse) VisitDeleteInternalThreadResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.GatewayTimeoutJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(504)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// GetAiJobAudio get Ai Job Audio
+	// GetAiJobAudio Get AI job audio
 	// (GET /internal/ai-jobs/{id}/audio)
 	GetAiJobAudio(ctx context.Context, request GetAiJobAudioRequestObject) (GetAiJobAudioResponseObject, error)
-	// CompleteAiJob complete Ai Job
+	// CompleteAiJob Complete an AI job
 	// (POST /internal/ai-jobs/{id}/complete)
 	CompleteAiJob(ctx context.Context, request CompleteAiJobRequestObject) (CompleteAiJobResponseObject, error)
-	// FailAiJob fail Ai Job
+	// FailAiJob Fail an AI job
 	// (POST /internal/ai-jobs/{id}/fail)
 	FailAiJob(ctx context.Context, request FailAiJobRequestObject) (FailAiJobResponseObject, error)
-	// ProgressAiJob progress Ai Job
+	// ProgressAiJob Report AI job progress
 	// (POST /internal/ai-jobs/{id}/progress)
 	ProgressAiJob(ctx context.Context, request ProgressAiJobRequestObject) (ProgressAiJobResponseObject, error)
-	// StartAiJob start Ai Job
+	// StartAiJob Start an AI job
 	// (POST /internal/ai-jobs/{id}/start)
 	StartAiJob(ctx context.Context, request StartAiJobRequestObject) (StartAiJobResponseObject, error)
-	// CreateInternalThread create Internal Thread
+	// CreateInternalThread Create an AI comment thread
 	// (POST /internal/boards/{board_id}/threads)
 	CreateInternalThread(ctx context.Context, request CreateInternalThreadRequestObject) (CreateInternalThreadResponseObject, error)
-	// DeleteInternalThread delete Internal Thread
+	// DeleteInternalThread Delete an AI comment thread
 	// (DELETE /internal/threads/{thread_id})
 	DeleteInternalThread(ctx context.Context, request DeleteInternalThreadRequestObject) (DeleteInternalThreadResponseObject, error)
 }

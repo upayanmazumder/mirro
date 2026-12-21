@@ -1,6 +1,6 @@
 get:
   operationId: listThreads
-  summary: List Threads
+  summary: List board comment threads
   tags:
     - comment
   x-consumers:
@@ -16,28 +16,12 @@ get:
       $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
-    "403":
-      $ref: ../components/responses/Forbidden.yaml
     "404":
       $ref: ../components/responses/NotFound.yaml
-    "409":
-      $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
-    "413":
-      $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   parameters:
     - name: board_id
       in: path
@@ -61,7 +45,7 @@ get:
         type: boolean
 post:
   operationId: createThread
-  summary: Create Thread
+  summary: Create a board comment thread
   tags:
     - comment
   x-consumers:
@@ -73,8 +57,6 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/Thread.yaml
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
     "403":
@@ -83,22 +65,12 @@ post:
       $ref: ../components/responses/NotFound.yaml
     "409":
       $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
     "413":
       $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   requestBody:
     required: true
     content:

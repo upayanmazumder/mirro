@@ -1,6 +1,6 @@
 delete:
   operationId: revokeShareLink
-  summary: Revoke Share Link
+  summary: Revoke a board share link
   tags:
     - sharelink
   x-consumers:
@@ -8,32 +8,16 @@ delete:
   responses:
     "204":
       description: No content.
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
     "403":
       $ref: ../components/responses/Forbidden.yaml
     "404":
       $ref: ../components/responses/NotFound.yaml
-    "409":
-      $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
-    "413":
-      $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   parameters:
     - name: board_id
       in: path

@@ -1,6 +1,6 @@
 get:
   operationId: getAiJobAudio
-  summary: get Ai Job Audio
+  summary: Get AI job audio
   tags:
     - aijob
   x-consumers:
@@ -25,29 +25,11 @@ get:
           schema:
             type: string
             format: binary
-    "400":
-      $ref: ../../public/components/responses/BadRequest.yaml
     "401":
       $ref: ../../public/components/responses/Unauthorized.yaml
-    "403":
-      $ref: ../../public/components/responses/Forbidden.yaml
     "404":
       $ref: ../../public/components/responses/NotFound.yaml
-    "409":
-      $ref: ../../public/components/responses/Conflict.yaml
-    "410":
-      $ref: ../../public/components/responses/Gone.yaml
-    "413":
-      $ref: ../../public/components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../../public/components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../../public/components/responses/TooManyRequests.yaml
     "500":
       $ref: ../../public/components/responses/Internal.yaml
-    "502":
-      $ref: ../../public/components/responses/BadGateway.yaml
-    "503":
-      $ref: ../../public/components/responses/Unavailable.yaml
-    "504":
-      $ref: ../../public/components/responses/GatewayTimeout.yaml

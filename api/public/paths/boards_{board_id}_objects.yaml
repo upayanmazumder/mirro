@@ -1,6 +1,6 @@
 get:
   operationId: listBoardObjects
-  summary: List Board Objects
+  summary: List board objects
   tags:
     - object
   x-consumers:
@@ -13,32 +13,14 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/Objects.yaml
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
-    "403":
-      $ref: ../components/responses/Forbidden.yaml
     "404":
       $ref: ../components/responses/NotFound.yaml
-    "409":
-      $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
-    "413":
-      $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
       $ref: ../components/responses/Unprocessable.yaml
-    "429":
-      $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   parameters:
     - name: board_id
       in: path
@@ -49,7 +31,7 @@ get:
         format: uuid
 post:
   operationId: createBoardObject
-  summary: Create Board Object
+  summary: Create a board object
   tags:
     - object
   x-consumers:
@@ -67,8 +49,6 @@ post:
           description: Created object URL.
           schema:
             type: string
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
     "403":
@@ -77,8 +57,6 @@ post:
       $ref: ../components/responses/NotFound.yaml
     "409":
       $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
     "413":
       $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
@@ -87,12 +65,6 @@ post:
       $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   requestBody:
     required: true
     content:

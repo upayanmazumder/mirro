@@ -317,7 +317,7 @@ export type Options<
 };
 
 /**
- * Get Liveness
+ * Check service liveness
  */
 export const getLiveness = <ThrowOnError extends boolean = false>(
   options?: Options<GetLivenessData, ThrowOnError>,
@@ -342,7 +342,7 @@ export const getLiveness = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Readiness
+ * Check service readiness
  */
 export const getReadiness = <ThrowOnError extends boolean = false>(
   options?: Options<GetReadinessData, ThrowOnError>,
@@ -367,7 +367,7 @@ export const getReadiness = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Config
+ * Get public configuration
  */
 export const getConfig = <ThrowOnError extends boolean = false>(
   options?: Options<GetConfigData, ThrowOnError>,
@@ -392,7 +392,7 @@ export const getConfig = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Signup
+ * Create a user account
  */
 export const signup = <ThrowOnError extends boolean = false>(
   options: Options<SignupData, ThrowOnError>,
@@ -417,7 +417,7 @@ export const signup = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Login
+ * Sign in with a password
  */
 export const login = <ThrowOnError extends boolean = false>(
   options: Options<LoginData, ThrowOnError>,
@@ -441,7 +441,7 @@ export const login = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Refresh
+ * Refresh an access token
  */
 export const refresh = <ThrowOnError extends boolean = false>(
   options?: Options<RefreshData, ThrowOnError>,
@@ -472,7 +472,7 @@ export const refresh = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Logout
+ * End the current session
  */
 export const logout = <ThrowOnError extends boolean = false>(
   options?: Options<LogoutData, ThrowOnError>,
@@ -501,7 +501,7 @@ export const logout = <ThrowOnError extends boolean = false>(
   );
 
 /**
- * Start Github Sign In
+ * Start GitHub sign-in
  */
 export const startGithubSignIn = <ThrowOnError extends boolean = false>(
   options?: Options<StartGithubSignInData, ThrowOnError>,
@@ -524,7 +524,7 @@ export const startGithubSignIn = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Complete Github Sign In
+ * Complete GitHub sign-in
  */
 export const completeGithubSignIn = <ThrowOnError extends boolean = false>(
   options: Options<CompleteGithubSignInData, ThrowOnError>,
@@ -547,7 +547,7 @@ export const completeGithubSignIn = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Me
+ * Get the current user
  */
 export const getMe = <ThrowOnError extends boolean = false>(
   options?: Options<GetMeData, ThrowOnError>,
@@ -568,7 +568,7 @@ export const getMe = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Workspaces
+ * List accessible workspaces
  */
 export const listWorkspaces = <ThrowOnError extends boolean = false>(
   options?: Options<ListWorkspacesData, ThrowOnError>,
@@ -594,7 +594,7 @@ export const listWorkspaces = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Workspace
+ * Create a workspace
  */
 export const createWorkspace = <ThrowOnError extends boolean = false>(
   options: Options<CreateWorkspaceData, ThrowOnError>,
@@ -629,7 +629,7 @@ export const createWorkspace = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Workspace
+ * Get a workspace
  */
 export const getWorkspace = <ThrowOnError extends boolean = false>(
   options: Options<GetWorkspaceData, ThrowOnError>,
@@ -655,7 +655,7 @@ export const getWorkspace = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Update Workspace
+ * Rename a workspace
  */
 export const updateWorkspace = <ThrowOnError extends boolean = false>(
   options: Options<UpdateWorkspaceData, ThrowOnError>,
@@ -689,7 +689,7 @@ export const updateWorkspace = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Workspace Members
+ * List workspace members
  */
 export const listWorkspaceMembers = <ThrowOnError extends boolean = false>(
   options: Options<ListWorkspaceMembersData, ThrowOnError>,
@@ -719,7 +719,7 @@ export const listWorkspaceMembers = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Add Workspace Member
+ * Add a workspace member
  */
 export const addWorkspaceMember = <ThrowOnError extends boolean = false>(
   options: Options<AddWorkspaceMemberData, ThrowOnError>,
@@ -753,7 +753,7 @@ export const addWorkspaceMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Remove Workspace Member
+ * Remove a workspace member
  */
 export const removeWorkspaceMember = <ThrowOnError extends boolean = false>(
   options: Options<RemoveWorkspaceMemberData, ThrowOnError>,
@@ -783,7 +783,7 @@ export const removeWorkspaceMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Set Workspace Member
+ * Change a workspace member role
  */
 export const setWorkspaceMember = <ThrowOnError extends boolean = false>(
   options: Options<SetWorkspaceMemberData, ThrowOnError>,
@@ -817,7 +817,7 @@ export const setWorkspaceMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Board Members
+ * List board members
  */
 export const listBoardMembers = <ThrowOnError extends boolean = false>(
   options: Options<ListBoardMembersData, ThrowOnError>,
@@ -847,7 +847,7 @@ export const listBoardMembers = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Remove Board Member
+ * Remove a board member
  */
 export const removeBoardMember = <ThrowOnError extends boolean = false>(
   options: Options<RemoveBoardMemberData, ThrowOnError>,
@@ -877,7 +877,7 @@ export const removeBoardMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Set Board Member
+ * Set a board member role
  */
 export const setBoardMember = <ThrowOnError extends boolean = false>(
   options: Options<SetBoardMemberData, ThrowOnError>,
@@ -907,7 +907,7 @@ export const setBoardMember = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Boards
+ * List workspace boards
  */
 export const listBoards = <ThrowOnError extends boolean = false>(
   options: Options<ListBoardsData, ThrowOnError>,
@@ -933,7 +933,7 @@ export const listBoards = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Board
+ * Create a board
  */
 export const createBoard = <ThrowOnError extends boolean = false>(
   options: Options<CreateBoardData, ThrowOnError>,
@@ -964,7 +964,7 @@ export const createBoard = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Delete Board
+ * Delete a board
  */
 export const deleteBoard = <ThrowOnError extends boolean = false>(
   options: Options<DeleteBoardData, ThrowOnError>,
@@ -990,7 +990,7 @@ export const deleteBoard = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Board
+ * Get a board
  */
 export const getBoard = <ThrowOnError extends boolean = false>(
   options: Options<GetBoardData, ThrowOnError>,
@@ -1015,7 +1015,7 @@ export const getBoard = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Update Board
+ * Rename a board
  */
 export const updateBoard = <ThrowOnError extends boolean = false>(
   options: Options<UpdateBoardData, ThrowOnError>,
@@ -1045,7 +1045,7 @@ export const updateBoard = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Share Links
+ * List board share links
  */
 export const listShareLinks = <ThrowOnError extends boolean = false>(
   options: Options<ListShareLinksData, ThrowOnError>,
@@ -1071,7 +1071,7 @@ export const listShareLinks = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Share Link
+ * Create a board share link
  */
 export const createShareLink = <ThrowOnError extends boolean = false>(
   options: Options<CreateShareLinkData, ThrowOnError>,
@@ -1106,7 +1106,7 @@ export const createShareLink = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Revoke Share Link
+ * Revoke a board share link
  */
 export const revokeShareLink = <ThrowOnError extends boolean = false>(
   options: Options<RevokeShareLinkData, ThrowOnError>,
@@ -1136,7 +1136,7 @@ export const revokeShareLink = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Accept Share Link
+ * Accept a board share link
  */
 export const acceptShareLink = <ThrowOnError extends boolean = false>(
   options: Options<AcceptShareLinkData, ThrowOnError>,
@@ -1166,7 +1166,7 @@ export const acceptShareLink = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Board Realtime Ticket
+ * Create a board realtime ticket
  */
 export const createBoardRealtimeTicket = <ThrowOnError extends boolean = false>(
   options: Options<CreateBoardRealtimeTicketData, ThrowOnError>,
@@ -1196,7 +1196,7 @@ export const createBoardRealtimeTicket = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Notification Realtime Ticket
+ * Create a notification realtime ticket
  */
 export const createNotificationRealtimeTicket = <
   ThrowOnError extends boolean = false,
@@ -1228,7 +1228,7 @@ export const createNotificationRealtimeTicket = <
   });
 
 /**
- * List Board Objects
+ * List board objects
  */
 export const listBoardObjects = <ThrowOnError extends boolean = false>(
   options: Options<ListBoardObjectsData, ThrowOnError>,
@@ -1258,7 +1258,7 @@ export const listBoardObjects = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Board Object
+ * Create a board object
  */
 export const createBoardObject = <ThrowOnError extends boolean = false>(
   options: Options<CreateBoardObjectData, ThrowOnError>,
@@ -1293,7 +1293,7 @@ export const createBoardObject = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Delete Board Object
+ * Delete a board object
  */
 export const deleteBoardObject = <ThrowOnError extends boolean = false>(
   options: Options<DeleteBoardObjectData, ThrowOnError>,
@@ -1323,7 +1323,7 @@ export const deleteBoardObject = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Update Board Object
+ * Update a board object
  */
 export const updateBoardObject = <ThrowOnError extends boolean = false>(
   options: Options<UpdateBoardObjectData, ThrowOnError>,
@@ -1357,7 +1357,7 @@ export const updateBoardObject = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Versions
+ * List board versions
  */
 export const listVersions = <ThrowOnError extends boolean = false>(
   options: Options<ListVersionsData, ThrowOnError>,
@@ -1383,7 +1383,7 @@ export const listVersions = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Save Version
+ * Save a board version
  */
 export const saveVersion = <ThrowOnError extends boolean = false>(
   options: Options<SaveVersionData, ThrowOnError>,
@@ -1414,7 +1414,7 @@ export const saveVersion = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Restore Version
+ * Restore a board version
  */
 export const restoreVersion = <ThrowOnError extends boolean = false>(
   options: Options<RestoreVersionData, ThrowOnError>,
@@ -1440,7 +1440,7 @@ export const restoreVersion = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Threads
+ * List board comment threads
  */
 export const listThreads = <ThrowOnError extends boolean = false>(
   options: Options<ListThreadsData, ThrowOnError>,
@@ -1466,7 +1466,7 @@ export const listThreads = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Thread
+ * Create a board comment thread
  */
 export const createThread = <ThrowOnError extends boolean = false>(
   options: Options<CreateThreadData, ThrowOnError>,
@@ -1497,7 +1497,7 @@ export const createThread = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Update Thread
+ * Change a comment thread state
  */
 export const updateThread = <ThrowOnError extends boolean = false>(
   options: Options<UpdateThreadData, ThrowOnError>,
@@ -1527,7 +1527,7 @@ export const updateThread = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Comment
+ * Create a comment
  */
 export const createComment = <ThrowOnError extends boolean = false>(
   options: Options<CreateCommentData, ThrowOnError>,
@@ -1558,7 +1558,7 @@ export const createComment = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Delete Comment
+ * Delete a comment
  */
 export const deleteComment = <ThrowOnError extends boolean = false>(
   options: Options<DeleteCommentData, ThrowOnError>,
@@ -1584,7 +1584,7 @@ export const deleteComment = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Update Comment
+ * Update a comment
  */
 export const updateComment = <ThrowOnError extends boolean = false>(
   options: Options<UpdateCommentData, ThrowOnError>,
@@ -1614,7 +1614,7 @@ export const updateComment = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Notifications
+ * List user notifications
  */
 export const listNotifications = <ThrowOnError extends boolean = false>(
   options?: Options<ListNotificationsData, ThrowOnError>,
@@ -1644,7 +1644,7 @@ export const listNotifications = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Read Notifications
+ * Mark notifications as read
  */
 export const readNotifications = <ThrowOnError extends boolean = false>(
   options: Options<ReadNotificationsData, ThrowOnError>,
@@ -1678,7 +1678,7 @@ export const readNotifications = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * List Ai Jobs
+ * List board AI jobs
  */
 export const listAiJobs = <ThrowOnError extends boolean = false>(
   options: Options<ListAiJobsData, ThrowOnError>,
@@ -1704,7 +1704,7 @@ export const listAiJobs = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Ai Job
+ * Create a board AI job
  */
 export const createAiJob = <ThrowOnError extends boolean = false>(
   options: Options<CreateAiJobData, ThrowOnError>,
@@ -1735,7 +1735,7 @@ export const createAiJob = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get Ai Job
+ * Get an AI job
  */
 export const getAiJob = <ThrowOnError extends boolean = false>(
   options: Options<GetAiJobData, ThrowOnError>,
@@ -1760,7 +1760,7 @@ export const getAiJob = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Cancel Ai Job
+ * Cancel an AI job
  */
 export const cancelAiJob = <ThrowOnError extends boolean = false>(
   options: Options<CancelAiJobData, ThrowOnError>,
@@ -1786,7 +1786,7 @@ export const cancelAiJob = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Revert Ai Job
+ * Revert an AI job
  */
 export const revertAiJob = <ThrowOnError extends boolean = false>(
   options: Options<RevertAiJobData, ThrowOnError>,
@@ -1812,7 +1812,7 @@ export const revertAiJob = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Create Eval Session
+ * Create an evaluator session
  */
 export const createEvalSession = <ThrowOnError extends boolean = false>(
   options?: Options<CreateEvalSessionData, ThrowOnError>,

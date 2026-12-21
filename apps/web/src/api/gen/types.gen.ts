@@ -680,57 +680,9 @@ export type GetLivenessData = {
 
 export type GetLivenessErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetLivenessError = GetLivenessErrors[keyof GetLivenessErrors];
@@ -754,57 +706,13 @@ export type GetReadinessData = {
 
 export type GetReadinessErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
   /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
    * HTTP 503. See the error catalog.
    */
   503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetReadinessError = GetReadinessErrors[keyof GetReadinessErrors];
@@ -828,57 +736,9 @@ export type GetConfigData = {
 
 export type GetConfigErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetConfigError = GetConfigErrors[keyof GetConfigErrors];
@@ -907,29 +767,9 @@ export type SignupData = {
 
 export type SignupErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
    * HTTP 409. See the error catalog.
    */
   409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
   /**
    * HTTP 413. See the error catalog.
    */
@@ -946,18 +786,6 @@ export type SignupErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type SignupError = SignupErrors[keyof SignupErrors];
@@ -980,29 +808,9 @@ export type LoginData = {
 
 export type LoginErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
   /**
    * HTTP 413. See the error catalog.
    */
@@ -1019,18 +827,6 @@ export type LoginErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type LoginError = LoginErrors[keyof LoginErrors];
@@ -1053,10 +849,6 @@ export type RefreshData = {
 
 export type RefreshErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -1065,45 +857,9 @@ export type RefreshErrors = {
    */
   403: Error;
   /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RefreshError = RefreshErrors[keyof RefreshErrors];
@@ -1126,10 +882,6 @@ export type LogoutData = {
 
 export type LogoutErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -1138,45 +890,9 @@ export type LogoutErrors = {
    */
   403: Error;
   /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type LogoutError = LogoutErrors[keyof LogoutErrors];
@@ -1199,57 +915,13 @@ export type StartGithubSignInData = {
 
 export type StartGithubSignInErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type StartGithubSignInError =
@@ -1277,53 +949,21 @@ export type CompleteGithubSignInErrors = {
    */
   400: Error;
   /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
   /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
    * HTTP 503. See the error catalog.
    */
   503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CompleteGithubSignInError =
@@ -1338,57 +978,13 @@ export type GetMeData = {
 
 export type GetMeErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetMeError = GetMeErrors[keyof GetMeErrors];
@@ -1432,49 +1028,13 @@ export type ListWorkspacesErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListWorkspacesError =
@@ -1505,29 +1065,13 @@ export type CreateWorkspaceData = {
 
 export type CreateWorkspaceErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
    * HTTP 409. See the error catalog.
    */
   409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
   /**
    * HTTP 413. See the error catalog.
    */
@@ -1537,25 +1081,9 @@ export type CreateWorkspaceErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateWorkspaceError =
@@ -1585,57 +1113,21 @@ export type GetWorkspaceData = {
 
 export type GetWorkspaceErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
   /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetWorkspaceError = GetWorkspaceErrors[keyof GetWorkspaceErrors];
@@ -1664,10 +1156,6 @@ export type UpdateWorkspaceData = {
 
 export type UpdateWorkspaceErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -1680,14 +1168,6 @@ export type UpdateWorkspaceErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -1696,25 +1176,9 @@ export type UpdateWorkspaceErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type UpdateWorkspaceError =
@@ -1773,49 +1237,17 @@ export type ListWorkspaceMembersErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListWorkspaceMembersError =
@@ -1845,10 +1277,6 @@ export type AddWorkspaceMemberData = {
 
 export type AddWorkspaceMemberErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -1865,10 +1293,6 @@ export type AddWorkspaceMemberErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -1877,25 +1301,9 @@ export type AddWorkspaceMemberErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type AddWorkspaceMemberError =
@@ -1929,10 +1337,6 @@ export type RemoveWorkspaceMemberData = {
 
 export type RemoveWorkspaceMemberErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -1949,37 +1353,13 @@ export type RemoveWorkspaceMemberErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RemoveWorkspaceMemberError =
@@ -2013,10 +1393,6 @@ export type SetWorkspaceMemberData = {
 
 export type SetWorkspaceMemberErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2033,10 +1409,6 @@ export type SetWorkspaceMemberErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -2045,25 +1417,9 @@ export type SetWorkspaceMemberErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type SetWorkspaceMemberError =
@@ -2122,49 +1478,17 @@ export type ListBoardMembersErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListBoardMembersError =
@@ -2198,10 +1522,6 @@ export type RemoveBoardMemberData = {
 
 export type RemoveBoardMemberErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2218,37 +1538,13 @@ export type RemoveBoardMemberErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RemoveBoardMemberError =
@@ -2282,10 +1578,6 @@ export type SetBoardMemberData = {
 
 export type SetBoardMemberErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2302,10 +1594,6 @@ export type SetBoardMemberErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -2314,25 +1602,9 @@ export type SetBoardMemberErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type SetBoardMemberError =
@@ -2391,49 +1663,17 @@ export type ListBoardsErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListBoardsError = ListBoardsErrors[keyof ListBoardsErrors];
@@ -2467,10 +1707,6 @@ export type CreateBoardData = {
 
 export type CreateBoardErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2487,10 +1723,6 @@ export type CreateBoardErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -2499,25 +1731,9 @@ export type CreateBoardErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateBoardError = CreateBoardErrors[keyof CreateBoardErrors];
@@ -2546,10 +1762,6 @@ export type DeleteBoardData = {
 
 export type DeleteBoardErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2562,41 +1774,13 @@ export type DeleteBoardErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type DeleteBoardError = DeleteBoardErrors[keyof DeleteBoardErrors];
@@ -2625,57 +1809,21 @@ export type GetBoardData = {
 
 export type GetBoardErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
   /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetBoardError = GetBoardErrors[keyof GetBoardErrors];
@@ -2703,10 +1851,6 @@ export type UpdateBoardData = {
 
 export type UpdateBoardErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2719,14 +1863,6 @@ export type UpdateBoardErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -2735,25 +1871,9 @@ export type UpdateBoardErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type UpdateBoardError = UpdateBoardErrors[keyof UpdateBoardErrors];
@@ -2811,41 +1931,13 @@ export type ListShareLinksErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListShareLinksError =
@@ -2881,10 +1973,6 @@ export type CreateShareLinkData = {
 
 export type CreateShareLinkErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2901,10 +1989,6 @@ export type CreateShareLinkErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -2913,25 +1997,9 @@ export type CreateShareLinkErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateShareLinkError =
@@ -2965,10 +2033,6 @@ export type RevokeShareLinkData = {
 
 export type RevokeShareLinkErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -2981,41 +2045,13 @@ export type RevokeShareLinkErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RevokeShareLinkError =
@@ -3045,57 +2081,17 @@ export type AcceptShareLinkData = {
 
 export type AcceptShareLinkErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
   /**
    * HTTP 410. See the error catalog.
    */
   410: Error;
   /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type AcceptShareLinkError =
@@ -3125,57 +2121,21 @@ export type CreateBoardRealtimeTicketData = {
 
 export type CreateBoardRealtimeTicketErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
   /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateBoardRealtimeTicketError =
@@ -3200,57 +2160,13 @@ export type CreateNotificationRealtimeTicketData = {
 
 export type CreateNotificationRealtimeTicketErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
-  /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateNotificationRealtimeTicketError =
@@ -3280,57 +2196,21 @@ export type ListBoardObjectsData = {
 
 export type ListBoardObjectsErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
   /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListBoardObjectsError =
@@ -3366,10 +2246,6 @@ export type CreateBoardObjectData = {
 
 export type CreateBoardObjectErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -3386,10 +2262,6 @@ export type CreateBoardObjectErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -3405,18 +2277,6 @@ export type CreateBoardObjectErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateBoardObjectError =
@@ -3450,10 +2310,6 @@ export type DeleteBoardObjectData = {
 
 export type DeleteBoardObjectErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -3466,18 +2322,6 @@ export type DeleteBoardObjectErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
@@ -3489,18 +2333,6 @@ export type DeleteBoardObjectErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type DeleteBoardObjectError =
@@ -3534,10 +2366,6 @@ export type UpdateBoardObjectData = {
 
 export type UpdateBoardObjectErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -3549,14 +2377,6 @@ export type UpdateBoardObjectErrors = {
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
   /**
    * HTTP 413. See the error catalog.
    */
@@ -3573,18 +2393,6 @@ export type UpdateBoardObjectErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type UpdateBoardObjectError =
@@ -3639,49 +2447,17 @@ export type ListVersionsErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListVersionsError = ListVersionsErrors[keyof ListVersionsErrors];
@@ -3716,10 +2492,6 @@ export type SaveVersionData = {
 
 export type SaveVersionErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -3736,10 +2508,6 @@ export type SaveVersionErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -3748,25 +2516,9 @@ export type SaveVersionErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type SaveVersionError = SaveVersionErrors[keyof SaveVersionErrors];
@@ -3799,10 +2551,6 @@ export type RestoreVersionData = {
 
 export type RestoreVersionErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -3819,37 +2567,13 @@ export type RestoreVersionErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RestoreVersionError =
@@ -3908,49 +2632,17 @@ export type ListThreadsErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListThreadsError = ListThreadsErrors[keyof ListThreadsErrors];
@@ -3985,10 +2677,6 @@ export type CreateThreadData = {
 
 export type CreateThreadErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4005,10 +2693,6 @@ export type CreateThreadErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -4017,25 +2701,9 @@ export type CreateThreadErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateThreadError = CreateThreadErrors[keyof CreateThreadErrors];
@@ -4064,10 +2732,6 @@ export type UpdateThreadData = {
 
 export type UpdateThreadErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4080,14 +2744,6 @@ export type UpdateThreadErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -4096,25 +2752,9 @@ export type UpdateThreadErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type UpdateThreadError = UpdateThreadErrors[keyof UpdateThreadErrors];
@@ -4149,10 +2789,6 @@ export type CreateCommentData = {
 
 export type CreateCommentErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4169,10 +2805,6 @@ export type CreateCommentErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -4181,25 +2813,9 @@ export type CreateCommentErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateCommentError = CreateCommentErrors[keyof CreateCommentErrors];
@@ -4228,10 +2844,6 @@ export type DeleteCommentData = {
 
 export type DeleteCommentErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4244,41 +2856,13 @@ export type DeleteCommentErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type DeleteCommentError = DeleteCommentErrors[keyof DeleteCommentErrors];
@@ -4307,10 +2891,6 @@ export type UpdateCommentData = {
 
 export type UpdateCommentErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4323,14 +2903,6 @@ export type UpdateCommentErrors = {
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -4339,25 +2911,9 @@ export type UpdateCommentErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type UpdateCommentError = UpdateCommentErrors[keyof UpdateCommentErrors];
@@ -4406,49 +2962,13 @@ export type ListNotificationsErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListNotificationsError =
@@ -4473,29 +2993,9 @@ export type ReadNotificationsData = {
 
 export type ReadNotificationsErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
-   * HTTP 404. See the error catalog.
-   */
-  404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
   /**
    * HTTP 413. See the error catalog.
    */
@@ -4505,25 +3005,9 @@ export type ReadNotificationsErrors = {
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ReadNotificationsError =
@@ -4582,49 +3066,17 @@ export type ListAiJobsErrors = {
    */
   401: Error;
   /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
   /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type ListAiJobsError = ListAiJobsErrors[keyof ListAiJobsErrors];
@@ -4658,10 +3110,6 @@ export type CreateAiJobData = {
 
 export type CreateAiJobErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4678,10 +3126,6 @@ export type CreateAiJobErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
    * HTTP 413. See the error catalog.
    */
   413: Error;
@@ -4697,18 +3141,6 @@ export type CreateAiJobErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateAiJobError = CreateAiJobErrors[keyof CreateAiJobErrors];
@@ -4737,57 +3169,21 @@ export type GetAiJobData = {
 
 export type GetAiJobErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
   /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
   /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type GetAiJobError = GetAiJobErrors[keyof GetAiJobErrors];
@@ -4815,10 +3211,6 @@ export type CancelAiJobData = {
 
 export type CancelAiJobErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4835,37 +3227,13 @@ export type CancelAiJobErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CancelAiJobError = CancelAiJobErrors[keyof CancelAiJobErrors];
@@ -4894,10 +3262,6 @@ export type RevertAiJobData = {
 
 export type RevertAiJobErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
    * HTTP 401. See the error catalog.
    */
   401: Error;
@@ -4914,37 +3278,13 @@ export type RevertAiJobErrors = {
    */
   409: Error;
   /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
    * HTTP 422. See the error catalog.
    */
   422: Error;
   /**
-   * HTTP 429. See the error catalog.
-   */
-  429: Error;
-  /**
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type RevertAiJobError = RevertAiJobErrors[keyof RevertAiJobErrors];
@@ -4968,37 +3308,9 @@ export type CreateEvalSessionData = {
 
 export type CreateEvalSessionErrors = {
   /**
-   * HTTP 400. See the error catalog.
-   */
-  400: Error;
-  /**
-   * HTTP 401. See the error catalog.
-   */
-  401: Error;
-  /**
-   * HTTP 403. See the error catalog.
-   */
-  403: Error;
-  /**
    * HTTP 404. See the error catalog.
    */
   404: Error;
-  /**
-   * HTTP 409. See the error catalog.
-   */
-  409: Error;
-  /**
-   * HTTP 410. See the error catalog.
-   */
-  410: Error;
-  /**
-   * HTTP 413. See the error catalog.
-   */
-  413: Error;
-  /**
-   * HTTP 422. See the error catalog.
-   */
-  422: Error;
   /**
    * HTTP 429. See the error catalog.
    */
@@ -5007,18 +3319,6 @@ export type CreateEvalSessionErrors = {
    * HTTP 500. See the error catalog.
    */
   500: Error;
-  /**
-   * HTTP 502. See the error catalog.
-   */
-  502: Error;
-  /**
-   * HTTP 503. See the error catalog.
-   */
-  503: Error;
-  /**
-   * HTTP 504. See the error catalog.
-   */
-  504: Error;
 };
 
 export type CreateEvalSessionError =

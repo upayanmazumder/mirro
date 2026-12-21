@@ -1,5 +1,0 @@
-description: HTTP 504. See the error catalog.
-content:
-  application/json:
-    schema:
-      $ref: ../schemas/Error.yaml

@@ -1,6 +1,6 @@
 post:
   operationId: login
-  summary: Login
+  summary: Sign in with a password
   tags:
     - auth
   x-consumers:
@@ -14,21 +14,13 @@ post:
             $ref: ../components/schemas/Session.yaml
       headers:
         Set-Cookie:
-          description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
+          description: >-
+            Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace
+            responses omit this header.
           schema:
             type: string
-    "400":
-      $ref: ../components/responses/BadRequest.yaml
     "401":
       $ref: ../components/responses/Unauthorized.yaml
-    "403":
-      $ref: ../components/responses/Forbidden.yaml
-    "404":
-      $ref: ../components/responses/NotFound.yaml
-    "409":
-      $ref: ../components/responses/Conflict.yaml
-    "410":
-      $ref: ../components/responses/Gone.yaml
     "413":
       $ref: ../components/responses/PayloadTooLarge.yaml
     "422":
@@ -37,12 +29,6 @@ post:
       $ref: ../components/responses/TooManyRequests.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
-    "502":
-      $ref: ../components/responses/BadGateway.yaml
-    "503":
-      $ref: ../components/responses/Unavailable.yaml
-    "504":
-      $ref: ../components/responses/GatewayTimeout.yaml
   security: []
   requestBody:
     required: true

@@ -19,7 +19,7 @@ paths:
   /internal/ai-jobs/{id}/start:
     post:
       operationId: startAiJob
-      summary: start Ai Job
+      summary: Start an AI job
       tags:
         - aijob
       x-consumers:
@@ -39,36 +39,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
   /internal/ai-jobs/{id}/progress:
     post:
       operationId: progressAiJob
-      summary: progress Ai Job
+      summary: Report AI job progress
       tags:
         - aijob
       x-consumers:
@@ -88,32 +72,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -123,7 +93,7 @@ paths:
   /internal/ai-jobs/{id}/complete:
     post:
       operationId: completeAiJob
-      summary: complete Ai Job
+      summary: Complete an AI job
       tags:
         - aijob
       x-consumers:
@@ -143,32 +113,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -178,7 +134,7 @@ paths:
   /internal/ai-jobs/{id}/fail:
     post:
       operationId: failAiJob
-      summary: fail Ai Job
+      summary: Fail an AI job
       tags:
         - aijob
       x-consumers:
@@ -198,32 +154,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AiJob"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -233,7 +175,7 @@ paths:
   /internal/ai-jobs/{id}/audio:
     get:
       operationId: getAiJobAudio
-      summary: get Ai Job Audio
+      summary: Get AI job audio
       tags:
         - aijob
       x-consumers:
@@ -258,36 +200,18 @@ paths:
               schema:
                 type: string
                 format: binary
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
   /internal/boards/{board_id}/threads:
     post:
       operationId: createInternalThread
-      summary: create Internal Thread
+      summary: Create an AI comment thread
       tags:
         - comment
       x-consumers:
@@ -307,32 +231,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Thread"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
       requestBody:
         required: true
         content:
@@ -342,7 +250,7 @@ paths:
   /internal/threads/{thread_id}:
     delete:
       operationId: deleteInternalThread
-      summary: delete Internal Thread
+      summary: Delete an AI comment thread
       tags:
         - comment
       x-consumers:
@@ -358,32 +266,14 @@ paths:
       responses:
         "204":
           description: Successful response.
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "410":
-          $ref: "#/components/responses/Gone"
-        "413":
-          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/Unprocessable"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/Internal"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-        "504":
-          $ref: "#/components/responses/GatewayTimeout"
 components:
   securitySchemes:
     internalToken:
@@ -721,20 +611,8 @@ components:
         - created_at
         - comments
   responses:
-    BadRequest:
-      description: HTTP 400. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     Unauthorized:
       description: HTTP 401. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Forbidden:
-      description: HTTP 403. See the error catalog.
       content:
         application/json:
           schema:
@@ -757,56 +635,20 @@ components:
           schema:
             type: integer
             minimum: 1
-    Gone:
-      description: HTTP 410. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    PayloadTooLarge:
-      description: HTTP 413. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     Unprocessable:
       description: HTTP 422. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    TooManyRequests:
-      description: HTTP 429. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-      headers:
-        Retry-After:
-          description: Seconds before retry.
-          schema:
-            type: integer
-            minimum: 1
     Internal:
       description: HTTP 500. See the error catalog.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    BadGateway:
-      description: HTTP 502. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Unavailable:
-      description: HTTP 503. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    GatewayTimeout:
-      description: HTTP 504. See the error catalog.
+    PayloadTooLarge:
+      description: HTTP 413. See the error catalog.
       content:
         application/json:
           schema:

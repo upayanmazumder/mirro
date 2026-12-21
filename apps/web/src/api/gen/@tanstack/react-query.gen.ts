@@ -268,7 +268,7 @@ export const getLivenessQueryKey = (options?: Options<GetLivenessData>) =>
   createQueryKey("getLiveness", options);
 
 /**
- * Get Liveness
+ * Check service liveness
  */
 export const getLivenessOptions = (options?: Options<GetLivenessData>) =>
   queryOptions<
@@ -293,7 +293,7 @@ export const getReadinessQueryKey = (options?: Options<GetReadinessData>) =>
   createQueryKey("getReadiness", options);
 
 /**
- * Get Readiness
+ * Check service readiness
  */
 export const getReadinessOptions = (options?: Options<GetReadinessData>) =>
   queryOptions<
@@ -318,7 +318,7 @@ export const getConfigQueryKey = (options?: Options<GetConfigData>) =>
   createQueryKey("getConfig", options);
 
 /**
- * Get Config
+ * Get public configuration
  */
 export const getConfigOptions = (options?: Options<GetConfigData>) =>
   queryOptions<
@@ -340,7 +340,7 @@ export const getConfigOptions = (options?: Options<GetConfigData>) =>
   });
 
 /**
- * Signup
+ * Create a user account
  */
 export const signupMutation = (
   options?: Partial<Options<SignupData>>,
@@ -363,7 +363,7 @@ export const signupMutation = (
 };
 
 /**
- * Login
+ * Sign in with a password
  */
 export const loginMutation = (
   options?: Partial<Options<LoginData>>,
@@ -386,7 +386,7 @@ export const loginMutation = (
 };
 
 /**
- * Refresh
+ * Refresh an access token
  */
 export const refreshMutation = (
   options?: Partial<Options<RefreshData>>,
@@ -409,7 +409,7 @@ export const refreshMutation = (
 };
 
 /**
- * Logout
+ * End the current session
  */
 export const logoutMutation = (
   options?: Partial<Options<LogoutData>>,
@@ -436,7 +436,7 @@ export const startGithubSignInQueryKey = (
 ) => createQueryKey("startGithubSignIn", options);
 
 /**
- * Start Github Sign In
+ * Start GitHub sign-in
  */
 export const startGithubSignInOptions = (
   options?: Options<StartGithubSignInData>,
@@ -464,7 +464,7 @@ export const completeGithubSignInQueryKey = (
 ) => createQueryKey("completeGithubSignIn", options);
 
 /**
- * Complete Github Sign In
+ * Complete GitHub sign-in
  */
 export const completeGithubSignInOptions = (
   options: Options<CompleteGithubSignInData>,
@@ -491,7 +491,7 @@ export const getMeQueryKey = (options?: Options<GetMeData>) =>
   createQueryKey("getMe", options);
 
 /**
- * Get Me
+ * Get the current user
  */
 export const getMeOptions = (options?: Options<GetMeData>) =>
   queryOptions<
@@ -516,7 +516,7 @@ export const listWorkspacesQueryKey = (options?: Options<ListWorkspacesData>) =>
   createQueryKey("listWorkspaces", options);
 
 /**
- * List Workspaces
+ * List accessible workspaces
  */
 export const listWorkspacesOptions = (options?: Options<ListWorkspacesData>) =>
   queryOptions<
@@ -577,7 +577,7 @@ export const listWorkspacesInfiniteQueryKey = (
   createQueryKey("listWorkspaces", options, true);
 
 /**
- * List Workspaces
+ * List accessible workspaces
  */
 export const listWorkspacesInfiniteOptions = (
   options?: Options<ListWorkspacesData>,
@@ -624,7 +624,7 @@ export const listWorkspacesInfiniteOptions = (
 };
 
 /**
- * Create Workspace
+ * Create a workspace
  */
 export const createWorkspaceMutation = (
   options?: Partial<Options<CreateWorkspaceData>>,
@@ -654,7 +654,7 @@ export const getWorkspaceQueryKey = (options: Options<GetWorkspaceData>) =>
   createQueryKey("getWorkspace", options);
 
 /**
- * Get Workspace
+ * Get a workspace
  */
 export const getWorkspaceOptions = (options: Options<GetWorkspaceData>) =>
   queryOptions<
@@ -676,7 +676,7 @@ export const getWorkspaceOptions = (options: Options<GetWorkspaceData>) =>
   });
 
 /**
- * Update Workspace
+ * Rename a workspace
  */
 export const updateWorkspaceMutation = (
   options?: Partial<Options<UpdateWorkspaceData>>,
@@ -707,7 +707,7 @@ export const listWorkspaceMembersQueryKey = (
 ) => createQueryKey("listWorkspaceMembers", options);
 
 /**
- * List Workspace Members
+ * List workspace members
  */
 export const listWorkspaceMembersOptions = (
   options: Options<ListWorkspaceMembersData>,
@@ -736,7 +736,7 @@ export const listWorkspaceMembersInfiniteQueryKey = (
   createQueryKey("listWorkspaceMembers", options, true);
 
 /**
- * List Workspace Members
+ * List workspace members
  */
 export const listWorkspaceMembersInfiniteOptions = (
   options: Options<ListWorkspaceMembersData>,
@@ -783,7 +783,7 @@ export const listWorkspaceMembersInfiniteOptions = (
 };
 
 /**
- * Add Workspace Member
+ * Add a workspace member
  */
 export const addWorkspaceMemberMutation = (
   options?: Partial<Options<AddWorkspaceMemberData>>,
@@ -810,7 +810,7 @@ export const addWorkspaceMemberMutation = (
 };
 
 /**
- * Remove Workspace Member
+ * Remove a workspace member
  */
 export const removeWorkspaceMemberMutation = (
   options?: Partial<Options<RemoveWorkspaceMemberData>>,
@@ -837,7 +837,7 @@ export const removeWorkspaceMemberMutation = (
 };
 
 /**
- * Set Workspace Member
+ * Change a workspace member role
  */
 export const setWorkspaceMemberMutation = (
   options?: Partial<Options<SetWorkspaceMemberData>>,
@@ -868,7 +868,7 @@ export const listBoardMembersQueryKey = (
 ) => createQueryKey("listBoardMembers", options);
 
 /**
- * List Board Members
+ * List board members
  */
 export const listBoardMembersOptions = (
   options: Options<ListBoardMembersData>,
@@ -897,7 +897,7 @@ export const listBoardMembersInfiniteQueryKey = (
   createQueryKey("listBoardMembers", options, true);
 
 /**
- * List Board Members
+ * List board members
  */
 export const listBoardMembersInfiniteOptions = (
   options: Options<ListBoardMembersData>,
@@ -944,7 +944,7 @@ export const listBoardMembersInfiniteOptions = (
 };
 
 /**
- * Remove Board Member
+ * Remove a board member
  */
 export const removeBoardMemberMutation = (
   options?: Partial<Options<RemoveBoardMemberData>>,
@@ -971,7 +971,7 @@ export const removeBoardMemberMutation = (
 };
 
 /**
- * Set Board Member
+ * Set a board member role
  */
 export const setBoardMemberMutation = (
   options?: Partial<Options<SetBoardMemberData>>,
@@ -1001,7 +1001,7 @@ export const listBoardsQueryKey = (options: Options<ListBoardsData>) =>
   createQueryKey("listBoards", options);
 
 /**
- * List Boards
+ * List workspace boards
  */
 export const listBoardsOptions = (options: Options<ListBoardsData>) =>
   queryOptions<
@@ -1028,7 +1028,7 @@ export const listBoardsInfiniteQueryKey = (
   createQueryKey("listBoards", options, true);
 
 /**
- * List Boards
+ * List workspace boards
  */
 export const listBoardsInfiniteOptions = (options: Options<ListBoardsData>) => {
   const opts = infiniteQueryOptions<
@@ -1073,7 +1073,7 @@ export const listBoardsInfiniteOptions = (options: Options<ListBoardsData>) => {
 };
 
 /**
- * Create Board
+ * Create a board
  */
 export const createBoardMutation = (
   options?: Partial<Options<CreateBoardData>>,
@@ -1100,7 +1100,7 @@ export const createBoardMutation = (
 };
 
 /**
- * Delete Board
+ * Delete a board
  */
 export const deleteBoardMutation = (
   options?: Partial<Options<DeleteBoardData>>,
@@ -1130,7 +1130,7 @@ export const getBoardQueryKey = (options: Options<GetBoardData>) =>
   createQueryKey("getBoard", options);
 
 /**
- * Get Board
+ * Get a board
  */
 export const getBoardOptions = (options: Options<GetBoardData>) =>
   queryOptions<
@@ -1152,7 +1152,7 @@ export const getBoardOptions = (options: Options<GetBoardData>) =>
   });
 
 /**
- * Update Board
+ * Rename a board
  */
 export const updateBoardMutation = (
   options?: Partial<Options<UpdateBoardData>>,
@@ -1182,7 +1182,7 @@ export const listShareLinksQueryKey = (options: Options<ListShareLinksData>) =>
   createQueryKey("listShareLinks", options);
 
 /**
- * List Share Links
+ * List board share links
  */
 export const listShareLinksOptions = (options: Options<ListShareLinksData>) =>
   queryOptions<
@@ -1209,7 +1209,7 @@ export const listShareLinksInfiniteQueryKey = (
   createQueryKey("listShareLinks", options, true);
 
 /**
- * List Share Links
+ * List board share links
  */
 export const listShareLinksInfiniteOptions = (
   options: Options<ListShareLinksData>,
@@ -1256,7 +1256,7 @@ export const listShareLinksInfiniteOptions = (
 };
 
 /**
- * Create Share Link
+ * Create a board share link
  */
 export const createShareLinkMutation = (
   options?: Partial<Options<CreateShareLinkData>>,
@@ -1283,7 +1283,7 @@ export const createShareLinkMutation = (
 };
 
 /**
- * Revoke Share Link
+ * Revoke a board share link
  */
 export const revokeShareLinkMutation = (
   options?: Partial<Options<RevokeShareLinkData>>,
@@ -1310,7 +1310,7 @@ export const revokeShareLinkMutation = (
 };
 
 /**
- * Accept Share Link
+ * Accept a board share link
  */
 export const acceptShareLinkMutation = (
   options?: Partial<Options<AcceptShareLinkData>>,
@@ -1337,7 +1337,7 @@ export const acceptShareLinkMutation = (
 };
 
 /**
- * Create Board Realtime Ticket
+ * Create a board realtime ticket
  */
 export const createBoardRealtimeTicketMutation = (
   options?: Partial<Options<CreateBoardRealtimeTicketData>>,
@@ -1364,7 +1364,7 @@ export const createBoardRealtimeTicketMutation = (
 };
 
 /**
- * Create Notification Realtime Ticket
+ * Create a notification realtime ticket
  */
 export const createNotificationRealtimeTicketMutation = (
   options?: Partial<Options<CreateNotificationRealtimeTicketData>>,
@@ -1395,7 +1395,7 @@ export const listBoardObjectsQueryKey = (
 ) => createQueryKey("listBoardObjects", options);
 
 /**
- * List Board Objects
+ * List board objects
  */
 export const listBoardObjectsOptions = (
   options: Options<ListBoardObjectsData>,
@@ -1419,7 +1419,7 @@ export const listBoardObjectsOptions = (
   });
 
 /**
- * Create Board Object
+ * Create a board object
  */
 export const createBoardObjectMutation = (
   options?: Partial<Options<CreateBoardObjectData>>,
@@ -1446,7 +1446,7 @@ export const createBoardObjectMutation = (
 };
 
 /**
- * Delete Board Object
+ * Delete a board object
  */
 export const deleteBoardObjectMutation = (
   options?: Partial<Options<DeleteBoardObjectData>>,
@@ -1473,7 +1473,7 @@ export const deleteBoardObjectMutation = (
 };
 
 /**
- * Update Board Object
+ * Update a board object
  */
 export const updateBoardObjectMutation = (
   options?: Partial<Options<UpdateBoardObjectData>>,
@@ -1503,7 +1503,7 @@ export const listVersionsQueryKey = (options: Options<ListVersionsData>) =>
   createQueryKey("listVersions", options);
 
 /**
- * List Versions
+ * List board versions
  */
 export const listVersionsOptions = (options: Options<ListVersionsData>) =>
   queryOptions<
@@ -1530,7 +1530,7 @@ export const listVersionsInfiniteQueryKey = (
   createQueryKey("listVersions", options, true);
 
 /**
- * List Versions
+ * List board versions
  */
 export const listVersionsInfiniteOptions = (
   options: Options<ListVersionsData>,
@@ -1577,7 +1577,7 @@ export const listVersionsInfiniteOptions = (
 };
 
 /**
- * Save Version
+ * Save a board version
  */
 export const saveVersionMutation = (
   options?: Partial<Options<SaveVersionData>>,
@@ -1604,7 +1604,7 @@ export const saveVersionMutation = (
 };
 
 /**
- * Restore Version
+ * Restore a board version
  */
 export const restoreVersionMutation = (
   options?: Partial<Options<RestoreVersionData>>,
@@ -1634,7 +1634,7 @@ export const listThreadsQueryKey = (options: Options<ListThreadsData>) =>
   createQueryKey("listThreads", options);
 
 /**
- * List Threads
+ * List board comment threads
  */
 export const listThreadsOptions = (options: Options<ListThreadsData>) =>
   queryOptions<
@@ -1661,7 +1661,7 @@ export const listThreadsInfiniteQueryKey = (
   createQueryKey("listThreads", options, true);
 
 /**
- * List Threads
+ * List board comment threads
  */
 export const listThreadsInfiniteOptions = (
   options: Options<ListThreadsData>,
@@ -1708,7 +1708,7 @@ export const listThreadsInfiniteOptions = (
 };
 
 /**
- * Create Thread
+ * Create a board comment thread
  */
 export const createThreadMutation = (
   options?: Partial<Options<CreateThreadData>>,
@@ -1735,7 +1735,7 @@ export const createThreadMutation = (
 };
 
 /**
- * Update Thread
+ * Change a comment thread state
  */
 export const updateThreadMutation = (
   options?: Partial<Options<UpdateThreadData>>,
@@ -1762,7 +1762,7 @@ export const updateThreadMutation = (
 };
 
 /**
- * Create Comment
+ * Create a comment
  */
 export const createCommentMutation = (
   options?: Partial<Options<CreateCommentData>>,
@@ -1789,7 +1789,7 @@ export const createCommentMutation = (
 };
 
 /**
- * Delete Comment
+ * Delete a comment
  */
 export const deleteCommentMutation = (
   options?: Partial<Options<DeleteCommentData>>,
@@ -1816,7 +1816,7 @@ export const deleteCommentMutation = (
 };
 
 /**
- * Update Comment
+ * Update a comment
  */
 export const updateCommentMutation = (
   options?: Partial<Options<UpdateCommentData>>,
@@ -1847,7 +1847,7 @@ export const listNotificationsQueryKey = (
 ) => createQueryKey("listNotifications", options);
 
 /**
- * List Notifications
+ * List user notifications
  */
 export const listNotificationsOptions = (
   options?: Options<ListNotificationsData>,
@@ -1876,7 +1876,7 @@ export const listNotificationsInfiniteQueryKey = (
   createQueryKey("listNotifications", options, true);
 
 /**
- * List Notifications
+ * List user notifications
  */
 export const listNotificationsInfiniteOptions = (
   options?: Options<ListNotificationsData>,
@@ -1923,7 +1923,7 @@ export const listNotificationsInfiniteOptions = (
 };
 
 /**
- * Read Notifications
+ * Mark notifications as read
  */
 export const readNotificationsMutation = (
   options?: Partial<Options<ReadNotificationsData>>,
@@ -1953,7 +1953,7 @@ export const listAiJobsQueryKey = (options: Options<ListAiJobsData>) =>
   createQueryKey("listAiJobs", options);
 
 /**
- * List Ai Jobs
+ * List board AI jobs
  */
 export const listAiJobsOptions = (options: Options<ListAiJobsData>) =>
   queryOptions<
@@ -1980,7 +1980,7 @@ export const listAiJobsInfiniteQueryKey = (
   createQueryKey("listAiJobs", options, true);
 
 /**
- * List Ai Jobs
+ * List board AI jobs
  */
 export const listAiJobsInfiniteOptions = (options: Options<ListAiJobsData>) => {
   const opts = infiniteQueryOptions<
@@ -2025,7 +2025,7 @@ export const listAiJobsInfiniteOptions = (options: Options<ListAiJobsData>) => {
 };
 
 /**
- * Create Ai Job
+ * Create a board AI job
  */
 export const createAiJobMutation = (
   options?: Partial<Options<CreateAiJobData>>,
@@ -2055,7 +2055,7 @@ export const getAiJobQueryKey = (options: Options<GetAiJobData>) =>
   createQueryKey("getAiJob", options);
 
 /**
- * Get Ai Job
+ * Get an AI job
  */
 export const getAiJobOptions = (options: Options<GetAiJobData>) =>
   queryOptions<
@@ -2077,7 +2077,7 @@ export const getAiJobOptions = (options: Options<GetAiJobData>) =>
   });
 
 /**
- * Cancel Ai Job
+ * Cancel an AI job
  */
 export const cancelAiJobMutation = (
   options?: Partial<Options<CancelAiJobData>>,
@@ -2104,7 +2104,7 @@ export const cancelAiJobMutation = (
 };
 
 /**
- * Revert Ai Job
+ * Revert an AI job
  */
 export const revertAiJobMutation = (
   options?: Partial<Options<RevertAiJobData>>,
@@ -2131,7 +2131,7 @@ export const revertAiJobMutation = (
 };
 
 /**
- * Create Eval Session
+ * Create an evaluator session
  */
 export const createEvalSessionMutation = (
   options?: Partial<Options<CreateEvalSessionData>>,
