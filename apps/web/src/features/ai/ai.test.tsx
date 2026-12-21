@@ -101,7 +101,10 @@ describe("AiPanel", () => {
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Critique design" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
+    expect(
+      await screen.findByRole("button", { name: "Record voice notes" }),
+    ).toBeEnabled();
     expect(await screen.findByText("Failed")).toBeInTheDocument();
     expect(await axeViolations(document.body)).toEqual([]);
   });
