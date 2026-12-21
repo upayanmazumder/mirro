@@ -190,7 +190,11 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 	if err != nil {
 		return apigen.Comment{}, err
 	}
-	return commentResponse(updated, authors), nil
+	item := commentResponse(updated, authors)
+	if err = s.fillReactions(ctx, []*apigen.Comment{&item}, actorID); err != nil {
+		return apigen.Comment{}, err
+	}
+	return item, nil
 }
 
 func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID uuid.UUID) error {
@@ -224,7 +228,7 @@ func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID
 	})
 }
 
-func (s *Service) ResolveThread(ctx context.Context, threadID, boardID uuid.UUID, resolved bool) (apigen.Thread, error) {
+func (s *Service) ResolveThread(ctx context.Context, threadID, boardID, actorID uuid.UUID, resolved bool) (apigen.Thread, error) {
 	var thread db.CommentThread
 	var comments []db.Comment
 	var authors map[uuid.UUID]apigen.CommentAuthor
@@ -258,7 +262,11 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID uuid.UUID
 	if err != nil {
 		return apigen.Thread{}, err
 	}
-	return threadResponse(thread, comments, authors), nil
+	items := []apigen.Thread{threadResponse(thread, comments, authors)}
+	if err = s.fillThreadReactions(ctx, items, actorID); err != nil {
+		return apigen.Thread{}, err
+	}
+	return items[0], nil
 }
 
 func accessibleMentions(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {

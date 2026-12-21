@@ -62,6 +62,13 @@ type BoardMember struct {
 	Role    string
 }
 
+type BoardPreview struct {
+	BoardID     pgtype.UUID
+	ContentType string
+	Data        []byte
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type BoardSnapshot struct {
 	BoardID     pgtype.UUID
 	UptoSeq     int64
@@ -98,6 +105,13 @@ type Comment struct {
 	CreatedAt pgtype.Timestamptz
 	EditedAt  pgtype.Timestamptz
 	DeletedAt pgtype.Timestamptz
+}
+
+type CommentReaction struct {
+	CommentID pgtype.UUID
+	UserID    pgtype.UUID
+	Reaction  string
+	CreatedAt pgtype.Timestamptz
 }
 
 type CommentThread struct {
@@ -195,6 +209,8 @@ type Workspace struct {
 	Name      string
 	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	Icon      pgtype.Text
+	Color     string
 }
 
 type WorkspaceMember struct {

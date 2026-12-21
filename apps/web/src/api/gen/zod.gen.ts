@@ -22,6 +22,7 @@ export const zErrorCode = z.enum([
   "oauth_email_unverified",
   "workspace_not_found",
   "board_not_found",
+  "board_not_deleted",
   "user_not_found",
   "member_not_found",
   "member_exists",
@@ -64,6 +65,7 @@ export const zFieldErrorCode = z.enum([
   "invalid_format",
   "out_of_range",
   "invalid_enum",
+  "https_required",
   "unknown",
 ]);
 
@@ -205,6 +207,11 @@ export const zLoginInput = z.object({
   password: z.string().min(10).max(128),
 });
 
+export const zProfilePatch = z.object({
+  name: z.string().min(1).max(80).optional(),
+  avatar_url: z.string().max(500).nullish(),
+});
+
 export const zRole = z.enum(["owner", "editor", "commenter", "viewer"]);
 
 export const zCapability = z.enum([
@@ -225,6 +232,8 @@ export const zCapability = z.enum([
 export const zWorkspace = z.object({
   id: z.uuid(),
   name: z.string(),
+  icon: z.string().max(8).nullable(),
+  color: z.enum(["tomato", "butter", "mint", "sky", "lilac", "sand"]),
   created_by: z.uuid(),
   created_at: z.iso.datetime(),
   role: zRole,
@@ -238,6 +247,14 @@ export const zWorkspaceList = z.object({
 
 export const zNameInput = z.object({
   name: z.string().min(1).max(200),
+});
+
+export const zWorkspacePatch = z.object({
+  name: z.string().min(1).max(200).optional(),
+  icon: z.string().max(8).nullish(),
+  color: z
+    .enum(["tomato", "butter", "mint", "sky", "lilac", "sand"])
+    .optional(),
 });
 
 export const zMember = z.object({
@@ -272,6 +289,7 @@ export const zBoard = z.object({
   created_by: z.uuid(),
   created_at: z.iso.datetime(),
   updated_at: z.iso.datetime(),
+  preview_updated_at: z.iso.datetime().nullable(),
   role: zRole,
   capabilities: z.array(zCapability),
 });
@@ -409,6 +427,21 @@ export const zCommentAuthor = z.object({
     .nullable(),
 });
 
+export const zReaction = z.enum([
+  "thumbs_up",
+  "heart",
+  "tada",
+  "smile",
+  "thinking",
+  "eyes",
+]);
+
+export const zCommentReaction = z.object({
+  reaction: zReaction,
+  count: z.int().gte(1),
+  mine: z.boolean(),
+});
+
 export const zComment = z.object({
   id: z.uuid(),
   thread_id: z.uuid(),
@@ -416,6 +449,7 @@ export const zComment = z.object({
   author: zCommentAuthor,
   body: z.string().max(4000),
   mentions: z.array(z.uuid()),
+  reactions: z.array(zCommentReaction),
   created_at: z.iso.datetime(),
   edited_at: z.iso.datetime().nullable(),
   deleted_at: z.iso.datetime().nullable(),
@@ -458,6 +492,8 @@ export const zNotification = z.object({
   id: z.uuid(),
   kind: z.enum(["mention", "reply", "ai_job"]),
   board_id: z.uuid(),
+  board_name: z.string(),
+  actor_name: z.string().nullable(),
   thread_id: z.uuid().nullable(),
   comment_id: z.uuid().nullable(),
   ai_job_id: z.uuid().nullable(),
@@ -797,6 +833,13 @@ export const zCompleteGithubSignInQuery = z.object({
  */
 export const zGetMeResponse = zUser;
 
+export const zUpdateMeBody = zProfilePatch;
+
+/**
+ * Updated profile.
+ */
+export const zUpdateMeResponse = zUser;
+
 export const zListWorkspacesQuery = z.object({
   cursor: z.string().optional(),
   limit: z.int().gte(1).lte(200).optional().default(50),
@@ -828,7 +871,7 @@ export const zGetWorkspacePath = z.object({
  */
 export const zGetWorkspaceResponse = zWorkspace;
 
-export const zUpdateWorkspaceBody = zNameInput;
+export const zUpdateWorkspaceBody = zWorkspacePatch;
 
 export const zUpdateWorkspacePath = z.object({
   workspace_id: z.uuid(),
@@ -988,6 +1031,39 @@ export const zUpdateBoardPath = z.object({
  * Successful response.
  */
 export const zUpdateBoardResponse = zBoard;
+
+export const zGetBoardPreviewHeaders = z.object({
+  "If-None-Match": z.string().optional(),
+});
+
+export const zGetBoardPreviewPath = z.object({
+  board_id: z.uuid(),
+});
+
+/**
+ * Stored preview.
+ */
+export const zGetBoardPreviewResponse = z.string();
+
+export const zPutBoardPreviewBody = z.string().min(1).max(262144);
+
+export const zPutBoardPreviewPath = z.object({
+  board_id: z.uuid(),
+});
+
+/**
+ * Preview saved.
+ */
+export const zPutBoardPreviewResponse = z.void();
+
+export const zRestoreBoardPath = z.object({
+  board_id: z.uuid(),
+});
+
+/**
+ * Restored board.
+ */
+export const zRestoreBoardResponse = zBoard;
 
 export const zListShareLinksPath = z.object({
   board_id: z.uuid(),
@@ -1226,6 +1302,26 @@ export const zUpdateCommentPath = z.object({
  * Successful response.
  */
 export const zUpdateCommentResponse = zComment;
+
+export const zRemoveCommentReactionPath = z.object({
+  comment_id: z.uuid(),
+  reaction: zReaction,
+});
+
+/**
+ * Reaction removed.
+ */
+export const zRemoveCommentReactionResponse = z.void();
+
+export const zAddCommentReactionPath = z.object({
+  comment_id: z.uuid(),
+  reaction: zReaction,
+});
+
+/**
+ * Reaction added.
+ */
+export const zAddCommentReactionResponse = z.void();
 
 export const zListNotificationsQuery = z.object({
   cursor: z.string().optional(),

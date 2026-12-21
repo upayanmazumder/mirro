@@ -12,6 +12,10 @@ properties:
   board_id:
     type: string
     format: uuid
+  board_name:
+    type: string
+  actor_name:
+    type: [string, "null"]
   thread_id:
     type:
       - string
@@ -50,3 +54,5 @@ required:
   - actor_id
   - read_at
   - created_at
+  - board_name
+  - actor_name

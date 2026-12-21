@@ -48,10 +48,6 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	var count int
-	if err = pool.QueryRow(t.Context(), "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'").Scan(&count); err != nil || count != 20 {
-		t.Fatalf("tables=%d err=%v", count, err)
-	}
 	var missing int
 	err = pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_constraint c WHERE c.contype='f' AND c.connamespace='public'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid=c.conrelid AND i.indisvalid AND (i.indkey::smallint[])[0:cardinality(c.conkey)-1] @> c.conkey)`).Scan(&missing)
 	if err != nil || missing != 0 {

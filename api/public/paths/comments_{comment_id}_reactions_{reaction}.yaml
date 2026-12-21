@@ -1,0 +1,64 @@
+put:
+  operationId: addCommentReaction
+  summary: Add your comment reaction
+  tags: [comment]
+  x-consumers: [web]
+  parameters:
+    - name: comment_id
+      in: path
+      required: true
+      description: The comment id.
+      schema:
+        type: string
+        format: uuid
+    - name: reaction
+      in: path
+      required: true
+      description: The reaction to add.
+      schema:
+        $ref: ../components/schemas/Reaction.yaml
+  responses:
+    "204":
+      description: Reaction added.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+delete:
+  operationId: removeCommentReaction
+  summary: Remove your comment reaction
+  tags: [comment]
+  x-consumers: [web]
+  parameters:
+    - name: comment_id
+      in: path
+      required: true
+      description: The comment id.
+      schema:
+        type: string
+        format: uuid
+    - name: reaction
+      in: path
+      required: true
+      description: The reaction to remove.
+      schema:
+        $ref: ../components/schemas/Reaction.yaml
+  responses:
+    "204":
+      description: Reaction removed.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

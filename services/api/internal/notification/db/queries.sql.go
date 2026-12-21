@@ -11,6 +11,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getNotificationNames = `-- name: GetNotificationNames :one
+SELECT b.name AS board_name, u.name AS actor_name
+FROM notifications n
+JOIN boards b ON b.id = n.board_id
+LEFT JOIN users u ON u.id = n.actor_id
+WHERE n.id = $1
+`
+
+type GetNotificationNamesRow struct {
+	BoardName string
+	ActorName pgtype.Text
+}
+
+func (q *Queries) GetNotificationNames(ctx context.Context, id pgtype.UUID) (GetNotificationNamesRow, error) {
+	row := q.db.QueryRow(ctx, getNotificationNames, id)
+	var i GetNotificationNamesRow
+	err := row.Scan(&i.BoardName, &i.ActorName)
+	return i, err
+}
+
 const insertNotification = `-- name: InsertNotification :one
 INSERT INTO notifications (user_id, kind, board_id, thread_id, comment_id, ai_job_id, actor_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -54,12 +74,14 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 }
 
 const listNotificationsByCreatedDesc = `-- name: ListNotificationsByCreatedDesc :many
-SELECT id, user_id, kind, board_id, thread_id, comment_id, ai_job_id, actor_id, read_at, created_at
-FROM notifications
-WHERE user_id = $1
-  AND ($2::boolean = FALSE OR read_at IS NULL)
-  AND ($3::text = '' OR (created_at, id) < ($3::timestamptz, $4::uuid))
-ORDER BY created_at DESC, id DESC
+SELECT n.id, n.user_id, n.kind, n.board_id, n.thread_id, n.comment_id, n.ai_job_id, n.actor_id, n.read_at, n.created_at, b.name AS board_name, u.name AS actor_name
+FROM notifications n
+JOIN boards b ON b.id = n.board_id
+LEFT JOIN users u ON u.id = n.actor_id
+WHERE n.user_id = $1
+  AND ($2::boolean = FALSE OR n.read_at IS NULL)
+  AND ($3::text = '' OR (n.created_at, n.id) < ($3::timestamptz, $4::uuid))
+ORDER BY n.created_at DESC, n.id DESC
 LIMIT $5
 `
 
@@ -71,7 +93,13 @@ type ListNotificationsByCreatedDescParams struct {
 	Limit      int32
 }
 
-func (q *Queries) ListNotificationsByCreatedDesc(ctx context.Context, arg ListNotificationsByCreatedDescParams) ([]Notification, error) {
+type ListNotificationsByCreatedDescRow struct {
+	Notification Notification
+	BoardName    string
+	ActorName    pgtype.Text
+}
+
+func (q *Queries) ListNotificationsByCreatedDesc(ctx context.Context, arg ListNotificationsByCreatedDescParams) ([]ListNotificationsByCreatedDescRow, error) {
 	rows, err := q.db.Query(ctx, listNotificationsByCreatedDesc,
 		arg.UserID,
 		arg.UnreadOnly,
@@ -83,20 +111,22 @@ func (q *Queries) ListNotificationsByCreatedDesc(ctx context.Context, arg ListNo
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Notification{}
+	items := []ListNotificationsByCreatedDescRow{}
 	for rows.Next() {
-		var i Notification
+		var i ListNotificationsByCreatedDescRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.Kind,
-			&i.BoardID,
-			&i.ThreadID,
-			&i.CommentID,
-			&i.AiJobID,
-			&i.ActorID,
-			&i.ReadAt,
-			&i.CreatedAt,
+			&i.Notification.ID,
+			&i.Notification.UserID,
+			&i.Notification.Kind,
+			&i.Notification.BoardID,
+			&i.Notification.ThreadID,
+			&i.Notification.CommentID,
+			&i.Notification.AiJobID,
+			&i.Notification.ActorID,
+			&i.Notification.ReadAt,
+			&i.Notification.CreatedAt,
+			&i.BoardName,
+			&i.ActorName,
 		); err != nil {
 			return nil, err
 		}

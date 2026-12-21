@@ -1,0 +1,98 @@
+{
+  "id": "mo-crane",
+  "name": "Mo the paper crane",
+  "width": 160,
+  "height": 120,
+  "colors": ["#1F1B16", "#FFFDF8", "#EADFC8", "#C93A1E"],
+  "frames": [0, 8, 16, 30, 42, 56],
+  "parts": [
+    {
+      "key": "wingR",
+      "x": 98,
+      "y": 64,
+      "tracks": { "r": [0, -10, -30, -16, -4] },
+      "parts": [
+        {
+          "fill": 2,
+          "stroke": 0,
+          "width": 1.8,
+          "d": "M92 62 L132 14 L120 50 L106 68 Z"
+        },
+        { "fill": null, "stroke": 0, "width": 1.1, "d": "M132 14 L100 66" }
+      ]
+    },
+    {
+      "key": "tail",
+      "x": 104,
+      "y": 72,
+      "tracks": { "r": [0, 2, 5, 3, 0] },
+      "parts": [
+        {
+          "fill": 2,
+          "stroke": 0,
+          "width": 1.8,
+          "d": "M102 70 L142 38 L140 48 L108 78 Z"
+        }
+      ]
+    },
+    {
+      "fill": 1,
+      "stroke": 0,
+      "width": 1.8,
+      "d": "M52 76 L82 56 L112 76 L80 94 Z"
+    },
+    { "fill": 2, "stroke": 0, "width": 1.8, "d": "M52 76 L112 76 L80 94 Z" },
+    { "fill": null, "stroke": 0, "width": 1.1, "d": "M80 76 L80 94" },
+    {
+      "key": "neck",
+      "x": 62,
+      "y": 74,
+      "tracks": { "r": [0, -3, -8, -4, 0] },
+      "parts": [
+        {
+          "fill": 1,
+          "stroke": 0,
+          "width": 1.8,
+          "d": "M54 80 L22 48 L34 39 L70 66 Z"
+        },
+        { "fill": null, "stroke": 0, "width": 1.1, "d": "M62 73 L28 43.5" },
+        {
+          "key": "head",
+          "x": 34,
+          "y": 39,
+          "tracks": { "r": [0, 6, 10, 5, 0] },
+          "parts": [
+            {
+              "fill": 1,
+              "stroke": 0,
+              "width": 1.8,
+              "d": "M34 39 L22 48 L14 33 L25 27 Z"
+            },
+            {
+              "fill": 3,
+              "stroke": 0,
+              "width": 1.8,
+              "d": "M14 33 L25 27 L3 27 Z"
+            },
+            { "fill": 0, "x": 24, "y": 37, "rx": 2.5, "ry": 2.5 }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "wingL",
+      "x": 80,
+      "y": 64,
+      "tracks": { "r": [0, 10, 30, 16, 4] },
+      "parts": [
+        {
+          "fill": 1,
+          "stroke": 0,
+          "width": 1.8,
+          "d": "M66 66 L38 18 L80 40 L96 62 Z"
+        },
+        { "fill": null, "stroke": 0, "width": 1.1, "d": "M38 18 L80 60" }
+      ]
+    }
+  ]
+}

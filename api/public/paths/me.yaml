@@ -16,3 +16,29 @@ get:
       $ref: ../components/responses/Unauthorized.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
+patch:
+  operationId: updateMe
+  summary: Update your profile
+  tags: [auth]
+  x-consumers: [web]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/ProfilePatch.yaml
+  responses:
+    "200":
+      description: Updated profile.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/User.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

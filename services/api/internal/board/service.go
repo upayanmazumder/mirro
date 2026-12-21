@@ -89,7 +89,9 @@ func (s *Service) Get(ctx context.Context, boardID uuid.UUID, role authz.Role) (
 	if err != nil {
 		return apigen.Board{}, err
 	}
-	return boardResponse(board, role), nil
+	response := boardResponse(board.Board, role)
+	response.PreviewUpdatedAt = previewTime(board.PreviewUpdatedAt)
+	return response, nil
 }
 
 func (s *Service) Update(ctx context.Context, boardID uuid.UUID, name string, role authz.Role) (apigen.Board, error) {
@@ -100,7 +102,7 @@ func (s *Service) Update(ctx context.Context, boardID uuid.UUID, name string, ro
 	if err != nil {
 		return apigen.Board{}, err
 	}
-	return boardResponse(board, role), nil
+	return s.Get(ctx, uuid.UUID(board.ID.Bytes), role)
 }
 
 func (s *Service) Delete(ctx context.Context, boardID uuid.UUID) error {
@@ -145,14 +147,15 @@ func (s *Service) List(ctx context.Context, workspaceID, userID uuid.UUID, param
 }
 
 type boardRow struct {
-	ID          pgtype.UUID
-	WorkspaceID pgtype.UUID
-	Name        string
-	Template    pgtype.Text
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Role        string
+	ID               pgtype.UUID
+	WorkspaceID      pgtype.UUID
+	Name             string
+	Template         pgtype.Text
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	Role             string
+	PreviewUpdatedAt pgtype.Timestamptz
 }
 
 type boardFilterValues struct {
@@ -179,7 +182,7 @@ func listRows(ctx context.Context, q *db.Queries, workspaceID, userID uuid.UUID,
 		}
 		result := make([]boardRow, len(rows))
 		for i, row := range rows {
-			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role}
+			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role, PreviewUpdatedAt: row.PreviewUpdatedAt}
 		}
 		return result, nil
 	case "name":
@@ -189,7 +192,7 @@ func listRows(ctx context.Context, q *db.Queries, workspaceID, userID uuid.UUID,
 		}
 		result := make([]boardRow, len(rows))
 		for i, row := range rows {
-			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role}
+			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role, PreviewUpdatedAt: row.PreviewUpdatedAt}
 		}
 		return result, nil
 	default:
@@ -199,7 +202,7 @@ func listRows(ctx context.Context, q *db.Queries, workspaceID, userID uuid.UUID,
 		}
 		result := make([]boardRow, len(rows))
 		for i, row := range rows {
-			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role}
+			result[i] = boardRow{ID: row.ID, WorkspaceID: row.WorkspaceID, Name: row.Name, Template: row.Template, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Role: row.Role, PreviewUpdatedAt: row.PreviewUpdatedAt}
 		}
 		return result, nil
 	}
@@ -265,15 +268,16 @@ func boardResponse(board db.Board, role authz.Role) apigen.Board {
 
 func boardResponseFromRow(row boardRow) apigen.Board {
 	return apigen.Board{
-		Id:           uuid.UUID(row.ID.Bytes),
-		WorkspaceId:  uuid.UUID(row.WorkspaceID.Bytes),
-		Name:         row.Name,
-		Template:     boardTemplate(row.Template),
-		CreatedBy:    uuid.UUID(row.CreatedBy.Bytes),
-		CreatedAt:    row.CreatedAt.Time,
-		UpdatedAt:    row.UpdatedAt.Time,
-		Role:         apigen.Role(row.Role),
-		Capabilities: authz.APICapabilities(authz.Role(row.Role)),
+		PreviewUpdatedAt: previewTime(row.PreviewUpdatedAt),
+		Id:               uuid.UUID(row.ID.Bytes),
+		WorkspaceId:      uuid.UUID(row.WorkspaceID.Bytes),
+		Name:             row.Name,
+		Template:         boardTemplate(row.Template),
+		CreatedBy:        uuid.UUID(row.CreatedBy.Bytes),
+		CreatedAt:        row.CreatedAt.Time,
+		UpdatedAt:        row.UpdatedAt.Time,
+		Role:             apigen.Role(row.Role),
+		Capabilities:     authz.APICapabilities(authz.Role(row.Role)),
 	}
 }
 

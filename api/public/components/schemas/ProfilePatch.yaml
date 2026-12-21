@@ -1,0 +1,12 @@
+type: object
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 80
+  avatar_url:
+    type: [string, "null"]
+    maxLength: 500
+    description: An HTTPS photo URL, or null to clear the photo.
+    x-go-type: json.RawMessage
+    x-go-type-skip-optional-pointer: true

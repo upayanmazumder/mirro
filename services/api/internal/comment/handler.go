@@ -32,7 +32,7 @@ func (h *Handler) ListThreads(ctx context.Context, request apigen.ListThreadsReq
 	if _, err = h.authz.Authorize(ctx, identity.UserID, request.BoardId, authz.BoardRead); err != nil {
 		return nil, err
 	}
-	list, err := h.service.ListThreads(ctx, request.BoardId, request.Params)
+	list, err := h.service.ListThreads(ctx, request.BoardId, identity.UserID, request.Params)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (h *Handler) UpdateThread(ctx context.Context, request apigen.UpdateThreadR
 	if _, err = h.authz.Authorize(ctx, identity.UserID, boardID, authz.CommentWrite); err != nil {
 		return nil, err
 	}
-	updated, err := h.service.ResolveThread(ctx, request.ThreadId, boardID, request.Body.Resolved)
+	updated, err := h.service.ResolveThread(ctx, request.ThreadId, boardID, identity.UserID, request.Body.Resolved)
 	if err != nil {
 		return nil, err
 	}

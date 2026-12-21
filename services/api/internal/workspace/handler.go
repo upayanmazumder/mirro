@@ -77,11 +77,11 @@ func (h *Handler) UpdateWorkspace(ctx context.Context, request apigen.UpdateWork
 	if request.Body == nil {
 		return nil, apperr.ValidationError()
 	}
-	role, err := h.authz.AuthorizeWorkspace(ctx, identity.UserID, request.WorkspaceId, authz.BoardRename)
+	role, err := h.authz.AuthorizeWorkspace(ctx, identity.UserID, request.WorkspaceId, authz.MemberManage)
 	if err != nil {
 		return nil, err
 	}
-	workspace, err := h.service.Rename(ctx, request.WorkspaceId, request.Body.Name, role)
+	workspace, err := h.service.Update(ctx, request.WorkspaceId, *request.Body, role)
 	if err != nil {
 		return nil, err
 	}

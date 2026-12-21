@@ -6,14 +6,16 @@ RETURNING *;
 -- name: GetWorkspace :one
 SELECT * FROM workspaces WHERE id = $1;
 
--- name: UpdateWorkspaceName :one
+-- name: UpdateWorkspace :one
 UPDATE workspaces
-SET name = $2
-WHERE id = $1
+SET name = COALESCE(sqlc.narg('name')::text, name),
+    icon = CASE WHEN sqlc.arg('set_icon')::boolean THEN sqlc.narg('icon')::text ELSE icon END,
+    color = COALESCE(sqlc.narg('color')::text, color)
+WHERE id = sqlc.arg('id')
 RETURNING *;
 
 -- name: ListWorkspacesByName :many
-SELECT w.id, w.name, w.created_by, w.created_at, wm.role
+SELECT w.id, w.name, w.created_by, w.created_at, w.icon, w.color, wm.role
 FROM workspaces w
 JOIN workspace_members wm ON wm.workspace_id = w.id AND wm.user_id = sqlc.arg('user_id')
 WHERE (sqlc.arg('cursor_key')::text = '' OR (w.name, w.id) > (sqlc.arg('cursor_key')::text, sqlc.arg('cursor_id')::uuid))
@@ -21,7 +23,7 @@ ORDER BY w.name ASC, w.id ASC
 LIMIT sqlc.arg('limit');
 
 -- name: ListWorkspacesNewest :many
-SELECT w.id, w.name, w.created_by, w.created_at, wm.role
+SELECT w.id, w.name, w.created_by, w.created_at, w.icon, w.color, wm.role
 FROM workspaces w
 JOIN workspace_members wm ON wm.workspace_id = w.id AND wm.user_id = sqlc.arg('user_id')
 WHERE (sqlc.arg('cursor_key')::text = '' OR (w.created_at, w.id) < (sqlc.arg('cursor_key')::timestamptz, sqlc.arg('cursor_id')::uuid))

@@ -94,3 +94,20 @@ WHERE u.id = ANY(sqlc.arg('user_ids')::uuid[])
 
 -- name: DeleteThread :one
 DELETE FROM comment_threads WHERE id = $1 RETURNING *;
+
+-- name: AddReaction :exec
+INSERT INTO comment_reactions (comment_id, user_id, reaction)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING;
+
+-- name: RemoveReaction :exec
+DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2 AND reaction = $3;
+
+-- name: ListReactions :many
+SELECT r.comment_id, r.reaction, count(*)::int AS count,
+       bool_or(r.user_id = sqlc.arg('user_id')::uuid) AS mine
+FROM comment_reactions r
+JOIN comments c ON c.id = r.comment_id AND c.deleted_at IS NULL
+WHERE r.comment_id = ANY(sqlc.arg('comment_ids')::uuid[])
+GROUP BY r.comment_id, r.reaction
+ORDER BY array_position(ARRAY['thumbs_up', 'heart', 'tada', 'smile', 'thinking', 'eyes'], r.reaction);

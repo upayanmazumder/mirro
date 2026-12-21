@@ -4,6 +4,7 @@ import type {
 } from "@tanstack/react-query";
 import {
   acceptShareLinkMutation,
+  addCommentReactionMutation,
   addWorkspaceMemberMutation,
   cancelAiJobMutation,
   createAiJobMutation,
@@ -17,8 +18,10 @@ import {
   loginMutation,
   readNotificationsMutation,
   removeBoardMemberMutation,
+  removeCommentReactionMutation,
   removeWorkspaceMemberMutation,
   restoreVersionMutation,
+  restoreBoardMutation,
   revertAiJobMutation,
   revokeShareLinkMutation,
   saveVersionMutation,
@@ -27,6 +30,7 @@ import {
   signupMutation,
   updateBoardMutation,
   updateCommentMutation,
+  updateMeMutation,
   updateThreadMutation,
   updateWorkspaceMutation,
 } from "./gen/@tanstack/react-query.gen";
@@ -71,6 +75,10 @@ function idempotent<TData, TError, TVariables extends Variables>(
 
 export const mutations = {
   login: () => normalized(loginMutation()),
+  updateMe: () => normalized(updateMeMutation()),
+  restoreBoard: () => normalized(restoreBoardMutation()),
+  addCommentReaction: () => normalized(addCommentReactionMutation()),
+  removeCommentReaction: () => normalized(removeCommentReactionMutation()),
   signup: () => idempotent(signupMutation()),
   createWorkspace: () => idempotent(createWorkspaceMutation()),
   updateWorkspace: () => normalized(updateWorkspaceMutation()),

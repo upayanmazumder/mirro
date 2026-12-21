@@ -57,6 +57,8 @@ type workspaceRow struct {
 	Name      string
 	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	Icon      pgtype.Text
+	Color     string
 	Role      string
 }
 
@@ -68,7 +70,7 @@ func listRows(ctx context.Context, q *db.Queries, userID uuid.UUID, sort, cursor
 		}
 		result := make([]workspaceRow, len(rows))
 		for i, row := range rows {
-			result[i] = workspaceRow{ID: row.ID, Name: row.Name, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Role: row.Role}
+			result[i] = workspaceRow{ID: row.ID, Name: row.Name, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Icon: row.Icon, Color: row.Color, Role: row.Role}
 		}
 		return result, nil
 	}
@@ -78,7 +80,7 @@ func listRows(ctx context.Context, q *db.Queries, userID uuid.UUID, sort, cursor
 	}
 	result := make([]workspaceRow, len(rows))
 	for i, row := range rows {
-		result[i] = workspaceRow{ID: row.ID, Name: row.Name, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Role: row.Role}
+		result[i] = workspaceRow{ID: row.ID, Name: row.Name, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Icon: row.Icon, Color: row.Color, Role: row.Role}
 	}
 	return result, nil
 }
@@ -100,7 +102,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, name string) (ap
 	if err != nil {
 		return apigen.Workspace{}, err
 	}
-	return workspaceResponse(created.ID, created.Name, created.CreatedBy, created.CreatedAt, authz.RoleOwner), nil
+	return workspaceResponse(created.ID, created.Name, created.CreatedBy, created.CreatedAt, created.Icon, created.Color, authz.RoleOwner), nil
 }
 
 func (s *Service) Get(ctx context.Context, workspaceID uuid.UUID, role authz.Role) (apigen.Workspace, error) {
@@ -111,18 +113,23 @@ func (s *Service) Get(ctx context.Context, workspaceID uuid.UUID, role authz.Rol
 	if err != nil {
 		return apigen.Workspace{}, err
 	}
-	return workspaceResponse(workspace.ID, workspace.Name, workspace.CreatedBy, workspace.CreatedAt, role), nil
+	return workspaceResponse(workspace.ID, workspace.Name, workspace.CreatedBy, workspace.CreatedAt, workspace.Icon, workspace.Color, role), nil
 }
 
-func (s *Service) Rename(ctx context.Context, workspaceID uuid.UUID, name string, role authz.Role) (apigen.Workspace, error) {
-	workspace, err := db.New(s.pool).UpdateWorkspaceName(ctx, db.UpdateWorkspaceNameParams{ID: pgUUID(workspaceID), Name: name})
+func (s *Service) Update(ctx context.Context, workspaceID uuid.UUID, input apigen.WorkspacePatch, role authz.Role) (apigen.Workspace, error) {
+	params, err := workspacePatch(input)
+	if err != nil {
+		return apigen.Workspace{}, err
+	}
+	params.ID = pgUUID(workspaceID)
+	workspace, err := db.New(s.pool).UpdateWorkspace(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apigen.Workspace{}, apperr.WorkspaceNotFound()
 	}
 	if err != nil {
 		return apigen.Workspace{}, err
 	}
-	return workspaceResponse(workspace.ID, workspace.Name, workspace.CreatedBy, workspace.CreatedAt, role), nil
+	return workspaceResponse(workspace.ID, workspace.Name, workspace.CreatedBy, workspace.CreatedAt, workspace.Icon, workspace.Color, role), nil
 }
 
 func (s *Service) decodeCursor(raw *string, sort string) (string, pgtype.UUID, error) {
@@ -157,13 +164,19 @@ func (s *Service) paginate(rows []workspaceRow, limit int32, sort string) ([]api
 	}
 	items := make([]apigen.Workspace, len(rows))
 	for i, row := range rows {
-		items[i] = workspaceResponse(row.ID, row.Name, row.CreatedBy, row.CreatedAt, authz.Role(row.Role))
+		items[i] = workspaceResponse(row.ID, row.Name, row.CreatedBy, row.CreatedAt, row.Icon, row.Color, authz.Role(row.Role))
 	}
 	return items, next, nil
 }
 
-func workspaceResponse(id pgtype.UUID, name string, createdBy pgtype.UUID, createdAt pgtype.Timestamptz, role authz.Role) apigen.Workspace {
+func workspaceResponse(id pgtype.UUID, name string, createdBy pgtype.UUID, createdAt pgtype.Timestamptz, icon pgtype.Text, color string, role authz.Role) apigen.Workspace {
+	var iconValue *string
+	if icon.Valid {
+		iconValue = &icon.String
+	}
 	return apigen.Workspace{
+		Icon:         iconValue,
+		Color:        apigen.WorkspaceColor(color),
 		Id:           uuid.UUID(id.Bytes),
 		Name:         name,
 		CreatedBy:    uuid.UUID(createdBy.Bytes),

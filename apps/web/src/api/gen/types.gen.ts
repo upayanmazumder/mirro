@@ -62,6 +62,7 @@ export type ErrorCode =
   | "oauth_email_unverified"
   | "workspace_not_found"
   | "board_not_found"
+  | "board_not_deleted"
   | "user_not_found"
   | "member_not_found"
   | "member_exists"
@@ -103,6 +104,7 @@ export type FieldErrorCode =
   | "invalid_format"
   | "out_of_range"
   | "invalid_enum"
+  | "https_required"
   | "unknown";
 
 export type FieldError = {
@@ -213,6 +215,14 @@ export type LoginInput = {
   password: string;
 };
 
+export type ProfilePatch = {
+  name?: string;
+  /**
+   * An HTTPS photo URL, or null to clear the photo.
+   */
+  avatar_url?: string | null;
+};
+
 export type Role = "owner" | "editor" | "commenter" | "viewer";
 
 export type Capability =
@@ -232,6 +242,8 @@ export type Capability =
 export type Workspace = {
   id: string;
   name: string;
+  icon: string | null;
+  color: "tomato" | "butter" | "mint" | "sky" | "lilac" | "sand";
   created_by: string;
   created_at: string;
   role: Role;
@@ -245,6 +257,12 @@ export type WorkspaceList = {
 
 export type NameInput = {
   name: string;
+};
+
+export type WorkspacePatch = {
+  name?: string;
+  icon?: string | null;
+  color?: "tomato" | "butter" | "mint" | "sky" | "lilac" | "sand";
 };
 
 export type Member = {
@@ -279,6 +297,7 @@ export type Board = {
   created_by: string;
   created_at: string;
   updated_at: string;
+  preview_updated_at: string | null;
   role: Role;
   capabilities: Array<Capability>;
 };
@@ -407,6 +426,15 @@ export type CommentAuthor = {
   avatar_url: string | null;
 };
 
+export type Reaction =
+  "thumbs_up" | "heart" | "tada" | "smile" | "thinking" | "eyes";
+
+export type CommentReaction = {
+  reaction: Reaction;
+  count: number;
+  mine: boolean;
+};
+
 export type Comment = {
   id: string;
   thread_id: string;
@@ -414,6 +442,7 @@ export type Comment = {
   author: CommentAuthor;
   body: string;
   mentions: Array<string>;
+  reactions: Array<CommentReaction>;
   created_at: string;
   edited_at: string | null;
   deleted_at: string | null;
@@ -462,6 +491,8 @@ export type Notification = {
   id: string;
   kind: "mention" | "reply" | "ai_job";
   board_id: string;
+  board_name: string;
+  actor_name: string | null;
   thread_id: string | null;
   comment_id: string | null;
   ai_job_id: string | null;
@@ -1071,6 +1102,43 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
+export type UpdateMeData = {
+  body: ProfilePatch;
+  path?: never;
+  query?: never;
+  url: "/api/me";
+};
+
+export type UpdateMeErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type UpdateMeError = UpdateMeErrors[keyof UpdateMeErrors];
+
+export type UpdateMeResponses = {
+  /**
+   * Updated profile.
+   */
+  200: User;
+};
+
+export type UpdateMeResponse = UpdateMeResponses[keyof UpdateMeResponses];
+
 export type ListWorkspacesData = {
   body?: never;
   path?: never;
@@ -1216,7 +1284,7 @@ export type GetWorkspaceResponse =
   GetWorkspaceResponses[keyof GetWorkspaceResponses];
 
 export type UpdateWorkspaceData = {
-  body: NameInput;
+  body: WorkspacePatch;
   path: {
     /**
      * The workspace id.
@@ -1960,6 +2028,163 @@ export type UpdateBoardResponses = {
 
 export type UpdateBoardResponse =
   UpdateBoardResponses[keyof UpdateBoardResponses];
+
+export type GetBoardPreviewData = {
+  body?: never;
+  headers?: {
+    /**
+     * The ETag of a previously fetched preview.
+     */
+    "If-None-Match"?: string;
+  };
+  path: {
+    /**
+     * The board id.
+     */
+    board_id: string;
+  };
+  query?: never;
+  url: "/api/boards/{board_id}/preview";
+};
+
+export type GetBoardPreviewErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetBoardPreviewError =
+  GetBoardPreviewErrors[keyof GetBoardPreviewErrors];
+
+export type GetBoardPreviewResponses = {
+  /**
+   * Stored preview.
+   */
+  200: Blob | File;
+};
+
+export type GetBoardPreviewResponse =
+  GetBoardPreviewResponses[keyof GetBoardPreviewResponses];
+
+export type PutBoardPreviewData = {
+  body: Blob | File;
+  path: {
+    /**
+     * The board id.
+     */
+    board_id: string;
+  };
+  query?: never;
+  url: "/api/boards/{board_id}/preview";
+};
+
+export type PutBoardPreviewErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type PutBoardPreviewError =
+  PutBoardPreviewErrors[keyof PutBoardPreviewErrors];
+
+export type PutBoardPreviewResponses = {
+  /**
+   * Preview saved.
+   */
+  204: void;
+};
+
+export type PutBoardPreviewResponse =
+  PutBoardPreviewResponses[keyof PutBoardPreviewResponses];
+
+export type RestoreBoardData = {
+  body?: never;
+  path: {
+    /**
+     * The board id.
+     */
+    board_id: string;
+  };
+  query?: never;
+  url: "/api/boards/{board_id}/restore";
+};
+
+export type RestoreBoardErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 409. See the error catalog.
+   */
+  409: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type RestoreBoardError = RestoreBoardErrors[keyof RestoreBoardErrors];
+
+export type RestoreBoardResponses = {
+  /**
+   * Restored board.
+   */
+  200: Board;
+};
+
+export type RestoreBoardResponse =
+  RestoreBoardResponses[keyof RestoreBoardResponses];
 
 export type ListShareLinksData = {
   body?: never;
@@ -3052,6 +3277,110 @@ export type UpdateCommentResponses = {
 
 export type UpdateCommentResponse =
   UpdateCommentResponses[keyof UpdateCommentResponses];
+
+export type RemoveCommentReactionData = {
+  body?: never;
+  path: {
+    /**
+     * The comment id.
+     */
+    comment_id: string;
+    /**
+     * The reaction to remove.
+     */
+    reaction: Reaction;
+  };
+  query?: never;
+  url: "/api/comments/{comment_id}/reactions/{reaction}";
+};
+
+export type RemoveCommentReactionErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type RemoveCommentReactionError =
+  RemoveCommentReactionErrors[keyof RemoveCommentReactionErrors];
+
+export type RemoveCommentReactionResponses = {
+  /**
+   * Reaction removed.
+   */
+  204: void;
+};
+
+export type RemoveCommentReactionResponse =
+  RemoveCommentReactionResponses[keyof RemoveCommentReactionResponses];
+
+export type AddCommentReactionData = {
+  body?: never;
+  path: {
+    /**
+     * The comment id.
+     */
+    comment_id: string;
+    /**
+     * The reaction to add.
+     */
+    reaction: Reaction;
+  };
+  query?: never;
+  url: "/api/comments/{comment_id}/reactions/{reaction}";
+};
+
+export type AddCommentReactionErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type AddCommentReactionError =
+  AddCommentReactionErrors[keyof AddCommentReactionErrors];
+
+export type AddCommentReactionResponses = {
+  /**
+   * Reaction added.
+   */
+  204: void;
+};
+
+export type AddCommentReactionResponse =
+  AddCommentReactionResponses[keyof AddCommentReactionResponses];
 
 export type ListNotificationsData = {
   body?: never;

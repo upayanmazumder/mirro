@@ -14,6 +14,9 @@ import type {
   AcceptShareLinkData,
   AcceptShareLinkErrors,
   AcceptShareLinkResponses,
+  AddCommentReactionData,
+  AddCommentReactionErrors,
+  AddCommentReactionResponses,
   AddWorkspaceMemberData,
   AddWorkspaceMemberErrors,
   AddWorkspaceMemberResponses,
@@ -66,6 +69,9 @@ import type {
   GetAiJobResponses,
   GetBoardData,
   GetBoardErrors,
+  GetBoardPreviewData,
+  GetBoardPreviewErrors,
+  GetBoardPreviewResponses,
   GetBoardResponses,
   GetConfigData,
   GetConfigErrors,
@@ -124,6 +130,9 @@ import type {
   LogoutData,
   LogoutErrors,
   LogoutResponses,
+  PutBoardPreviewData,
+  PutBoardPreviewErrors,
+  PutBoardPreviewResponses,
   ReadNotificationsData,
   ReadNotificationsErrors,
   ReadNotificationsResponses,
@@ -133,9 +142,15 @@ import type {
   RemoveBoardMemberData,
   RemoveBoardMemberErrors,
   RemoveBoardMemberResponses,
+  RemoveCommentReactionData,
+  RemoveCommentReactionErrors,
+  RemoveCommentReactionResponses,
   RemoveWorkspaceMemberData,
   RemoveWorkspaceMemberErrors,
   RemoveWorkspaceMemberResponses,
+  RestoreBoardData,
+  RestoreBoardErrors,
+  RestoreBoardResponses,
   RestoreVersionData,
   RestoreVersionErrors,
   RestoreVersionResponses,
@@ -168,6 +183,9 @@ import type {
   UpdateCommentData,
   UpdateCommentErrors,
   UpdateCommentResponses,
+  UpdateMeData,
+  UpdateMeErrors,
+  UpdateMeResponses,
   UpdateThreadData,
   UpdateThreadErrors,
   UpdateThreadResponses,
@@ -178,6 +196,8 @@ import type {
 import {
   zAcceptShareLinkPath,
   zAcceptShareLinkResponse,
+  zAddCommentReactionPath,
+  zAddCommentReactionResponse,
   zAddWorkspaceMemberBody,
   zAddWorkspaceMemberPath,
   zAddWorkspaceMemberResponse,
@@ -224,6 +244,9 @@ import {
   zGetAiJobPath,
   zGetAiJobResponse,
   zGetBoardPath,
+  zGetBoardPreviewHeaders,
+  zGetBoardPreviewPath,
+  zGetBoardPreviewResponse,
   zGetBoardResponse,
   zGetConfigResponse,
   zGetLivenessResponse,
@@ -264,13 +287,20 @@ import {
   zLoginBody,
   zLoginResponse,
   zLogoutResponse,
+  zPutBoardPreviewBody,
+  zPutBoardPreviewPath,
+  zPutBoardPreviewResponse,
   zReadNotificationsBody,
   zReadNotificationsResponse,
   zRefreshResponse,
   zRemoveBoardMemberPath,
   zRemoveBoardMemberResponse,
+  zRemoveCommentReactionPath,
+  zRemoveCommentReactionResponse,
   zRemoveWorkspaceMemberPath,
   zRemoveWorkspaceMemberResponse,
+  zRestoreBoardPath,
+  zRestoreBoardResponse,
   zRestoreVersionPath,
   zRestoreVersionResponse,
   zRevertAiJobPath,
@@ -299,6 +329,8 @@ import {
   zUpdateCommentBody,
   zUpdateCommentPath,
   zUpdateCommentResponse,
+  zUpdateMeBody,
+  zUpdateMeResponse,
   zUpdateThreadBody,
   zUpdateThreadPath,
   zUpdateThreadResponse,
@@ -603,6 +635,35 @@ export const getMe = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Update your profile
+ */
+export const updateMe = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMeData, ThrowOnError>,
+): RequestResult<UpdateMeResponses, UpdateMeErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateMeResponses,
+    UpdateMeErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: zUpdateMeBody,
+          path: z.never().optional(),
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) => await zUpdateMeResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/me",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * List accessible workspaces
  */
 export const listWorkspaces = <ThrowOnError extends boolean = false>(
@@ -690,7 +751,7 @@ export const getWorkspace = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Rename a workspace
+ * Update a workspace
  */
 export const updateWorkspace = <ThrowOnError extends boolean = false>(
   options: Options<UpdateWorkspaceData, ThrowOnError>,
@@ -1077,6 +1138,98 @@ export const updateBoard = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Get a board preview
+ */
+export const getBoardPreview = <ThrowOnError extends boolean = false>(
+  options: Options<GetBoardPreviewData, ThrowOnError>,
+): RequestResult<
+  GetBoardPreviewResponses,
+  GetBoardPreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetBoardPreviewResponses,
+    GetBoardPreviewErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          headers: zGetBoardPreviewHeaders.optional(),
+          path: zGetBoardPreviewPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zGetBoardPreviewResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/boards/{board_id}/preview",
+    ...options,
+  });
+
+/**
+ * Save a board preview
+ */
+export const putBoardPreview = <ThrowOnError extends boolean = false>(
+  options: Options<PutBoardPreviewData, ThrowOnError>,
+): RequestResult<
+  PutBoardPreviewResponses,
+  PutBoardPreviewErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PutBoardPreviewResponses,
+    PutBoardPreviewErrors,
+    ThrowOnError
+  >({
+    bodySerializer: null,
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: zPutBoardPreviewBody,
+          path: zPutBoardPreviewPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zPutBoardPreviewResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/boards/{board_id}/preview",
+    ...options,
+    headers: {
+      "Content-Type": "image/webp",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Restore a deleted board within 30 days
+ */
+export const restoreBoard = <ThrowOnError extends boolean = false>(
+  options: Options<RestoreBoardData, ThrowOnError>,
+): RequestResult<RestoreBoardResponses, RestoreBoardErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RestoreBoardResponses,
+    RestoreBoardErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          path: zRestoreBoardPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zRestoreBoardResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/boards/{board_id}/restore",
+    ...options,
   });
 
 /**
@@ -1676,6 +1829,66 @@ export const updateComment = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Remove your comment reaction
+ */
+export const removeCommentReaction = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveCommentReactionData, ThrowOnError>,
+): RequestResult<
+  RemoveCommentReactionResponses,
+  RemoveCommentReactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveCommentReactionResponses,
+    RemoveCommentReactionErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          path: zRemoveCommentReactionPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zRemoveCommentReactionResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/comments/{comment_id}/reactions/{reaction}",
+    ...options,
+  });
+
+/**
+ * Add your comment reaction
+ */
+export const addCommentReaction = <ThrowOnError extends boolean = false>(
+  options: Options<AddCommentReactionData, ThrowOnError>,
+): RequestResult<
+  AddCommentReactionResponses,
+  AddCommentReactionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    AddCommentReactionResponses,
+    AddCommentReactionErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          path: zAddCommentReactionPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zAddCommentReactionResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/comments/{comment_id}/reactions/{reaction}",
+    ...options,
   });
 
 /**

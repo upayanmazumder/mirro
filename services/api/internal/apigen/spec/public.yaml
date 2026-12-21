@@ -354,6 +354,34 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/Internal"
+    patch:
+      operationId: updateMe
+      summary: Update your profile
+      tags:
+        - auth
+      x-consumers:
+        - web
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatch"
+      responses:
+        "200":
+          description: Updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
   /api/workspaces:
     get:
       operationId: listWorkspaces
@@ -447,7 +475,7 @@ paths:
             format: uuid
     patch:
       operationId: updateWorkspace
-      summary: Rename a workspace
+      summary: Update a workspace
       tags:
         - workspace
       x-consumers:
@@ -476,7 +504,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NameInput"
+              $ref: "#/components/schemas/WorkspacePatch"
       parameters:
         - name: workspace_id
           in: path
@@ -989,6 +1017,149 @@ paths:
           schema:
             type: string
             format: uuid
+  /api/boards/{board_id}/preview:
+    put:
+      operationId: putBoardPreview
+      summary: Save a board preview
+      tags:
+        - board
+      x-consumers:
+        - web
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          image/webp:
+            schema:
+              type: string
+              format: binary
+              minLength: 1
+              maxLength: 262144
+          image/png:
+            schema:
+              type: string
+              format: binary
+              minLength: 1
+              maxLength: 262144
+      responses:
+        "204":
+          description: Preview saved.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+    get:
+      operationId: getBoardPreview
+      summary: Get a board preview
+      tags:
+        - board
+      x-consumers:
+        - web
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: If-None-Match
+          in: header
+          description: The ETag of a previously fetched preview.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stored preview.
+          headers:
+            Cache-Control:
+              description: Private preview cache lifetime.
+              schema:
+                type: string
+            ETag:
+              description: Quoted preview update time in Unix milliseconds.
+              schema:
+                type: string
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: The cached preview is current.
+          headers:
+            Cache-Control:
+              description: Private preview cache lifetime.
+              schema:
+                type: string
+            ETag:
+              description: Quoted preview update time in Unix milliseconds.
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+  /api/boards/{board_id}/restore:
+    post:
+      operationId: restoreBoard
+      summary: Restore a deleted board within 30 days
+      tags:
+        - board
+      x-consumers:
+        - web
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Restored board.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
   /api/boards/{board_id}/share-links:
     get:
       operationId: listShareLinks
@@ -1764,6 +1935,75 @@ paths:
           schema:
             type: string
             format: uuid
+  /api/comments/{comment_id}/reactions/{reaction}:
+    put:
+      operationId: addCommentReaction
+      summary: Add your comment reaction
+      tags:
+        - comment
+      x-consumers:
+        - web
+      parameters:
+        - name: comment_id
+          in: path
+          required: true
+          description: The comment id.
+          schema:
+            type: string
+            format: uuid
+        - name: reaction
+          in: path
+          required: true
+          description: The reaction to add.
+          schema:
+            $ref: "#/components/schemas/Reaction"
+      responses:
+        "204":
+          description: Reaction added.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+    delete:
+      operationId: removeCommentReaction
+      summary: Remove your comment reaction
+      tags:
+        - comment
+      x-consumers:
+        - web
+      parameters:
+        - name: comment_id
+          in: path
+          required: true
+          description: The comment id.
+          schema:
+            type: string
+            format: uuid
+        - name: reaction
+          in: path
+          required: true
+          description: The reaction to remove.
+          schema:
+            $ref: "#/components/schemas/Reaction"
+      responses:
+        "204":
+          description: Reaction removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
   /api/notifications:
     get:
       operationId: listNotifications
@@ -2109,6 +2349,7 @@ components:
         - oauth_email_unverified
         - workspace_not_found
         - board_not_found
+        - board_not_deleted
         - user_not_found
         - member_not_found
         - member_exists
@@ -2151,6 +2392,7 @@ components:
         - invalid_format
         - out_of_range
         - invalid_enum
+        - https_required
         - unknown
       type: string
     FieldError:
@@ -2467,6 +2709,21 @@ components:
       required:
         - email
         - password
+    ProfilePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        avatar_url:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+          description: An HTTPS photo URL, or null to clear the photo.
+          x-go-type: json.RawMessage
+          x-go-type-skip-optional-pointer: true
     Role:
       enum:
         - owner
@@ -2497,6 +2754,20 @@ components:
           format: uuid
         name:
           type: string
+        icon:
+          type:
+            - string
+            - "null"
+          maxLength: 8
+        color:
+          type: string
+          enum:
+            - tomato
+            - butter
+            - mint
+            - sky
+            - lilac
+            - sand
         created_by:
           type: string
           format: uuid
@@ -2516,6 +2787,8 @@ components:
         - created_at
         - role
         - capabilities
+        - icon
+        - color
     WorkspaceList:
       type: object
       properties:
@@ -2539,6 +2812,29 @@ components:
           maxLength: 200
       required:
         - name
+    WorkspacePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        icon:
+          type:
+            - string
+            - "null"
+          maxLength: 8
+          x-go-type: json.RawMessage
+          x-go-type-skip-optional-pointer: true
+        color:
+          type: string
+          enum:
+            - tomato
+            - butter
+            - mint
+            - sky
+            - lilac
+            - sand
     Member:
       type: object
       properties:
@@ -2623,6 +2919,11 @@ components:
         updated_at:
           type: string
           format: date-time
+        preview_updated_at:
+          type:
+            - string
+            - "null"
+          format: date-time
         role:
           $ref: "#/components/schemas/Role"
         capabilities:
@@ -2639,6 +2940,7 @@ components:
         - updated_at
         - role
         - capabilities
+        - preview_updated_at
     BoardList:
       type: object
       properties:
@@ -2986,6 +3288,29 @@ components:
         - id
         - name
         - avatar_url
+    Reaction:
+      type: string
+      enum:
+        - thumbs_up
+        - heart
+        - tada
+        - smile
+        - thinking
+        - eyes
+    CommentReaction:
+      type: object
+      properties:
+        reaction:
+          $ref: "#/components/schemas/Reaction"
+        count:
+          type: integer
+          minimum: 1
+        mine:
+          type: boolean
+      required:
+        - reaction
+        - count
+        - mine
     Comment:
       type: object
       properties:
@@ -3008,6 +3333,10 @@ components:
           items:
             type: string
             format: uuid
+        reactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommentReaction"
         created_at:
           type: string
           format: date-time
@@ -3031,6 +3360,7 @@ components:
         - created_at
         - edited_at
         - deleted_at
+        - reactions
     Thread:
       type: object
       properties:
@@ -3150,6 +3480,12 @@ components:
         board_id:
           type: string
           format: uuid
+        board_name:
+          type: string
+        actor_name:
+          type:
+            - string
+            - "null"
         thread_id:
           type:
             - string
@@ -3188,6 +3524,8 @@ components:
         - actor_id
         - read_at
         - created_at
+        - board_name
+        - actor_name
     NotificationList:
       type: object
       properties:

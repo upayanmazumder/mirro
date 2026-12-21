@@ -3,8 +3,12 @@ import { session } from "../features/auth/session";
 import { toApiError } from "./errors";
 import { client } from "./gen/client.gen";
 import { getConfigOptions } from "./gen/@tanstack/react-query.gen";
+import {
+  getBoardPreview,
+  getVersionObjects,
+  putBoardPreview,
+} from "./gen/sdk.gen";
 import { getValidRequestBody } from "./gen/core/utils.gen";
-import { getVersionObjects } from "./gen/sdk.gen";
 
 /** Loads a saved version without restoring it or changing the live board. */
 export async function loadVersionObjects(
@@ -64,6 +68,7 @@ export function configureClient(): void {
       body: getValidRequestBody(options) as BodyInit | null | undefined,
       credentials: request.credentials,
       signal: request.signal,
+      keepalive: request.keepalive,
     });
     return (options.fetch ?? fetch)(retry);
   });
@@ -72,6 +77,32 @@ export function configureClient(): void {
     if (error instanceof DOMException && error.name === "AbortError")
       return error;
     return toApiError(error, response);
+  });
+}
+
+/** Binary payloads bypass the generator's string validators, but retain its typed route and authentication. */
+export async function loadBoardPreview(boardId: string): Promise<Blob> {
+  const { response } = await getBoardPreview({
+    path: { board_id: boardId },
+    parseAs: "stream",
+    responseValidator: undefined,
+    throwOnError: true,
+  });
+  return response.blob();
+}
+
+export function uploadBoardPreview(
+  boardId: string,
+  body: Blob,
+  keepalive = false,
+) {
+  return putBoardPreview({
+    path: { board_id: boardId },
+    body,
+    keepalive,
+    headers: { "Content-Type": body.type },
+    requestValidator: undefined,
+    throwOnError: true,
   });
 }
 

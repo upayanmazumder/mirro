@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"reflect"
@@ -421,6 +422,7 @@ const (
 	ErrorCodeAiProviderUnavailable    ErrorCode = "ai_provider_unavailable"
 	ErrorCodeAudioTooLarge            ErrorCode = "audio_too_large"
 	ErrorCodeBoardFull                ErrorCode = "board_full"
+	ErrorCodeBoardNotDeleted          ErrorCode = "board_not_deleted"
 	ErrorCodeBoardNotFound            ErrorCode = "board_not_found"
 	ErrorCodeCommentNotFound          ErrorCode = "comment_not_found"
 	ErrorCodeCsrfOriginMismatch       ErrorCode = "csrf_origin_mismatch"
@@ -481,6 +483,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAudioTooLarge:
 		return true
 	case ErrorCodeBoardFull:
+		return true
+	case ErrorCodeBoardNotDeleted:
 		return true
 	case ErrorCodeBoardNotFound:
 		return true
@@ -584,6 +588,7 @@ func (e ErrorEventType) Valid() bool {
 
 // Defines values for FieldErrorCode.
 const (
+	HttpsRequired FieldErrorCode = "https_required"
 	InvalidEnum   FieldErrorCode = "invalid_enum"
 	InvalidFormat FieldErrorCode = "invalid_format"
 	OutOfRange    FieldErrorCode = "out_of_range"
@@ -596,6 +601,8 @@ const (
 // Valid indicates whether the value is a known member of the FieldErrorCode enum.
 func (e FieldErrorCode) Valid() bool {
 	switch e {
+	case HttpsRequired:
+		return true
 	case InvalidEnum:
 		return true
 	case InvalidFormat:
@@ -675,6 +682,36 @@ const (
 func (e NotificationCreatedEventType) Valid() bool {
 	switch e {
 	case NotificationCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Reaction.
+const (
+	Eyes     Reaction = "eyes"
+	Heart    Reaction = "heart"
+	Smile    Reaction = "smile"
+	Tada     Reaction = "tada"
+	Thinking Reaction = "thinking"
+	ThumbsUp Reaction = "thumbs_up"
+)
+
+// Valid indicates whether the value is a known member of the Reaction enum.
+func (e Reaction) Valid() bool {
+	switch e {
+	case Eyes:
+		return true
+	case Heart:
+		return true
+	case Smile:
+		return true
+	case Tada:
+		return true
+	case Thinking:
+		return true
+	case ThumbsUp:
 		return true
 	default:
 		return false
@@ -903,6 +940,66 @@ const (
 func (e VoiceInputKind) Valid() bool {
 	switch e {
 	case VoiceInputKindVoice:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceColor.
+const (
+	WorkspaceColorButter WorkspaceColor = "butter"
+	WorkspaceColorLilac  WorkspaceColor = "lilac"
+	WorkspaceColorMint   WorkspaceColor = "mint"
+	WorkspaceColorSand   WorkspaceColor = "sand"
+	WorkspaceColorSky    WorkspaceColor = "sky"
+	WorkspaceColorTomato WorkspaceColor = "tomato"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceColor enum.
+func (e WorkspaceColor) Valid() bool {
+	switch e {
+	case WorkspaceColorButter:
+		return true
+	case WorkspaceColorLilac:
+		return true
+	case WorkspaceColorMint:
+		return true
+	case WorkspaceColorSand:
+		return true
+	case WorkspaceColorSky:
+		return true
+	case WorkspaceColorTomato:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspacePatchColor.
+const (
+	WorkspacePatchColorButter WorkspacePatchColor = "butter"
+	WorkspacePatchColorLilac  WorkspacePatchColor = "lilac"
+	WorkspacePatchColorMint   WorkspacePatchColor = "mint"
+	WorkspacePatchColorSand   WorkspacePatchColor = "sand"
+	WorkspacePatchColorSky    WorkspacePatchColor = "sky"
+	WorkspacePatchColorTomato WorkspacePatchColor = "tomato"
+)
+
+// Valid indicates whether the value is a known member of the WorkspacePatchColor enum.
+func (e WorkspacePatchColor) Valid() bool {
+	switch e {
+	case WorkspacePatchColorButter:
+		return true
+	case WorkspacePatchColorLilac:
+		return true
+	case WorkspacePatchColorMint:
+		return true
+	case WorkspacePatchColorSand:
+		return true
+	case WorkspacePatchColorSky:
+		return true
+	case WorkspacePatchColorTomato:
 		return true
 	default:
 		return false
@@ -1279,15 +1376,16 @@ type AiJobUpdatedEventType string
 
 // Board defines model for Board.
 type Board struct {
-	Capabilities []Capability       `json:"capabilities"`
-	CreatedAt    time.Time          `json:"created_at"`
-	CreatedBy    openapi_types.UUID `json:"created_by"`
-	Id           openapi_types.UUID `json:"id"`
-	Name         string             `json:"name"`
-	Role         Role               `json:"role"`
-	Template     *BoardTemplate     `json:"template"`
-	UpdatedAt    time.Time          `json:"updated_at"`
-	WorkspaceId  openapi_types.UUID `json:"workspace_id"`
+	Capabilities     []Capability       `json:"capabilities"`
+	CreatedAt        time.Time          `json:"created_at"`
+	CreatedBy        openapi_types.UUID `json:"created_by"`
+	Id               openapi_types.UUID `json:"id"`
+	Name             string             `json:"name"`
+	PreviewUpdatedAt *time.Time         `json:"preview_updated_at"`
+	Role             Role               `json:"role"`
+	Template         *BoardTemplate     `json:"template"`
+	UpdatedAt        time.Time          `json:"updated_at"`
+	WorkspaceId      openapi_types.UUID `json:"workspace_id"`
 }
 
 // BoardTemplate defines model for Board.Template.
@@ -1373,6 +1471,7 @@ type Comment struct {
 	EditedAt  *time.Time           `json:"edited_at"`
 	Id        openapi_types.UUID   `json:"id"`
 	Mentions  []openapi_types.UUID `json:"mentions"`
+	Reactions []CommentReaction    `json:"reactions"`
 	ThreadId  openapi_types.UUID   `json:"thread_id"`
 }
 
@@ -1409,6 +1508,13 @@ type CommentDeletedEventType string
 type CommentInput struct {
 	// Body Mentions use @[Name](user:<uuid>). Notify members only.
 	Body string `json:"body"`
+}
+
+// CommentReaction defines model for CommentReaction.
+type CommentReaction struct {
+	Count    int      `json:"count"`
+	Mine     bool     `json:"mine"`
+	Reaction Reaction `json:"reaction"`
 }
 
 // CommentUpdatedEvent defines model for CommentUpdatedEvent.
@@ -1593,8 +1699,10 @@ type NameInput struct {
 // Notification defines model for Notification.
 type Notification struct {
 	ActorId   *openapi_types.UUID `json:"actor_id"`
+	ActorName *string             `json:"actor_name"`
 	AiJobId   *openapi_types.UUID `json:"ai_job_id"`
 	BoardId   openapi_types.UUID  `json:"board_id"`
+	BoardName string              `json:"board_name"`
 	CommentId *openapi_types.UUID `json:"comment_id"`
 	CreatedAt time.Time           `json:"created_at"`
 	Id        openapi_types.UUID  `json:"id"`
@@ -1652,6 +1760,16 @@ type PatchObjectInput struct {
 
 // PathPoints Flat x,y pairs relative to the path position. The number of values must be even.
 type PathPoints = []float64
+
+// ProfilePatch defines model for ProfilePatch.
+type ProfilePatch struct {
+	// AvatarUrl An HTTPS photo URL, or null to clear the photo.
+	AvatarUrl json.RawMessage `json:"avatar_url"`
+	Name      *string         `json:"name,omitempty"`
+}
+
+// Reaction defines model for Reaction.
+type Reaction string
 
 // ReadNotificationsInput defines model for ReadNotificationsInput.
 type ReadNotificationsInput struct {
@@ -1908,12 +2026,17 @@ type VoiceInputKind string
 // Workspace defines model for Workspace.
 type Workspace struct {
 	Capabilities []Capability       `json:"capabilities"`
+	Color        WorkspaceColor     `json:"color"`
 	CreatedAt    time.Time          `json:"created_at"`
 	CreatedBy    openapi_types.UUID `json:"created_by"`
+	Icon         *string            `json:"icon"`
 	Id           openapi_types.UUID `json:"id"`
 	Name         string             `json:"name"`
 	Role         Role               `json:"role"`
 }
+
+// WorkspaceColor defines model for Workspace.Color.
+type WorkspaceColor string
 
 // WorkspaceList defines model for WorkspaceList.
 type WorkspaceList struct {
@@ -1926,6 +2049,16 @@ type WorkspaceMemberList struct {
 	Items      []Member `json:"items"`
 	NextCursor *string  `json:"next_cursor"`
 }
+
+// WorkspacePatch defines model for WorkspacePatch.
+type WorkspacePatch struct {
+	Color *WorkspacePatchColor `json:"color,omitempty"`
+	Icon  json.RawMessage      `json:"icon"`
+	Name  *string              `json:"name,omitempty"`
+}
+
+// WorkspacePatchColor defines model for WorkspacePatch.Color.
+type WorkspacePatchColor string
 
 // Cursor defines model for Cursor.
 type Cursor = string
@@ -2064,6 +2197,18 @@ type CreateBoardObjectParams struct {
 	// IdempotencyKey UUID per user action. Reuse for retries within 24 hours. Optional for evaluator clients.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
+
+// GetBoardPreviewParams defines parameters for GetBoardPreview.
+type GetBoardPreviewParams struct {
+	// IfNoneMatch The ETag of a previously fetched preview.
+	IfNoneMatch *string `json:"If-None-Match,omitempty"`
+}
+
+// PutBoardPreviewPNGBody defines body for PutBoardPreview for image/png ContentType.
+type PutBoardPreviewPNGBody = openapi_types.File
+
+// PutBoardPreviewWebPBody defines body for PutBoardPreview for image/webp ContentType.
+type PutBoardPreviewWebPBody = openapi_types.File
 
 // ListShareLinksParams defines parameters for ListShareLinks.
 type ListShareLinksParams struct {
@@ -2257,6 +2402,12 @@ type CreateBoardObjectJSONRequestBody = CreateObjectInput
 // UpdateBoardObjectJSONRequestBody defines body for UpdateBoardObject for application/json ContentType.
 type UpdateBoardObjectJSONRequestBody = PatchObjectInput
 
+// PutBoardPreviewPNGRequestBody defines body for PutBoardPreview for image/png ContentType.
+type PutBoardPreviewPNGRequestBody = PutBoardPreviewPNGBody
+
+// PutBoardPreviewWebPRequestBody defines body for PutBoardPreview for image/webp ContentType.
+type PutBoardPreviewWebPRequestBody = PutBoardPreviewWebPBody
+
 // CreateShareLinkJSONRequestBody defines body for CreateShareLink for application/json ContentType.
 type CreateShareLinkJSONRequestBody = ShareLinkInput
 
@@ -2268,6 +2419,9 @@ type SaveVersionJSONRequestBody = SaveVersionInput
 
 // UpdateCommentJSONRequestBody defines body for UpdateComment for application/json ContentType.
 type UpdateCommentJSONRequestBody = CommentInput
+
+// UpdateMeJSONRequestBody defines body for UpdateMe for application/json ContentType.
+type UpdateMeJSONRequestBody = ProfilePatch
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody = ReadNotificationsInput
@@ -2282,7 +2436,7 @@ type CreateCommentJSONRequestBody = CommentInput
 type CreateWorkspaceJSONRequestBody = NameInput
 
 // UpdateWorkspaceJSONRequestBody defines body for UpdateWorkspace for application/json ContentType.
-type UpdateWorkspaceJSONRequestBody = NameInput
+type UpdateWorkspaceJSONRequestBody = WorkspacePatch
 
 // CreateBoardJSONRequestBody defines body for CreateBoard for application/json ContentType.
 type CreateBoardJSONRequestBody = CreateBoardInput
@@ -3629,9 +3783,18 @@ type ServerInterface interface {
 	// UpdateBoardObject Update a board object
 	// (PATCH /api/boards/{board_id}/objects/{id})
 	UpdateBoardObject(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, id string)
+	// GetBoardPreview Get a board preview
+	// (GET /api/boards/{board_id}/preview)
+	GetBoardPreview(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, params GetBoardPreviewParams)
+	// PutBoardPreview Save a board preview
+	// (PUT /api/boards/{board_id}/preview)
+	PutBoardPreview(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID)
 	// CreateBoardRealtimeTicket Create a board realtime ticket
 	// (POST /api/boards/{board_id}/realtime-tickets)
 	CreateBoardRealtimeTicket(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID)
+	// RestoreBoard Restore a deleted board within 30 days
+	// (POST /api/boards/{board_id}/restore)
+	RestoreBoard(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID)
 	// ListShareLinks List board share links
 	// (GET /api/boards/{board_id}/share-links)
 	ListShareLinks(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, params ListShareLinksParams)
@@ -3665,6 +3828,12 @@ type ServerInterface interface {
 	// UpdateComment Update a comment
 	// (PATCH /api/comments/{comment_id})
 	UpdateComment(w http.ResponseWriter, r *http.Request, commentId openapi_types.UUID)
+	// RemoveCommentReaction Remove your comment reaction
+	// (DELETE /api/comments/{comment_id}/reactions/{reaction})
+	RemoveCommentReaction(w http.ResponseWriter, r *http.Request, commentId openapi_types.UUID, reaction Reaction)
+	// AddCommentReaction Add your comment reaction
+	// (PUT /api/comments/{comment_id}/reactions/{reaction})
+	AddCommentReaction(w http.ResponseWriter, r *http.Request, commentId openapi_types.UUID, reaction Reaction)
 	// GetConfig Get public configuration
 	// (GET /api/config)
 	GetConfig(w http.ResponseWriter, r *http.Request)
@@ -3680,6 +3849,9 @@ type ServerInterface interface {
 	// GetMe Get the current user
 	// (GET /api/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// UpdateMe Update your profile
+	// (PATCH /api/me)
+	UpdateMe(w http.ResponseWriter, r *http.Request)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
@@ -3710,7 +3882,7 @@ type ServerInterface interface {
 	// GetWorkspace Get a workspace
 	// (GET /api/workspaces/{workspace_id})
 	GetWorkspace(w http.ResponseWriter, r *http.Request, workspaceId openapi_types.UUID)
-	// UpdateWorkspace Rename a workspace
+	// UpdateWorkspace Update a workspace
 	// (PATCH /api/workspaces/{workspace_id})
 	UpdateWorkspace(w http.ResponseWriter, r *http.Request, workspaceId openapi_types.UUID)
 	// ListBoards List workspace boards
@@ -4495,6 +4667,82 @@ func (siw *ServerInterfaceWrapper) UpdateBoardObject(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetBoardPreview operation middleware
+func (siw *ServerInterfaceWrapper) GetBoardPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "board_id" -------------
+	var boardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "board_id", r.PathValue("board_id"), &boardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "board_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetBoardPreviewParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBoardPreview(w, r, boardId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutBoardPreview operation middleware
+func (siw *ServerInterfaceWrapper) PutBoardPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "board_id" -------------
+	var boardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "board_id", r.PathValue("board_id"), &boardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "board_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutBoardPreview(w, r, boardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateBoardRealtimeTicket operation middleware
 func (siw *ServerInterfaceWrapper) CreateBoardRealtimeTicket(w http.ResponseWriter, r *http.Request) {
 
@@ -4512,6 +4760,32 @@ func (siw *ServerInterfaceWrapper) CreateBoardRealtimeTicket(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateBoardRealtimeTicket(w, r, boardId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreBoard operation middleware
+func (siw *ServerInterfaceWrapper) RestoreBoard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "board_id" -------------
+	var boardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "board_id", r.PathValue("board_id"), &boardId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "board_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreBoard(w, r, boardId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5071,6 +5345,76 @@ func (siw *ServerInterfaceWrapper) UpdateComment(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveCommentReaction operation middleware
+func (siw *ServerInterfaceWrapper) RemoveCommentReaction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "comment_id" -------------
+	var commentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "comment_id", r.PathValue("comment_id"), &commentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "comment_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "reaction" -------------
+	var reaction Reaction
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reaction", r.PathValue("reaction"), &reaction, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reaction", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveCommentReaction(w, r, commentId, reaction)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddCommentReaction operation middleware
+func (siw *ServerInterfaceWrapper) AddCommentReaction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "comment_id" -------------
+	var commentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "comment_id", r.PathValue("comment_id"), &commentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "comment_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "reaction" -------------
+	var reaction Reaction
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reaction", r.PathValue("reaction"), &reaction, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reaction", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddCommentReaction(w, r, commentId, reaction)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetConfig operation middleware
 func (siw *ServerInterfaceWrapper) GetConfig(w http.ResponseWriter, r *http.Request) {
 
@@ -5132,6 +5476,20 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMe operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMe(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMe(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5974,6 +6332,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/start", wrapper.StartGithubSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/callback", wrapper.CompleteGithubSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me", wrapper.GetMe)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/me", wrapper.UpdateMe)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces", wrapper.ListWorkspaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/workspaces", wrapper.CreateWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces/{workspace_id}", wrapper.GetWorkspace)
@@ -5990,6 +6349,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/boards/{board_id}", wrapper.DeleteBoard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}", wrapper.GetBoard)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/boards/{board_id}", wrapper.UpdateBoard)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/preview", wrapper.GetBoardPreview)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/boards/{board_id}/preview", wrapper.PutBoardPreview)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/restore", wrapper.RestoreBoard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/share-links", wrapper.ListShareLinks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/share-links", wrapper.CreateShareLink)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/boards/{board_id}/share-links/{link_id}", wrapper.RevokeShareLink)
@@ -6010,6 +6372,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/threads/{thread_id}/comments", wrapper.CreateComment)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/comments/{comment_id}", wrapper.DeleteComment)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/comments/{comment_id}", wrapper.UpdateComment)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/comments/{comment_id}/reactions/{reaction}", wrapper.RemoveCommentReaction)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/comments/{comment_id}/reactions/{reaction}", wrapper.AddCommentReaction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/notifications", wrapper.ListNotifications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/notifications/read", wrapper.ReadNotifications)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/ai-jobs", wrapper.ListAiJobs)
@@ -8245,6 +8609,302 @@ func (response UpdateBoardObject500JSONResponse) VisitUpdateBoardObjectResponse(
 	return err
 }
 
+type GetBoardPreviewRequestObject struct {
+	BoardId openapi_types.UUID `json:"board_id"`
+	Params  GetBoardPreviewParams
+}
+
+type GetBoardPreviewResponseObject interface {
+	VisitGetBoardPreviewResponse(w http.ResponseWriter) error
+}
+
+type GetBoardPreview200ResponseHeaders struct {
+	CacheControl *string
+	ETag         *string
+}
+
+type GetBoardPreview200PNGResponse struct {
+	Body          io.Reader
+	Headers       GetBoardPreview200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBoardPreview200PNGResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ETag != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "ETag", *response.Headers.ETag, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header ETag: %w", err)
+			}
+			w.Header().Set("ETag", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBoardPreview200WebPResponse struct {
+	Body          io.Reader
+	Headers       GetBoardPreview200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetBoardPreview200WebPResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/webp")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ETag != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "ETag", *response.Headers.ETag, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header ETag: %w", err)
+			}
+			w.Header().Set("ETag", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBoardPreview304ResponseHeaders struct {
+	CacheControl *string
+	ETag         *string
+}
+
+type GetBoardPreview304Response struct {
+	Headers GetBoardPreview304ResponseHeaders
+}
+
+func (response GetBoardPreview304Response) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.ETag != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "ETag", *response.Headers.ETag, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header ETag: %w", err)
+			}
+			w.Header().Set("ETag", v)
+		}
+	}
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetBoardPreview401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetBoardPreview401JSONResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardPreview403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetBoardPreview403JSONResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardPreview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetBoardPreview404JSONResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardPreview422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response GetBoardPreview422JSONResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBoardPreview500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetBoardPreview500JSONResponse) VisitGetBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreviewRequestObject struct {
+	BoardId  openapi_types.UUID `json:"board_id"`
+	PNGBody  io.Reader
+	WebPBody io.Reader
+}
+
+type PutBoardPreviewResponseObject interface {
+	VisitPutBoardPreviewResponse(w http.ResponseWriter) error
+}
+
+type PutBoardPreview204Response struct {
+}
+
+func (response PutBoardPreview204Response) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PutBoardPreview401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutBoardPreview401JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreview403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutBoardPreview403JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutBoardPreview404JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreview413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response PutBoardPreview413JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreview422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response PutBoardPreview422JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBoardPreview500JSONResponse struct{ InternalJSONResponse }
+
+func (response PutBoardPreview500JSONResponse) VisitPutBoardPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateBoardRealtimeTicketRequestObject struct {
 	BoardId openapi_types.UUID `json:"board_id"`
 }
@@ -8312,6 +8972,121 @@ func (response CreateBoardRealtimeTicket422JSONResponse) VisitCreateBoardRealtim
 type CreateBoardRealtimeTicket500JSONResponse struct{ InternalJSONResponse }
 
 func (response CreateBoardRealtimeTicket500JSONResponse) VisitCreateBoardRealtimeTicketResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoardRequestObject struct {
+	BoardId openapi_types.UUID `json:"board_id"`
+}
+
+type RestoreBoardResponseObject interface {
+	VisitRestoreBoardResponse(w http.ResponseWriter) error
+}
+
+type RestoreBoard200JSONResponse Board
+
+func (response RestoreBoard200JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RestoreBoard401JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RestoreBoard403JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RestoreBoard404JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RestoreBoard409JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response RestoreBoard422JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreBoard500JSONResponse struct{ InternalJSONResponse }
+
+func (response RestoreBoard500JSONResponse) VisitRestoreBoardResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -9498,6 +10273,180 @@ func (response UpdateComment500JSONResponse) VisitUpdateCommentResponse(w http.R
 	return err
 }
 
+type RemoveCommentReactionRequestObject struct {
+	CommentId openapi_types.UUID `json:"comment_id"`
+	Reaction  Reaction           `json:"reaction"`
+}
+
+type RemoveCommentReactionResponseObject interface {
+	VisitRemoveCommentReactionResponse(w http.ResponseWriter) error
+}
+
+type RemoveCommentReaction204Response struct {
+}
+
+func (response RemoveCommentReaction204Response) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveCommentReaction401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveCommentReaction401JSONResponse) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCommentReaction403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveCommentReaction403JSONResponse) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCommentReaction404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveCommentReaction404JSONResponse) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCommentReaction422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response RemoveCommentReaction422JSONResponse) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCommentReaction500JSONResponse struct{ InternalJSONResponse }
+
+func (response RemoveCommentReaction500JSONResponse) VisitRemoveCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCommentReactionRequestObject struct {
+	CommentId openapi_types.UUID `json:"comment_id"`
+	Reaction  Reaction           `json:"reaction"`
+}
+
+type AddCommentReactionResponseObject interface {
+	VisitAddCommentReactionResponse(w http.ResponseWriter) error
+}
+
+type AddCommentReaction204Response struct {
+}
+
+func (response AddCommentReaction204Response) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AddCommentReaction401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AddCommentReaction401JSONResponse) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCommentReaction403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AddCommentReaction403JSONResponse) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCommentReaction404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AddCommentReaction404JSONResponse) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCommentReaction422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response AddCommentReaction422JSONResponse) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCommentReaction500JSONResponse struct{ InternalJSONResponse }
+
+func (response AddCommentReaction500JSONResponse) VisitAddCommentReactionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConfigRequestObject struct {
 }
 
@@ -9727,6 +10676,84 @@ func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 type GetMe500JSONResponse struct{ InternalJSONResponse }
 
 func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMeRequestObject struct {
+	Body *UpdateMeJSONRequestBody
+}
+
+type UpdateMeResponseObject interface {
+	VisitUpdateMeResponse(w http.ResponseWriter) error
+}
+
+type UpdateMe200JSONResponse User
+
+func (response UpdateMe200JSONResponse) VisitUpdateMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMe401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateMe401JSONResponse) VisitUpdateMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMe413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response UpdateMe413JSONResponse) VisitUpdateMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMe422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response UpdateMe422JSONResponse) VisitUpdateMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMe500JSONResponse struct{ InternalJSONResponse }
+
+func (response UpdateMe500JSONResponse) VisitUpdateMeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -11406,9 +12433,18 @@ type StrictServerInterface interface {
 	// UpdateBoardObject Update a board object
 	// (PATCH /api/boards/{board_id}/objects/{id})
 	UpdateBoardObject(ctx context.Context, request UpdateBoardObjectRequestObject) (UpdateBoardObjectResponseObject, error)
+	// GetBoardPreview Get a board preview
+	// (GET /api/boards/{board_id}/preview)
+	GetBoardPreview(ctx context.Context, request GetBoardPreviewRequestObject) (GetBoardPreviewResponseObject, error)
+	// PutBoardPreview Save a board preview
+	// (PUT /api/boards/{board_id}/preview)
+	PutBoardPreview(ctx context.Context, request PutBoardPreviewRequestObject) (PutBoardPreviewResponseObject, error)
 	// CreateBoardRealtimeTicket Create a board realtime ticket
 	// (POST /api/boards/{board_id}/realtime-tickets)
 	CreateBoardRealtimeTicket(ctx context.Context, request CreateBoardRealtimeTicketRequestObject) (CreateBoardRealtimeTicketResponseObject, error)
+	// RestoreBoard Restore a deleted board within 30 days
+	// (POST /api/boards/{board_id}/restore)
+	RestoreBoard(ctx context.Context, request RestoreBoardRequestObject) (RestoreBoardResponseObject, error)
 	// ListShareLinks List board share links
 	// (GET /api/boards/{board_id}/share-links)
 	ListShareLinks(ctx context.Context, request ListShareLinksRequestObject) (ListShareLinksResponseObject, error)
@@ -11442,6 +12478,12 @@ type StrictServerInterface interface {
 	// UpdateComment Update a comment
 	// (PATCH /api/comments/{comment_id})
 	UpdateComment(ctx context.Context, request UpdateCommentRequestObject) (UpdateCommentResponseObject, error)
+	// RemoveCommentReaction Remove your comment reaction
+	// (DELETE /api/comments/{comment_id}/reactions/{reaction})
+	RemoveCommentReaction(ctx context.Context, request RemoveCommentReactionRequestObject) (RemoveCommentReactionResponseObject, error)
+	// AddCommentReaction Add your comment reaction
+	// (PUT /api/comments/{comment_id}/reactions/{reaction})
+	AddCommentReaction(ctx context.Context, request AddCommentReactionRequestObject) (AddCommentReactionResponseObject, error)
 	// GetConfig Get public configuration
 	// (GET /api/config)
 	GetConfig(ctx context.Context, request GetConfigRequestObject) (GetConfigResponseObject, error)
@@ -11457,6 +12499,9 @@ type StrictServerInterface interface {
 	// GetMe Get the current user
 	// (GET /api/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// UpdateMe Update your profile
+	// (PATCH /api/me)
+	UpdateMe(ctx context.Context, request UpdateMeRequestObject) (UpdateMeResponseObject, error)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
@@ -11487,7 +12532,7 @@ type StrictServerInterface interface {
 	// GetWorkspace Get a workspace
 	// (GET /api/workspaces/{workspace_id})
 	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
-	// UpdateWorkspace Rename a workspace
+	// UpdateWorkspace Update a workspace
 	// (PATCH /api/workspaces/{workspace_id})
 	UpdateWorkspace(ctx context.Context, request UpdateWorkspaceRequestObject) (UpdateWorkspaceResponseObject, error)
 	// ListBoards List workspace boards
@@ -12158,6 +13203,65 @@ func (sh *strictHandler) UpdateBoardObject(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// GetBoardPreview operation middleware
+func (sh *strictHandler) GetBoardPreview(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID, params GetBoardPreviewParams) {
+	var request GetBoardPreviewRequestObject
+
+	request.BoardId = boardId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBoardPreview(ctx, request.(GetBoardPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBoardPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBoardPreviewResponseObject); ok {
+		if err := validResponse.VisitGetBoardPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutBoardPreview operation middleware
+func (sh *strictHandler) PutBoardPreview(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID) {
+	var request PutBoardPreviewRequestObject
+
+	request.BoardId = boardId
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "image/png") {
+		request.PNGBody = r.Body
+	}
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "image/webp") {
+		request.WebPBody = r.Body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutBoardPreview(ctx, request.(PutBoardPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutBoardPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutBoardPreviewResponseObject); ok {
+		if err := validResponse.VisitPutBoardPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateBoardRealtimeTicket operation middleware
 func (sh *strictHandler) CreateBoardRealtimeTicket(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID) {
 	var request CreateBoardRealtimeTicketRequestObject
@@ -12177,6 +13281,32 @@ func (sh *strictHandler) CreateBoardRealtimeTicket(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateBoardRealtimeTicketResponseObject); ok {
 		if err := validResponse.VisitCreateBoardRealtimeTicketResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreBoard operation middleware
+func (sh *strictHandler) RestoreBoard(w http.ResponseWriter, r *http.Request, boardId openapi_types.UUID) {
+	var request RestoreBoardRequestObject
+
+	request.BoardId = boardId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreBoard(ctx, request.(RestoreBoardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreBoard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreBoardResponseObject); ok {
+		if err := validResponse.VisitRestoreBoardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -12507,6 +13637,60 @@ func (sh *strictHandler) UpdateComment(w http.ResponseWriter, r *http.Request, c
 	}
 }
 
+// RemoveCommentReaction operation middleware
+func (sh *strictHandler) RemoveCommentReaction(w http.ResponseWriter, r *http.Request, commentId openapi_types.UUID, reaction Reaction) {
+	var request RemoveCommentReactionRequestObject
+
+	request.CommentId = commentId
+	request.Reaction = reaction
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveCommentReaction(ctx, request.(RemoveCommentReactionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveCommentReaction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveCommentReactionResponseObject); ok {
+		if err := validResponse.VisitRemoveCommentReactionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddCommentReaction operation middleware
+func (sh *strictHandler) AddCommentReaction(w http.ResponseWriter, r *http.Request, commentId openapi_types.UUID, reaction Reaction) {
+	var request AddCommentReactionRequestObject
+
+	request.CommentId = commentId
+	request.Reaction = reaction
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddCommentReaction(ctx, request.(AddCommentReactionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddCommentReaction")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddCommentReactionResponseObject); ok {
+		if err := validResponse.VisitAddCommentReactionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetConfig operation middleware
 func (sh *strictHandler) GetConfig(w http.ResponseWriter, r *http.Request) {
 	var request GetConfigRequestObject
@@ -12620,6 +13804,37 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMe operation middleware
+func (sh *strictHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
+	var request UpdateMeRequestObject
+
+	var body UpdateMeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateMe(ctx, request.(UpdateMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMeResponseObject); ok {
+		if err := validResponse.VisitUpdateMeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

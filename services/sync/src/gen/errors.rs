@@ -96,6 +96,12 @@ pub const BOARD_NOT_FOUND: ErrorInfo = ErrorInfo {
     message: "The board was not found.",
     ws_close: Some(4404),
 };
+pub const BOARD_NOT_DELETED: ErrorInfo = ErrorInfo {
+    code: "board_not_deleted",
+    status: 409,
+    message: "This board is not deleted.",
+    ws_close: None,
+};
 pub const USER_NOT_FOUND: ErrorInfo = ErrorInfo {
     code: "user_not_found",
     status: 404,
