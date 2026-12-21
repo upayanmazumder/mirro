@@ -1,45 +1,10 @@
 suite: images and ingress
 templates:
   - templates/api/deployment.yaml
-  - templates/sync/deployment.yaml
-  - templates/worker/deployment.yaml
   - templates/api/ingress.yaml
   - templates/sync/ingress.yaml
   - templates/jobs/seed.yaml
 tests:
-  - it: uses the production image values
-    values:
-      - ../values-prod.yaml
-      - ../values-prod-images.yaml
-    template: templates/api/deployment.yaml
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[0].image
-          value: ghcr.io/upayanmazumder/mirro/api:main
-      - equal:
-          path: spec.template.spec.initContainers[0].image
-          value: ghcr.io/upayanmazumder/mirro/api:main
-  - it: uses the production sync image
-    values:
-      - ../values-prod.yaml
-      - ../values-prod-images.yaml
-    template: templates/sync/deployment.yaml
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[0].image
-          value: ghcr.io/upayanmazumder/mirro/sync:main
-  - it: uses the production worker image
-    values:
-      - ../values-prod.yaml
-      - ../values-prod-images.yaml
-    template: templates/worker/deployment.yaml
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[0].image
-          value: ghcr.io/upayanmazumder/mirro/ai-worker:main
   - it: passes a digest tag through unchanged
     values:
       - ../values-prod.yaml

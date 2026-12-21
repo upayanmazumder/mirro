@@ -50,6 +50,7 @@ spec:
         {{- include "mirro.componentLabels" (dict "root" . "component" "postgres") | nindent 8 }}
     spec:
       automountServiceAccountToken: false
+      {{- include "mirro.imagePullSecrets" . | nindent 6 }}
       terminationGracePeriodSeconds: 60
       {{- include "mirro.affinity" (dict "root" . "component" "postgres") | nindent 6 }}
       securityContext:

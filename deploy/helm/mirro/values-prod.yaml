@@ -1,3 +1,6 @@
+imagePullSecrets:
+  - name: ghcr-pull
+
 replicas:
   api: 2
   sync: 2
