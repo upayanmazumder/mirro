@@ -10,6 +10,7 @@ import {
   jsonResponse,
   renderWithProviders,
 } from "../../test/render";
+import { CommentPins } from "./CommentPins";
 import { CommentsPanel } from "./CommentsPanel";
 
 configureClient();
@@ -180,5 +181,30 @@ describe("CommentsPanel", () => {
     await userEvent.click(screen.getByRole("switch", { name: "Resolved" }));
     await waitFor(() => expect(sent(fetch, "PATCH")).toHaveLength(1));
     expect(await sent(fetch, "PATCH")[0]?.json()).toEqual({ resolved: true });
+  });
+
+  it("pins an open thread at its anchor in screen space", async () => {
+    const pinned = { ...thread, object_id: null, anchor_x: 110, anchor_y: 20 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse(200, { items: [pinned], next_cursor: null }),
+        ),
+      ),
+    );
+    renderWithProviders(
+      <CommentPins
+        boardId={boardId}
+        userId={olive.id}
+        canComment
+        doc={null}
+        camera={{ x: 10, y: 0, zoom: 2 }}
+      />,
+    );
+    const pin = await screen.findByRole("button", {
+      name: /Comment thread by/,
+    });
+    expect(pin.parentElement).toHaveStyle({ left: "200px", top: "40px" });
   });
 });
