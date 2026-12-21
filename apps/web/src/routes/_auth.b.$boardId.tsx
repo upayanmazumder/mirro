@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardQuery } from "../features/boards/queries";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_auth/b/$boardId")({
 function BoardPage() {
   const { boardId } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const { data: board } = useSuspenseQuery(boardQuery(boardId));
   return (
     <BoardShell
       boardId={boardId}
@@ -25,6 +27,7 @@ function BoardPage() {
           boardId={boardId}
           userId={user.id}
           canEdit={canEdit}
+          name={board.name}
         />
       )}
     />

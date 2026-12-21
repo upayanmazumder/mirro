@@ -6,6 +6,7 @@ import { debounce } from "../../lib/timing";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { ExportMenu } from "./ExportMenu";
 import { emptyOverlay } from "./overlay";
 import { loadCamera, saveCamera } from "./persist";
 import { Renderer } from "./renderer";
@@ -19,6 +20,8 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board name. Exported files take their name from it. */
+  name?: string;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
   /**
@@ -48,6 +51,7 @@ export function BoardCanvas({
   boardId,
   userId,
   canEdit,
+  name = "board",
   doc: shared,
   layer,
 }: BoardCanvasProps) {
@@ -146,6 +150,7 @@ export function BoardCanvas({
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
+        <ExportMenu scene={scene} name={name} />
         <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>
