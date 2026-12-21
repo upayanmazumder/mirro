@@ -1,0 +1,20 @@
+{{- if .Values.keda.enabled }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: ai-worker
+  labels:
+    {{- include "mirro.componentLabels" (dict "root" . "component" "ai-worker") | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: ai-worker
+  minReplicaCount: {{ .Values.keda.min }}
+  maxReplicaCount: {{ .Values.keda.max }}
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: valkey.{{ .Release.Namespace }}.svc:6379
+        stream: mirro:ai-jobs
+        consumerGroup: mirro-workers
+        lagCount: {{ .Values.keda.lagCount | quote }}
+{{- end }}

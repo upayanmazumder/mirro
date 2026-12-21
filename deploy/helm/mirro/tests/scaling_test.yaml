@@ -1,0 +1,174 @@
+suite: autoscaling manifests
+templates:
+  - templates/api/hpa.yaml
+  - templates/sync/hpa.yaml
+  - templates/api/pdb.yaml
+  - templates/sync/pdb.yaml
+  - templates/worker/scaledobject.yaml
+  - templates/jobs/seed.yaml
+tests:
+  - it: renders the API HPA in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/api/hpa.yaml
+    asserts:
+      - isKind:
+          of: HorizontalPodAutoscaler
+      - equal:
+          path: metadata.name
+          value: api
+  - it: renders the sync HPA in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/sync/hpa.yaml
+    asserts:
+      - isKind:
+          of: HorizontalPodAutoscaler
+      - equal:
+          path: metadata.name
+          value: sync
+  - it: renders the API PDB in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/api/pdb.yaml
+    asserts:
+      - isKind:
+          of: PodDisruptionBudget
+      - equal:
+          path: metadata.name
+          value: api
+  - it: renders the sync PDB in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/sync/pdb.yaml
+    asserts:
+      - isKind:
+          of: PodDisruptionBudget
+      - equal:
+          path: metadata.name
+          value: sync
+  - it: renders the ScaledObject in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/worker/scaledobject.yaml
+    asserts:
+      - isKind:
+          of: ScaledObject
+      - equal:
+          path: metadata.name
+          value: ai-worker
+  - it: renders the seed job in production
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/jobs/seed.yaml
+    asserts:
+      - isKind:
+          of: Job
+      - equal:
+          path: metadata.name
+          value: seed
+  - it: configures both HPAs at 70 percent CPU
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/api/hpa.yaml
+    asserts:
+      - equal:
+          path: spec.minReplicas
+          value: 2
+      - equal:
+          path: spec.maxReplicas
+          value: 4
+      - equal:
+          path: spec.metrics[0].resource.target.averageUtilization
+          value: 70
+  - it: configures the KEDA redis streams trigger
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    release:
+      name: mirro
+      namespace: mirro
+    template: templates/worker/scaledobject.yaml
+    asserts:
+      - equal:
+          path: spec.minReplicaCount
+          value: 1
+      - equal:
+          path: spec.maxReplicaCount
+          value: 2
+      - equal:
+          path: spec.triggers[0].type
+          value: redis-streams
+      - equal:
+          path: spec.triggers[0].metadata.address
+          value: valkey.mirro.svc:6379
+      - equal:
+          path: spec.triggers[0].metadata.stream
+          value: mirro:ai-jobs
+      - equal:
+          path: spec.triggers[0].metadata.consumerGroup
+          value: mirro-workers
+      - equal:
+          path: spec.triggers[0].metadata.lagCount
+          value: "5"
+  - it: sets PDB minAvailable and unhealthy policy
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/api/pdb.yaml
+    asserts:
+      - equal:
+          path: spec.minAvailable
+          value: 1
+      - equal:
+          path: spec.unhealthyPodEvictionPolicy
+          value: AlwaysAllow
+  - it: renders no HPA, PDB, or ScaledObject in local values
+    values:
+      - ../values-local.yaml
+    template: templates/api/hpa.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders no sync HPA in local values
+    values:
+      - ../values-local.yaml
+    template: templates/sync/hpa.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders no API PDB in local values
+    values:
+      - ../values-local.yaml
+    template: templates/api/pdb.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders no sync PDB in local values
+    values:
+      - ../values-local.yaml
+    template: templates/sync/pdb.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders no ScaledObject in local values
+    values:
+      - ../values-local.yaml
+    template: templates/worker/scaledobject.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders no seed job in local values
+    values:
+      - ../values-local.yaml
+    template: templates/jobs/seed.yaml
+    asserts:
+      - hasDocuments:
+          count: 0

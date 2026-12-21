@@ -389,6 +389,33 @@ jobs:
           cache-from: type=gha,scope=worker
           cache-to: type=gha,mode=max,scope=worker
 
+  k8s-e2e:
+    needs: changes
+    if: needs.changes.outputs.helm == 'true' || needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: k3d kubectl helm
+      - uses: AbsaOSS/k3d-action@4e8b3239042be1dc0aed6c5eb80c13b18200fc79 # v2.4.0
+        with:
+          cluster-name: mirro
+          args: -p "80:80@loadbalancer" --wait
+          k3d-version: v5.9.0
+      - name: Install the local stack
+        run: make k8s-local
+      - name: Resolve the local ingress host
+        run: echo "127.0.0.1 api.mirro.localhost" | sudo tee -a /etc/hosts
+      - name: Run the evaluator smoke test
+        run: make smoke BASE_URL=http://api.mirro.localhost
+      - if: always()
+        run: mise exec -- k3d cluster delete mirro
+
   e2e:
     needs: [changes, web, api, sync, worker]
     if: >-
@@ -483,6 +510,7 @@ jobs:
         actions,
         images,
         e2e,
+        k8s-e2e,
         security,
       ]
     runs-on: ubuntu-latest
