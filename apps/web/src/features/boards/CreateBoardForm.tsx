@@ -1,3 +1,4 @@
+import { templates } from "@mirro/board-model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -14,10 +15,10 @@ import { TextField } from "../../ui/TextField";
 
 type Template = NonNullable<CreateBoardInput["template"]> | "blank";
 
-const templates: { id: Template; name: string }[] = [
+/** The catalog in board-model lists the templates, so the form never drifts from the API. */
+const choices: { id: Template; name: string }[] = [
   { id: "blank", name: "Blank board" },
-  { id: "retro", name: "Retro" },
-  { id: "user-journey", name: "User journey" },
+  ...templates.map(({ id, name }) => ({ id, name })),
 ];
 
 export function CreateBoardForm({ workspaceId }: { workspaceId: string }) {
@@ -62,7 +63,7 @@ export function CreateBoardForm({ workspaceId }: { workspaceId: string }) {
         />
         <SelectField
           label="Template"
-          items={templates}
+          items={choices}
           value={template}
           onChange={setTemplate}
         />

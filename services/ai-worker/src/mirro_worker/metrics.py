@@ -27,10 +27,21 @@ JOBS_IN_PROGRESS = Gauge(
     "AI jobs that are currently running.",
     ["stream"],
 )
+AI_JOBS = Counter(
+    "mirro_ai_jobs_total",
+    "AI jobs finished by feature and outcome.",
+    ["feature", "outcome"],
+)
+STREAM_LAG = Gauge(
+    "mirro_worker_stream_lag",
+    "Valkey stream consumer group lag.",
+    ["stream"],
+)
 
 
 def record_job(kind: str, outcome: str, duration: float) -> None:
     JOBS.labels(kind=kind, outcome=outcome).inc()
+    AI_JOBS.labels(feature=kind, outcome=outcome).inc()
     JOB_DURATION.labels(kind=kind).observe(duration)
 
 
@@ -40,3 +51,7 @@ def record_stream(stream: str, result: str, count: int = 1) -> None:
 
 def record_dead_letter(stream: str) -> None:
     DEAD_LETTERS.labels(stream=stream).inc()
+
+
+def record_stream_lag(stream: str, lag: int) -> None:
+    STREAM_LAG.labels(stream=stream).set(lag)

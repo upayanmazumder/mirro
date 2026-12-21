@@ -659,7 +659,7 @@ func TestNotificationDeliveredOverValkey(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer client.Close()
-	relay := outbox.NewRelay(f.pool, client, slog.New(slog.DiscardHandler))
+	relay := outbox.NewRelay(f.pool, client, slog.New(slog.DiscardHandler), nil)
 	runCtx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	go func() { _ = relay.Run(runCtx) }()

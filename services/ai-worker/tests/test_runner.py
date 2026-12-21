@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from prometheus_client import generate_latest
 
 from conftest import JOB_ID, make_job
 from mirro_worker.clients.board_sync import BoardSync
@@ -181,6 +182,9 @@ async def test_runner_success_reports_stages() -> None:
     assert internal.completed == [({"plan": ["state"]}, {"created": ["o1"]})]
     assert feature.applied is True
     assert internal.failures == []
+    assert 'mirro_ai_jobs_total{feature="cluster",outcome="succeeded"}' in (
+        generate_latest().decode()
+    )
 
 
 async def test_runner_start_failures() -> None:

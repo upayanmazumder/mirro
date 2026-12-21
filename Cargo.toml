@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["services/sync"]
+members = ["services/sync", "tools/loadgen"]
 
 [workspace.package]
 edition = "2024"
