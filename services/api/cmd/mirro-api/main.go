@@ -16,9 +16,11 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
 	"github.com/upayanmazumder/mirro/services/api/internal/board"
+	"github.com/upayanmazumder/mirro/services/api/internal/comment"
 	"github.com/upayanmazumder/mirro/services/api/internal/eval"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
 	"github.com/upayanmazumder/mirro/services/api/internal/member"
+	"github.com/upayanmazumder/mirro/services/api/internal/notification"
 	"github.com/upayanmazumder/mirro/services/api/internal/object"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
@@ -133,22 +135,26 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	syncClient := syncclient.New(cfg.SyncGRPCAddr)
 	boardService := board.NewService(pool, codec, syncClient)
 	shareLinkService := sharelink.NewService(pool, codec)
+	commentService := comment.NewService(pool, codec)
+	notificationService := notification.NewService(pool, codec)
 	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
-		Postgres:  pool,
-		Valkey:    cache,
-		Sync:      syncHealth,
-		Auth:      auth.NewHandler(authService),
-		Workspace: workspace.NewHandler(workspaceService, memberService, authorizer),
-		Board:     board.NewHandler(boardService, memberService, authorizer),
-		ShareLink: sharelink.NewHandler(shareLinkService, authorizer),
-		Version:   version.NewHandler(versionService, authorizer),
-		Object:    object.NewHandler(authorizer, syncClient),
-		Realtime:  realtime.NewHandler(pool, authorizer, cfg.RealtimeTicketSecret),
-		Eval:      eval.NewHandler(evalService),
-		Database:  pool,
+		Postgres:     pool,
+		Valkey:       cache,
+		Sync:         syncHealth,
+		Auth:         auth.NewHandler(authService),
+		Workspace:    workspace.NewHandler(workspaceService, memberService, authorizer),
+		Board:        board.NewHandler(boardService, memberService, authorizer),
+		ShareLink:    sharelink.NewHandler(shareLinkService, authorizer),
+		Version:      version.NewHandler(versionService, authorizer),
+		Object:       object.NewHandler(authorizer, syncClient),
+		Realtime:     realtime.NewHandler(pool, authorizer, cfg.RealtimeTicketSecret),
+		Eval:         eval.NewHandler(evalService),
+		Comment:      comment.NewHandler(commentService, authorizer),
+		Notification: notification.NewHandler(notificationService),
+		Database:     pool,
 	}, telemetry.Logger)
 	if err != nil {
 		return err

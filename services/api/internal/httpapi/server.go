@@ -46,6 +46,8 @@ type (
 		Object                 Object
 		Realtime               Realtime
 		Eval                   Eval
+		Comment                Comment
+		Notification           Notification
 		Database               idempotency.Queryer
 	}
 	Server struct {
@@ -58,6 +60,8 @@ type (
 		Object
 		Realtime
 		Eval
+		Comment
+		Notification
 		dependencies Dependencies
 		config       config.Config
 	}
@@ -81,7 +85,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval, Comment: deps.Comment, Notification: deps.Notification}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
