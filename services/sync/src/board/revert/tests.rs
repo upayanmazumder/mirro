@@ -54,7 +54,7 @@ fn revert_round_trip_restores_objects_fields_and_order() -> anyhow::Result<()> {
     let actor = actor();
     let doc = setup(&actor)?;
     let changeset = ai_changeset(&doc, &actor)?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW + 2000)?;
     assert_eq!(outcome.reverted, 4);
     assert_eq!(outcome.skipped_conflicts, 0);
     assert!(outcome.update.is_some());
@@ -68,7 +68,7 @@ fn revert_round_trip_restores_objects_fields_and_order() -> anyhow::Result<()> {
     assert_eq!(old.text, "old");
     assert!(close(old.x, 0.0));
     assert_eq!(old.created_at, NOW);
-    assert_eq!(old.updated_at, NOW);
+    assert_eq!(old.updated_at, NOW + 2000);
     let gone = objects
         .iter()
         .find(|object| object.id == "gone")
@@ -99,7 +99,7 @@ fn revert_skips_conflicting_fields_and_objects() -> anyhow::Result<()> {
         ],
         NOW + 2000,
     )?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW + 3000)?;
     assert_eq!(outcome.reverted, 1);
     assert_eq!(outcome.skipped_conflicts, 3);
     let objects = schema::objects(&doc)?;
@@ -110,7 +110,7 @@ fn revert_skips_conflicting_fields_and_objects() -> anyhow::Result<()> {
         .ok_or_else(|| anyhow::anyhow!("missing old"))?;
     assert_eq!(old.text, "old");
     assert!(close(old.x, 50.0));
-    assert_eq!(old.updated_at, NOW);
+    assert_eq!(old.updated_at, NOW + 3000);
     let gone = objects
         .iter()
         .find(|object| object.id == "gone")
@@ -124,8 +124,8 @@ fn second_revert_reports_only_conflicts_and_no_update() -> anyhow::Result<()> {
     let actor = actor();
     let doc = setup(&actor)?;
     let changeset = ai_changeset(&doc, &actor)?;
-    apply(&doc, "api:user", &changeset)?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    apply(&doc, "api:user", &changeset, NOW + 2000)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW + 3000)?;
     assert_eq!(outcome.reverted, 0);
     assert_eq!(outcome.skipped_conflicts, 4);
     assert!(outcome.update.is_none());
@@ -150,7 +150,7 @@ fn revert_recreates_deleted_object_with_fresh_order_key() -> anyhow::Result<()> 
             "style": {}
         }]
     }))?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW)?;
     assert_eq!(outcome.reverted, 1);
     assert_eq!(outcome.skipped_conflicts, 0);
     let objects = schema::objects(&doc)?;
@@ -195,7 +195,7 @@ fn revert_rejects_invalid_changesets_before_applying() -> anyhow::Result<()> {
         },
     ];
     for changeset in cases {
-        let error = apply(&doc, "api:user", &changeset);
+        let error = apply(&doc, "api:user", &changeset, NOW);
         assert!(matches!(error, Err(StoreError::Validation)));
     }
     assert_eq!(snapshot(&doc)?.count, before.count);
@@ -220,11 +220,12 @@ fn revert_restores_chained_field_updates_in_reverse() -> anyhow::Result<()> {
         NOW + 1000,
     )?;
     let changeset: Changeset = serde_json::from_str(&applied.changeset_json)?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW + 2000)?;
     assert_eq!(outcome.reverted, 2);
     assert_eq!(outcome.skipped_conflicts, 0);
     let objects = schema::objects(&doc)?;
     assert!(close(objects[0].x, 0.0));
+    assert_eq!(objects[0].updated_at, NOW + 2000);
     Ok(())
 }
 
@@ -246,7 +247,7 @@ fn revert_handles_created_object_with_field_updates() -> anyhow::Result<()> {
         NOW,
     )?;
     let changeset: Changeset = serde_json::from_str(&first.changeset_json)?;
-    let outcome = apply(&doc, "api:user", &changeset)?;
+    let outcome = apply(&doc, "api:user", &changeset, NOW + 1)?;
     assert_eq!(outcome.reverted, 2);
     assert_eq!(outcome.skipped_conflicts, 0);
     assert_eq!(snapshot(&doc)?.count, 0);

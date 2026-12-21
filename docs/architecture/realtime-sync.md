@@ -59,8 +59,9 @@ It checks the object schema, field bounds, text length, order keys, and the 20,0
 `ApplyMutations` allocates a ULID when the object id is empty.
 It allocates a fractional order key at the end when `z` is empty.
 Sync sets `createdBy`, `createdAt`, and `updatedAt` on create and ignores caller values.
-An update changes only the supplied fields.
-Identity, type, author, and timestamps are immutable.
+An update changes only the supplied fields and sets `updatedAt` to the current time.
+`createdBy` and `createdAt` stay unchanged.
+Identity, type, author, and timestamps are immutable to callers.
 A null value clears `parent` or a connector endpoint.
 
 All mutations in one request run in a single Yjs transaction with the request origin.
@@ -73,6 +74,7 @@ Values use document strings such as `sticky` and `top`, not protobuf enum names.
 `RevertChangeset` runs in one transaction with the request origin.
 It re-creates deleted objects whose ids are absent.
 It restores a field only when the current value still equals `after`.
+A restored field sets `updatedAt` to the current time.
 It deletes created objects that still exist.
 The response counts `reverted` actions and `skipped_conflicts`.
 A deleted id that exists, a changed field, or a missing created object counts as a conflict.

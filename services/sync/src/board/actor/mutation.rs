@@ -33,7 +33,7 @@ impl BoardActor {
         self.catchup().await?;
         let changeset: Changeset =
             serde_json::from_str(changeset_json).map_err(|_| StoreError::Validation)?;
-        let outcome = revert::apply(self.awareness.doc(), origin, &changeset)?;
+        let outcome = revert::apply(self.awareness.doc(), origin, &changeset, now_ms())?;
         self.commit(outcome.update).await?;
         Ok(RevertResult {
             reverted: outcome.reverted,

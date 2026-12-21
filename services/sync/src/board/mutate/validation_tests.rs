@@ -87,6 +87,7 @@ fn rejects_invalid_create_and_update_inputs() -> anyhow::Result<()> {
         vec![sync::Mutation { operation: None }],
         vec![update("known", &[("type", string("rect"))])],
         vec![update("known", &[("createdAt", number(1.0))])],
+        vec![update("known", &[("updatedAt", number(1.0))])],
         vec![update("known", &[("unknown", string("x"))])],
         vec![update("known", &[("x", number(10_000_001.0))])],
         vec![update(

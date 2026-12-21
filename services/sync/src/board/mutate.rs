@@ -151,6 +151,7 @@ fn apply_update(
     id: &str,
     fields: &[(String, Value)],
     changeset: &mut Changeset,
+    now: i64,
 ) -> Result<(), StoreError> {
     let object = get_object(txn, objects, id)?;
     for (field, after) in fields {
@@ -166,6 +167,7 @@ fn apply_update(
             after: after.clone(),
         });
     }
+    object.insert(txn, "updatedAt", now);
     Ok(())
 }
 
@@ -174,19 +176,23 @@ fn execute(
     origin: &str,
     planned: Vec<Planned>,
     object_ids: Vec<String>,
+    now: i64,
 ) -> Result<Outcome, StoreError> {
     let mut changeset = Changeset::default();
     let update = {
         let mut txn = doc.transact_mut_with(origin);
         let objects = txn.get_or_insert_map("objects");
+        let mut mutated = false;
         for operation in planned {
             match operation {
                 Planned::Create(object) => {
                     document::insert_object(&mut txn, &objects, &object);
                     changeset.created.push(object.id);
+                    mutated = true;
                 }
                 Planned::Update { id, fields } => {
-                    apply_update(&mut txn, &objects, &id, &fields, &mut changeset)?;
+                    apply_update(&mut txn, &objects, &id, &fields, &mut changeset, now)?;
+                    mutated = true;
                 }
                 Planned::Delete { id } => {
                     let object = get_object(&txn, &objects, &id)?;
@@ -194,13 +200,11 @@ fn execute(
                         .deleted
                         .push(document::object_json(&object, &txn)?);
                     objects.remove(&mut txn, &id);
+                    mutated = true;
                 }
             }
         }
-        let changed = !changeset.created.is_empty()
-            || !changeset.updated.is_empty()
-            || !changeset.deleted.is_empty();
-        changed.then(|| txn.encode_update_v1())
+        mutated.then(|| txn.encode_update_v1())
     };
     let changeset_json =
         serde_json::to_string(&changeset).map_err(|error| StoreError::Other(error.into()))?;
@@ -221,7 +225,7 @@ pub(crate) fn apply(
 ) -> Result<Outcome, StoreError> {
     let snapshot = document::snapshot(doc)?;
     let (planned, object_ids) = plan(snapshot, actor, mutations, now)?;
-    execute(doc, origin, planned, object_ids)
+    execute(doc, origin, planned, object_ids, now)
 }
 
 #[cfg(test)]

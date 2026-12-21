@@ -114,6 +114,7 @@ fn restore_updated(
     txn: &mut TransactionMut,
     objects: &MapRef,
     updated: &[Update],
+    now: i64,
     counter: &mut Counter,
 ) -> Result<(), StoreError> {
     for entry in updated.iter().rev() {
@@ -127,6 +128,7 @@ fn restore_updated(
             continue;
         }
         document::restore_field(txn, &object, &entry.field, &entry.before)?;
+        object.insert(txn, "updatedAt", now);
         counter.reverted();
     }
     Ok(())
@@ -149,7 +151,12 @@ fn delete_created(
 }
 
 /// Revert one changeset in a single transaction.
-pub(crate) fn apply(doc: &Doc, origin: &str, changeset: &Changeset) -> Result<Outcome, StoreError> {
+pub(crate) fn apply(
+    doc: &Doc,
+    origin: &str,
+    changeset: &Changeset,
+    now: i64,
+) -> Result<Outcome, StoreError> {
     let Snapshot { kinds, max_z, .. } = document::snapshot(doc)?;
     let validated = validate_changeset(changeset, &kinds)?;
     let mut max_z = max_z;
@@ -168,7 +175,7 @@ pub(crate) fn apply(doc: &Doc, origin: &str, changeset: &Changeset) -> Result<Ou
             &mut max_z,
             &mut counter,
         )?;
-        restore_updated(&mut txn, &objects, &validated.updated, &mut counter)?;
+        restore_updated(&mut txn, &objects, &validated.updated, now, &mut counter)?;
         delete_created(&mut txn, &objects, &changeset.created, &mut counter);
         counter.mutated.then(|| txn.encode_update_v1())
     };

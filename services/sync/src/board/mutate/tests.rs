@@ -209,7 +209,7 @@ fn updates_text_style_parent_and_endpoints() -> anyhow::Result<()> {
     assert_eq!(sticky.text, "changed");
     assert_eq!(sticky.parent, None);
     assert_eq!(sticky.created_at, NOW);
-    assert_eq!(sticky.updated_at, NOW);
+    assert_eq!(sticky.updated_at, NOW + 1000);
     let style = sticky
         .style
         .as_ref()
@@ -241,7 +241,7 @@ fn contains_update(updates: &[Value], field: &str, before: &Value, after: &Value
 }
 
 #[test]
-fn no_op_update_returns_no_document_update() -> anyhow::Result<()> {
+fn update_sets_updated_at_without_field_changes() -> anyhow::Result<()> {
     let doc = Doc::new();
     let actor = actor();
     let mut sticky = object(sync::ObjectType::Sticky, 20.0);
@@ -254,8 +254,11 @@ fn no_op_update_returns_no_document_update() -> anyhow::Result<()> {
         &[update("sticky-1", &[("x", number(20.0))])],
         NOW + 1,
     )?;
-    assert!(outcome.update.is_none());
+    assert!(outcome.update.is_some());
     let changeset: Value = serde_json::from_str(&outcome.changeset_json)?;
     assert_eq!(changeset["updated"], json!([]));
+    let objects = crate::board::schema::objects(&doc)?;
+    assert_eq!(objects[0].created_at, NOW);
+    assert_eq!(objects[0].updated_at, NOW + 1);
     Ok(())
 }
