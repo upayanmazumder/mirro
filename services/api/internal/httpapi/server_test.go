@@ -44,6 +44,14 @@ func (stubAuth) Logout(context.Context, apigen.LogoutRequestObject) (apigen.Logo
 	return nil, pendingFeature{}
 }
 
+func (stubAuth) StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
 func (s stubAuth) Resolve(ctx context.Context, header string) (auth.Identity, error) {
 	if s.resolve != nil {
 		return s.resolve(ctx, header)

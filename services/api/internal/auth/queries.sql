@@ -59,3 +59,23 @@ SELECT * FROM sessions
 WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
 ORDER BY created_at DESC
 LIMIT 1;
+
+-- name: GetUserByGithubID :one
+SELECT * FROM users WHERE github_id = $1;
+
+-- name: CreateGithubUser :one
+INSERT INTO users (email, name, avatar_url, github_id)
+VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
+RETURNING *;
+
+-- name: LinkGithubUser :one
+UPDATE users
+SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url'))
+WHERE id = $1
+RETURNING *;
+
+-- name: UpdateGithubProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
+WHERE id = $1
+RETURNING *;
