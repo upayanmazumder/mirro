@@ -13,15 +13,23 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { IDENTITY_CAMERA } from "../presence/camera";
+import { PeopleList } from "../presence/PeopleList";
+import { PresenceOverlay } from "../presence/PresenceOverlay";
+import { ConnectionStatus } from "../realtime/ConnectionStatus";
+import { useBoardRealtime } from "../realtime/useBoardRealtime";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
 import { ToolRail } from "./ToolRail";
 import { ZoomControls } from "./ZoomControls";
 
+const NO_SELECTION: readonly string[] = [];
+
 export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  const realtime = useBoardRealtime(boardId);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
@@ -57,11 +65,18 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
           message={rename.error ? toUserMessage(rename.error) : null}
         />
         <div className="ms-auto flex items-center gap-2">
-          <ul aria-label="People on this board" className="flex -space-x-2">
-            <li>
-              <Avatar user={user} />
-            </li>
-          </ul>
+          {realtime ? (
+            <>
+              <ConnectionStatus provider={realtime.provider} />
+              <PeopleList awareness={realtime.awareness} self={user} />
+            </>
+          ) : (
+            <ul aria-label="People on this board" className="flex -space-x-2">
+              <li>
+                <Avatar user={user} />
+              </li>
+            </ul>
+          )}
           {can("share.manage") ? <ShareDialog board={board} /> : null}
           <Button
             onPress={() => {
@@ -81,6 +96,15 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
           className="bg-paper relative min-w-0 flex-1"
         >
           <ZoomControls />
+          {realtime ? (
+            <PresenceOverlay
+              awareness={realtime.awareness}
+              doc={realtime.doc}
+              user={user}
+              camera={IDENTITY_CAMERA}
+              selection={NO_SELECTION}
+            />
+          ) : null}
         </section>
         <SidePanel
           isOpen={panelOpen}
