@@ -75,12 +75,18 @@ func (h *WorkerHandler) CreateInternalThread(ctx context.Context, r internalapig
 	}
 	comments := make([]internalapigen.Comment, len(thread.Comments))
 	for i, comment := range thread.Comments {
-		comments[i] = internalapigen.Comment(comment)
+		comments[i] = internalapigen.Comment{
+			Id: comment.Id, ThreadId: comment.ThreadId, AuthorId: comment.AuthorId,
+			Author: internalapigen.CommentAuthor(comment.Author),
+			Body:   comment.Body, Mentions: comment.Mentions, CreatedAt: comment.CreatedAt,
+			EditedAt: comment.EditedAt, DeletedAt: comment.DeletedAt,
+		}
 	}
 	return internalapigen.CreateInternalThread201JSONResponse{
 		Id: thread.Id, BoardId: thread.BoardId, ObjectId: thread.ObjectId,
 		AnchorX: thread.AnchorX, AnchorY: thread.AnchorY, ResolvedAt: thread.ResolvedAt,
-		CreatedBy: thread.CreatedBy, CreatedAt: thread.CreatedAt, Comments: comments,
+		CreatedBy: thread.CreatedBy, Author: internalapigen.CommentAuthor(thread.Author),
+		CreatedAt: thread.CreatedAt, Comments: comments,
 	}, nil
 }
 

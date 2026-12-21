@@ -4,7 +4,7 @@ import { Dialog, DialogTrigger, Popover } from "react-aria-components";
 import type * as Y from "yjs";
 import { Button } from "../../ui/Button";
 import { toScreen, type OverlayCamera } from "../presence/camera";
-import { useBoardObjects, useMemberNames } from "./hooks";
+import { useBoardObjects } from "./hooks";
 import { threadsQuery } from "./queries";
 import { groupThreads } from "./threads";
 import { ThreadView } from "./ThreadView";
@@ -27,7 +27,6 @@ export function CommentPins({
 }: CommentPinsProps) {
   const query = useInfiniteQuery(threadsQuery(boardId));
   const objects = useBoardObjects(doc);
-  const nameOf = useMemberNames(boardId);
   const open = (query.data?.pages ?? [])
     .flatMap((page) => page.items)
     .filter((thread) => thread.resolved_at === null);
@@ -54,7 +53,7 @@ export function CommentPins({
               <Button
                 variant="primary"
                 className="rounded-full! px-2"
-                aria-label={`Comment thread by ${nameOf(thread.created_by)}, ${count === 1 ? "1 comment" : `${count} comments`}`}
+                aria-label={`Comment thread by ${thread.author.name}, ${count === 1 ? "1 comment" : `${count} comments`}`}
               >
                 <MessageCircle aria-hidden size={16} />
                 {count}

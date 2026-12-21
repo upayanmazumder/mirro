@@ -1,0 +1,17 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  avatar_url:
+    type:
+      - string
+      - "null"
+    format: uri
+    pattern: ^https://
+required:
+  - id
+  - name
+  - avatar_url

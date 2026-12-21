@@ -37,6 +37,12 @@ func TestCritiqueThreadAuthorAndSharedUndo(t *testing.T) {
 		if !system || len(thread.Comments) != 1 || thread.Comments[0].AuthorId != thread.CreatedBy || thread.Comments[0].Body != "Add a retry boundary." {
 			t.Fatalf("thread=%+v", thread)
 		}
+		if thread.Author.Id != thread.CreatedBy || thread.Author.Name != "Mirro AI" || thread.Author.AvatarUrl != nil {
+			t.Fatalf("thread author=%+v", thread.Author)
+		}
+		if thread.Comments[0].Author != thread.Author {
+			t.Fatalf("comment author=%+v, thread author=%+v", thread.Comments[0].Author, thread.Author)
+		}
 		threads = append(threads, thread.Id)
 	}
 	w = request(t, f.internal, "DELETE", "/internal/threads/"+threads[0].String(), "test-internal-token", "")

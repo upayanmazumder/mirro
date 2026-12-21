@@ -26,6 +26,8 @@ properties:
   created_by:
     type: string
     format: uuid
+  author:
+    $ref: ./CommentAuthor.yaml
   created_at:
     type: string
     format: date-time
@@ -41,5 +43,6 @@ required:
   - anchor_y
   - resolved_at
   - created_by
+  - author
   - created_at
   - comments

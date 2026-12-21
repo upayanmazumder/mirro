@@ -30,12 +30,14 @@ const thread: Thread = {
   anchor_y: 0,
   resolved_at: null,
   created_by: olive.id,
+  author: olive,
   created_at: "2026-12-21T10:00:00Z",
   comments: [
     {
       id: "6d3f0c82-4b5e-4a7f-9c1d-2e3f4a5b6c7d",
       thread_id: "5c2e9b71-3a4d-4f6e-8b0c-1d2e3f4a5b6c",
       author_id: olive.id,
+      author: olive,
       body: `Ask @[Olive](user:${olive.id})`,
       mentions: [olive.id],
       created_at: "2026-12-21T10:00:00Z",
@@ -45,7 +47,7 @@ const thread: Thread = {
   ],
 };
 
-function stubApi() {
+function stubApi(threads: Thread[] = [thread]) {
   const fetch = vi.fn((request: Request) => {
     const url = new URL(request.url);
     if (url.pathname.endsWith("/members")) {
@@ -60,7 +62,7 @@ function stubApi() {
       return Promise.resolve(jsonResponse(201, thread));
     }
     return Promise.resolve(
-      jsonResponse(200, { items: [thread], next_cursor: null }),
+      jsonResponse(200, { items: threads, next_cursor: null }),
     );
   });
   vi.stubGlobal("fetch", fetch);
@@ -107,6 +109,58 @@ describe("CommentsPanel", () => {
     });
     expect(detached).toHaveTextContent("Ask @Olive");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows API author names and avatars for system and former members", async () => {
+    const ai = {
+      id: "7e4f1d93-5c6e-4b80-8d2e-3f4a5b6c7d8e",
+      name: "Mirro AI",
+      avatar_url: null,
+    };
+    const former = {
+      id: "8f502ea4-6d7f-4c91-9e3f-4a5b6c7d8e9f",
+      name: "Former editor",
+      avatar_url: "https://avatars.githubusercontent.com/u/123",
+    };
+    const aiThread = {
+      ...thread,
+      created_by: ai.id,
+      author: ai,
+      comments: thread.comments.flatMap((comment) => [
+        {
+          ...comment,
+          author_id: ai.id,
+          author: ai,
+        },
+        {
+          ...comment,
+          id: "90613fb5-7e80-4da2-8f40-5b6c7d8e9f00",
+          author_id: former.id,
+          author: former,
+          body: "I agree.",
+        },
+      ]),
+    };
+    stubApi([aiThread]);
+    renderWithProviders(
+      <CommentsPanel
+        boardId={boardId}
+        userId={olive.id}
+        canComment={false}
+        doc={null}
+      />,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Mirro AI/ }),
+    );
+    const comments = screen.getByRole("list", { name: "Comments" });
+    expect(within(comments).getByText("Mirro AI")).toBeVisible();
+    expect(within(comments).getByText("Former editor")).toBeVisible();
+    expect(
+      within(comments).getByRole("img", { name: "Former editor" }),
+    ).toHaveAttribute("src", former.avatar_url);
+    expect(screen.queryByText("A board member")).toBeNull();
   });
 
   it("lets a viewer read threads but not add comments", async () => {
@@ -203,7 +257,7 @@ describe("CommentsPanel", () => {
       />,
     );
     const pin = await screen.findByRole("button", {
-      name: /Comment thread by/,
+      name: /Comment thread by Olive/,
     });
     expect(pin.parentElement).toHaveStyle({ left: "200px", top: "40px" });
   });

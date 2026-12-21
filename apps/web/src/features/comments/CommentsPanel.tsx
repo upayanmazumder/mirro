@@ -10,7 +10,7 @@ import { FormError } from "../../ui/FormError";
 import { Switch } from "../../ui/Switch";
 import { SelectField } from "../../ui/SelectField";
 import { CommentComposer } from "./CommentComposer";
-import { useBoardObjects, useMemberNames, useThreadMutations } from "./hooks";
+import { useBoardObjects, useThreadMutations } from "./hooks";
 import { threadsQuery } from "./queries";
 import { anchorFor, groupThreads, objectLabel } from "./threads";
 import { CommentBody, ThreadView } from "./ThreadView";
@@ -111,7 +111,6 @@ function ThreadItem({
   canComment: boolean;
   target: BoardObject | null | undefined;
 }) {
-  const nameOf = useMemberNames(boardId);
   const first = thread.comments[0];
   const replies = thread.comments.length - 1;
   return (
@@ -124,7 +123,7 @@ function ThreadItem({
             className="w-full flex-col items-start! p-2 text-start font-normal"
           >
             <span className="text-sm font-bold">
-              {nameOf(thread.created_by)}
+              {thread.author.name}
               {target ? ` on ${objectLabel(target)}` : ""}
               {thread.resolved_at ? " · Resolved" : ""}
             </span>

@@ -89,6 +89,7 @@ export type {
   ClientOptions,
   ClusterInput,
   Comment,
+  CommentAuthor,
   CommentCreatedEvent,
   CommentDeletedEvent,
   CommentInput,

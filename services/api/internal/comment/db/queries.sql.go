@@ -250,6 +250,38 @@ func (q *Queries) GetThreadForBoard(ctx context.Context, arg GetThreadForBoardPa
 	return i, err
 }
 
+const listCommentAuthors = `-- name: ListCommentAuthors :many
+SELECT id, name, avatar_url
+FROM users
+WHERE id = ANY($1::uuid[])
+`
+
+type ListCommentAuthorsRow struct {
+	ID        pgtype.UUID
+	Name      string
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) ListCommentAuthors(ctx context.Context, authorIds []pgtype.UUID) ([]ListCommentAuthorsRow, error) {
+	rows, err := q.db.Query(ctx, listCommentAuthors, authorIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCommentAuthorsRow{}
+	for rows.Next() {
+		var i ListCommentAuthorsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.AvatarUrl); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCommentsByThreadIDs = `-- name: ListCommentsByThreadIDs :many
 SELECT id, thread_id, author_id, body, mentions, created_at, edited_at, deleted_at
 FROM comments

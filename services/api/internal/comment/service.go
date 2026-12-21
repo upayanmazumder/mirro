@@ -3,6 +3,7 @@ package comment
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -130,6 +131,10 @@ func (s *Service) paginateThreads(ctx context.Context, rows []db.CommentThread, 
 	if err != nil {
 		return nil, nil, err
 	}
+	authors, err := loadAuthors(ctx, db.New(s.pool), rows, comments)
+	if err != nil {
+		return nil, nil, err
+	}
 	grouped := make(map[uuid.UUID][]db.Comment, len(rows))
 	for _, item := range comments {
 		threadID := uuid.UUID(item.ThreadID.Bytes)
@@ -137,15 +142,39 @@ func (s *Service) paginateThreads(ctx context.Context, rows []db.CommentThread, 
 	}
 	items := make([]apigen.Thread, len(rows))
 	for i, row := range rows {
-		items[i] = threadResponse(row, grouped[uuid.UUID(row.ID.Bytes)])
+		items[i] = threadResponse(row, grouped[uuid.UUID(row.ID.Bytes)], authors)
 	}
 	return items, next, nil
 }
 
-func threadResponse(row db.CommentThread, comments []db.Comment) apigen.Thread {
+func loadAuthors(ctx context.Context, q *db.Queries, threads []db.CommentThread, comments []db.Comment) (map[uuid.UUID]apigen.CommentAuthor, error) {
+	ids := make([]pgtype.UUID, 0, len(threads)+len(comments))
+	for _, thread := range threads {
+		ids = append(ids, thread.CreatedBy)
+	}
+	for _, comment := range comments {
+		ids = append(ids, comment.AuthorID)
+	}
+	rows, err := q.ListCommentAuthors(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	authors := make(map[uuid.UUID]apigen.CommentAuthor, len(rows))
+	for _, row := range rows {
+		id := uuid.UUID(row.ID.Bytes)
+		author := apigen.CommentAuthor{Id: id, Name: row.Name}
+		if strings.HasPrefix(row.AvatarUrl.String, "https://") {
+			author.AvatarUrl = textPointer(row.AvatarUrl)
+		}
+		authors[id] = author
+	}
+	return authors, nil
+}
+
+func threadResponse(row db.CommentThread, comments []db.Comment, authors map[uuid.UUID]apigen.CommentAuthor) apigen.Thread {
 	items := make([]apigen.Comment, len(comments))
 	for i, item := range comments {
-		items[i] = commentResponse(item)
+		items[i] = commentResponse(item, authors)
 	}
 	return apigen.Thread{
 		Id:         uuid.UUID(row.ID.Bytes),
@@ -155,12 +184,13 @@ func threadResponse(row db.CommentThread, comments []db.Comment) apigen.Thread {
 		AnchorY:    float32(row.AnchorY),
 		ResolvedAt: timePointer(row.ResolvedAt),
 		CreatedBy:  uuid.UUID(row.CreatedBy.Bytes),
+		Author:     authors[uuid.UUID(row.CreatedBy.Bytes)],
 		CreatedAt:  row.CreatedAt.Time,
 		Comments:   items,
 	}
 }
 
-func commentResponse(row db.Comment) apigen.Comment {
+func commentResponse(row db.Comment, authors map[uuid.UUID]apigen.CommentAuthor) apigen.Comment {
 	mentions := make([]openapi_types.UUID, len(row.Mentions))
 	for i, mention := range row.Mentions {
 		mentions[i] = uuid.UUID(mention.Bytes)
@@ -169,6 +199,7 @@ func commentResponse(row db.Comment) apigen.Comment {
 		Id:        uuid.UUID(row.ID.Bytes),
 		ThreadId:  uuid.UUID(row.ThreadID.Bytes),
 		AuthorId:  uuid.UUID(row.AuthorID.Bytes),
+		Author:    authors[uuid.UUID(row.AuthorID.Bytes)],
 		Body:      row.Body,
 		Mentions:  mentions,
 		CreatedAt: row.CreatedAt.Time,

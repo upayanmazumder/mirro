@@ -38,6 +38,11 @@ FROM comments
 WHERE thread_id = ANY(sqlc.arg('thread_ids')::uuid[])
 ORDER BY created_at ASC, id ASC;
 
+-- name: ListCommentAuthors :many
+SELECT id, name, avatar_url
+FROM users
+WHERE id = ANY(sqlc.arg('author_ids')::uuid[]);
+
 -- name: CreateComment :one
 INSERT INTO comments (thread_id, author_id, body, mentions)
 VALUES ($1, $2, $3, $4::uuid[])

@@ -290,6 +290,7 @@ type AiJobStatus string
 
 // Comment defines model for Comment.
 type Comment struct {
+	Author    CommentAuthor        `json:"author"`
 	AuthorId  openapi_types.UUID   `json:"author_id"`
 	Body      string               `json:"body"`
 	CreatedAt time.Time            `json:"created_at"`
@@ -298,6 +299,13 @@ type Comment struct {
 	Id        openapi_types.UUID   `json:"id"`
 	Mentions  []openapi_types.UUID `json:"mentions"`
 	ThreadId  openapi_types.UUID   `json:"thread_id"`
+}
+
+// CommentAuthor defines model for CommentAuthor.
+type CommentAuthor struct {
+	AvatarUrl *string            `json:"avatar_url"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
 }
 
 // CompleteInput defines model for CompleteInput.
@@ -344,6 +352,7 @@ type ProgressInput struct {
 type Thread struct {
 	AnchorX    float32            `json:"anchor_x"`
 	AnchorY    float32            `json:"anchor_y"`
+	Author     CommentAuthor      `json:"author"`
 	BoardId    openapi_types.UUID `json:"board_id"`
 	Comments   []Comment          `json:"comments"`
 	CreatedAt  time.Time          `json:"created_at"`

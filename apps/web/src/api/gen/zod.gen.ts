@@ -369,10 +369,20 @@ export const zRestoreResult = z.object({
   pre_restore_version_id: z.uuid(),
 });
 
+export const zCommentAuthor = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  avatar_url: z
+    .url()
+    .regex(/^https:\/\//)
+    .nullable(),
+});
+
 export const zComment = z.object({
   id: z.uuid(),
   thread_id: z.uuid(),
   author_id: z.uuid(),
+  author: zCommentAuthor,
   body: z.string().max(4000),
   mentions: z.array(z.uuid()),
   created_at: z.iso.datetime(),
@@ -388,6 +398,7 @@ export const zThread = z.object({
   anchor_y: z.number().gte(-10000000).lte(10000000),
   resolved_at: z.iso.datetime().nullable(),
   created_by: z.uuid(),
+  author: zCommentAuthor,
   created_at: z.iso.datetime(),
   comments: z.array(zComment),
 });
