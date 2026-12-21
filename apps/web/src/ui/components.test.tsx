@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MenuTrigger } from "react-aria-components";
 import { describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../test/render";
 import { Button } from "./Button";
 import { ColorSwatches } from "./ColorSwatches";
 import { EmptyState } from "./EmptyState";
@@ -13,13 +14,16 @@ import { Tooltip } from "./Tooltip";
 describe("ColorSwatches", () => {
   it("names each fill and reports the chosen hex", async () => {
     const onChange = vi.fn();
-    render(<ColorSwatches label="Color" value="#FFE38A" onChange={onChange} />);
+    const { container } = render(
+      <ColorSwatches label="Color" value="#FFE38A" onChange={onChange} />,
+    );
     for (const name of ["Butter", "Tomato", "Mint", "Sky", "Lilac", "Sand"])
       expect(screen.getByRole("option", { name })).toBeVisible();
     expect(screen.getByRole("option", { name: "Butter" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(screen.getByRole("option", { name: "Mint" }));
     expect(onChange).toHaveBeenCalledWith("#B6E8C8");
   });
@@ -66,6 +70,8 @@ describe("Menu", () => {
       "aria-checked",
       "true",
     );
+    // Menus render in a portal, so the scan covers the whole page.
+    expect(await axeViolations(document.body)).toEqual([]);
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Light" }));
     expect(onTheme).toHaveBeenCalledTimes(1);
     expect([...(onTheme.mock.calls[0]?.[0] as Set<string>)]).toEqual(["light"]);
@@ -100,7 +106,7 @@ describe("Skeleton", () => {
 
 describe("Tooltip", () => {
   it("shows the label and the key when the control gets keyboard focus", async () => {
-    render(
+    const { container } = render(
       <Tooltip label="Sticky note" shortcut="S">
         <Button aria-label="Sticky note">S</Button>
       </Tooltip>,
@@ -112,5 +118,8 @@ describe("Tooltip", () => {
       "aria-describedby",
       tip.id,
     );
+    // The tooltip renders in a portal outside the container.
+    expect(await axeViolations(container)).toEqual([]);
+    expect(await axeViolations(tip)).toEqual([]);
   });
 });

@@ -66,7 +66,7 @@ export function MentionPicker({ boardId, onPick }: MentionPickerProps) {
             <ListBoxItem
               id={user.id}
               textValue={user.name}
-              className="rounded-control focused:bg-paper cursor-default p-2"
+              className="rounded-control focused:bg-line/60 focus-visible:ring-accent cursor-default p-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
               {user.name}
             </ListBoxItem>

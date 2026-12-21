@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../test/render";
 import { showToast, toasts, Toasts } from "./Toasts";
 
 afterEach(() => {
@@ -18,6 +19,7 @@ describe("Toasts", () => {
         action: { label: "Undo", onAction },
       }),
     );
+    expect(await axeViolations(document.body)).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Board deleted")).not.toBeInTheDocument();

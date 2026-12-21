@@ -41,7 +41,7 @@ export function PeopleList({
           <span
             role="img"
             aria-label={`${hidden} more people`}
-            className="bg-sand ring-surface text-ink grid size-8 place-items-center rounded-full text-xs font-bold ring-2"
+            className="bg-line ring-surface text-ink grid size-8 place-items-center rounded-full text-xs font-bold ring-2"
           >
             +{hidden}
           </span>

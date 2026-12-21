@@ -67,6 +67,18 @@ describe("theme", () => {
     expect(resolvedTheme()).toBe("light");
   });
 
+  it("keeps the active choice when storage refuses to save it", () => {
+    mockSystem(false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    setTheme("dark");
+    setContrast("more");
+    expect(getTheme()).toBe("dark");
+    expect(resolvedTheme()).toBe("dark");
+    expect(getContrast()).toBe("more");
+  });
+
   it("treats an unknown stored value as the system choice", () => {
     mockSystem(false);
     localStorage.setItem("mirro.theme", "sepia");

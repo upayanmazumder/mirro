@@ -25,8 +25,9 @@ function store(key: string, value: string): void {
   }
 }
 
+// The page attribute holds the active choice, even when storage refused to keep it.
 export function getTheme(): ThemeChoice {
-  const value = stored(THEME_KEY);
+  const value = document.documentElement.dataset.theme ?? stored(THEME_KEY);
   return value === "light" || value === "dark" ? value : "system";
 }
 
@@ -37,7 +38,9 @@ export function setTheme(choice: ThemeChoice): void {
 }
 
 export function getContrast(): Contrast {
-  return stored(CONTRAST_KEY) === "more" ? "more" : "normal";
+  const value =
+    document.documentElement.dataset.contrast ?? stored(CONTRAST_KEY);
+  return value === "more" ? "more" : "normal";
 }
 
 export function setContrast(value: Contrast): void {
