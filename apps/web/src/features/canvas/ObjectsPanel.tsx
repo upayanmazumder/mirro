@@ -84,9 +84,9 @@ function reveal({ scene, store, host }: CanvasSession, id: string): void {
 
 export function ObjectsPanel({ session }: { session: CanvasSession }) {
   const { scene, store } = session;
-  useSyncExternalStore(scene.subscribe, scene.version);
+  const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const selection = useStore(store, (state) => state.selection);
-  const groups = groupByFrame(scene.all());
+  const groups = groupByFrame(objects);
   return (
     <GridList
       aria-label="Objects"
@@ -98,7 +98,7 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
           .getState()
           .select(
             keys === "all"
-              ? scene.all().map((object) => object.id)
+              ? objects.map((object) => object.id)
               : [...keys].map(String),
           )
       }

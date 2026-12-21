@@ -1,7 +1,8 @@
 import { createObject, type BoardObject } from "@mirro/board-model";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import * as Y from "yjs";
 import { axeViolations } from "../../test/render";
 import { groupByFrame, objectLabel, ObjectsPanel } from "./ObjectsPanel";
 import { createCanvasSession } from "./session";
@@ -83,5 +84,27 @@ describe("ObjectsPanel", () => {
     expect(
       screen.getByText("The objects on this board show here."),
     ).toBeDefined();
+  });
+
+  it("lists an object that another client creates after the panel shows", () => {
+    const session = createCanvasSession("board-3");
+    const other = new Y.Doc();
+    // The second client sends its updates to this client as a remote transaction, as the realtime provider does.
+    other.on("update", (update: Uint8Array) =>
+      Y.applyUpdate(session.doc, update, "remote"),
+    );
+    const disconnect = session.scene.connect();
+    render(<ObjectsPanel session={session} />);
+    act(() => {
+      createObject(
+        other,
+        { type: "sticky", x: 0, y: 0, w: 100, h: 100, text: "From Ana" },
+        { createdBy: USER },
+      );
+    });
+    expect(
+      screen.getByRole("row", { name: "Sticky note: From Ana" }),
+    ).toBeDefined();
+    disconnect();
   });
 });
