@@ -605,13 +605,13 @@ func (e FieldErrorCode) Valid() bool {
 
 // Defines values for HealthStatus.
 const (
-	Ok HealthStatus = "ok"
+	HealthStatusOk HealthStatus = "ok"
 )
 
 // Valid indicates whether the value is a known member of the HealthStatus enum.
 func (e HealthStatus) Valid() bool {
 	switch e {
-	case Ok:
+	case HealthStatusOk:
 		return true
 	default:
 		return false
@@ -687,6 +687,24 @@ func (e Role) Valid() bool {
 	case Owner:
 		return true
 	case Viewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceStatus.
+const (
+	ServiceStatusOk          ServiceStatus = "ok"
+	ServiceStatusUnavailable ServiceStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ServiceStatus enum.
+func (e ServiceStatus) Valid() bool {
+	switch e {
+	case ServiceStatusOk:
+		return true
+	case ServiceStatusUnavailable:
 		return true
 	default:
 		return false
@@ -1580,6 +1598,16 @@ type ReadNotificationsInput struct {
 	Ids []openapi_types.UUID `json:"ids"`
 }
 
+// Readiness defines model for Readiness.
+type Readiness struct {
+	Dependencies struct {
+		Postgres ServiceStatus `json:"postgres"`
+		Sync     ServiceStatus `json:"sync"`
+		Valkey   ServiceStatus `json:"valkey"`
+	} `json:"dependencies"`
+	Status ServiceStatus `json:"status"`
+}
+
 // RealtimeEvent defines model for RealtimeEvent.
 type RealtimeEvent struct {
 	union json.RawMessage
@@ -1614,6 +1642,9 @@ type RoleInput struct {
 type SaveVersionInput struct {
 	Name string `json:"name"`
 }
+
+// ServiceStatus defines model for ServiceStatus.
+type ServiceStatus string
 
 // Session defines model for Session.
 type Session struct {
@@ -9328,7 +9359,7 @@ type GetReadinessResponseObject interface {
 	VisitGetReadinessResponse(w http.ResponseWriter) error
 }
 
-type GetReadiness200JSONResponse Health
+type GetReadiness200JSONResponse Readiness
 
 func (response GetReadiness200JSONResponse) VisitGetReadinessResponse(w http.ResponseWriter) error {
 
@@ -9356,12 +9387,12 @@ func (response GetReadiness500JSONResponse) VisitGetReadinessResponse(w http.Res
 	return err
 }
 
-type GetReadiness503JSONResponse struct{ UnavailableJSONResponse }
+type GetReadiness503JSONResponse Readiness
 
 func (response GetReadiness503JSONResponse) VisitGetReadinessResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
