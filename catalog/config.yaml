@@ -264,7 +264,7 @@ config:
       - ai-worker
     secret: false
     dev_default: fixture
-    prod_default: ""
+    prod_default: gemini-3.8-flash
     description: Model identifier. Production must use a verified stable Flash model.
   - name: MIRRO_LLM_API_KEY
     services:
