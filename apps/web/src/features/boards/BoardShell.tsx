@@ -13,6 +13,11 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { HistoryPanel } from "../history/HistoryPanel";
+import { useHistoryEvents } from "../history/useHistoryEvents";
+import { PeopleList } from "../presence/PeopleList";
+import { ConnectionStatus } from "../realtime/ConnectionStatus";
+import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
@@ -20,8 +25,13 @@ import { SidePanel, type PanelTab } from "./SidePanel";
 interface BoardShellProps {
   boardId: string;
   user: User;
-  /** Renders the tool rail and the canvas. The route passes it, so boards does not import canvas internals. */
-  canvas: (canEdit: boolean) => ReactNode;
+  /**
+   * Renders the tool rail and the canvas on the realtime doc.
+   * The route passes it, so boards does not import canvas internals.
+   */
+  canvas: (view: { canEdit: boolean; realtime: BoardRealtime }) => ReactNode;
+  /** The realtime doc, which the route opens. It is null until the doc opens. */
+  realtime: BoardRealtime | null;
   /** The content of the Objects tab, which the route also passes. */
   objects: ReactNode;
 }
@@ -31,9 +41,11 @@ export function BoardShell({
   user,
   canvas,
   objects,
+  realtime,
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  useHistoryEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
@@ -69,11 +81,18 @@ export function BoardShell({
           message={rename.error ? toUserMessage(rename.error) : null}
         />
         <div className="ms-auto flex items-center gap-2">
-          <ul aria-label="People on this board" className="flex -space-x-2">
-            <li>
-              <Avatar user={user} />
-            </li>
-          </ul>
+          {realtime ? (
+            <>
+              <ConnectionStatus provider={realtime.provider} />
+              <PeopleList awareness={realtime.awareness} self={user} />
+            </>
+          ) : (
+            <ul aria-label="People on this board" className="flex -space-x-2">
+              <li>
+                <Avatar user={user} />
+              </li>
+            </ul>
+          )}
           {can("share.manage") ? <ShareDialog board={board} /> : null}
           <Button
             onPress={() => {
@@ -87,12 +106,23 @@ export function BoardShell({
         </div>
       </header>
       <div className="flex min-h-0">
-        {canvas(can("board.edit"))}
+        {realtime ? (
+          canvas({ canEdit: can("board.edit"), realtime })
+        ) : (
+          <section aria-label="Canvas" className="bg-paper min-w-0 flex-1" />
+        )}
         <SidePanel
           isOpen={panelOpen}
           onOpenChange={setPanelOpen}
           tab={tab}
           onTabChange={setTab}
+          history={
+            <HistoryPanel
+              boardId={boardId}
+              canSave={can("version.save")}
+              canRestore={can("version.restore")}
+            />
+          }
           objects={objects}
         />
       </div>

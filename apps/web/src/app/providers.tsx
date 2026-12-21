@@ -2,6 +2,7 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { session } from "../features/auth/session";
+import { Toasts } from "../ui/Toasts";
 import type { createAppRouter } from "./router";
 
 type AppProps = {
@@ -22,6 +23,7 @@ export function App({ queryClient, router }: AppProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>
   );
 }

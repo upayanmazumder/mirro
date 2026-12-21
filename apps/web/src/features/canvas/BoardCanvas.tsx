@@ -30,8 +30,12 @@ interface BoardCanvasProps {
   /**
    * Renders a DOM layer over the canvas, such as remote cursors and selections.
    * A canvas point (px, py) shows at ((px - x) * zoom, (py - y) * zoom) in the layer.
+   * The layer also gets the ids that this user has selected.
    */
-  layer?: (camera: { x: number; y: number; zoom: number }) => ReactNode;
+  layer?: (
+    camera: { x: number; y: number; zoom: number },
+    selection: readonly string[],
+  ) => ReactNode;
 }
 
 function readTheme(element: HTMLElement): Theme {
@@ -69,6 +73,7 @@ export function BoardCanvas({
   const base = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
+  const selection = useStore(store, (state) => state.selection);
 
   useEffect(() => {
     const element = host.current;
@@ -175,7 +180,7 @@ export function BoardCanvas({
             aria-hidden
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
-            {layer(camera)}
+            {layer(camera, selection)}
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
