@@ -1,5 +1,13 @@
 import { expect } from "@playwright/test";
-import { addSticky, objectRows, openBoard, person, test } from "./support";
+import { expectReplica, snapshot } from "./document";
+import {
+  addSticky,
+  canvas,
+  objectRows,
+  openBoard,
+  person,
+  test,
+} from "./support";
 
 test("a cluster job shows for everyone, and undo for everyone removes it", async ({
   browser,
@@ -18,7 +26,10 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
   await openBoard(other.page, boardId);
   for (const text of notes) await addSticky(owner.page, text);
 
+  const before = snapshot(await owner.api.objects(boardId));
   const page = owner.page;
+  await canvas(page).focus();
+  await page.keyboard.press("Escape");
   const objects = page.getByRole("grid", { name: "Objects" });
   // The list replaces the selection on a plain click, so Control adds each note to it.
   for (const text of notes)
@@ -26,12 +37,17 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
       .getByRole("row", { name: `Sticky note: ${text}` })
       .click({ modifiers: ["ControlOrMeta"] });
   await page.getByRole("tab", { name: "AI" }).click();
+  await expect(
+    page.getByText("4 objects are selected.", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Cluster selected notes" }).click();
   await expect(page.getByText("Done", { exact: true })).toBeVisible({
     timeout: 60_000,
   });
 
   await expect(objectRows(other.page, "Frame").first()).toBeVisible();
+  const arranged = snapshot(await owner.api.objects(boardId));
+  await expectReplica(other.page, boardId, arranged);
   await page.getByRole("button", { name: "Undo for everyone" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: /^Undid/ }),
@@ -40,5 +56,9 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
     await tab.getByRole("tab", { name: "Objects" }).click();
     await expect(objectRows(tab, "Frame")).toHaveCount(0);
     await expect(objectRows(tab, "Sticky note")).toHaveCount(notes.length);
+    await expectReplica(tab, boardId, before);
   }
+  await expect
+    .poll(async () => snapshot(await owner.api.objects(boardId)))
+    .toEqual(before);
 });

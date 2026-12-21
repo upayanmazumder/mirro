@@ -47,7 +47,6 @@ paths:
       tags:
         - health
       x-consumers:
-        - web
         - evaluator
       responses:
         "200":
@@ -66,7 +65,6 @@ paths:
       tags:
         - health
       x-consumers:
-        - web
         - evaluator
       responses:
         "200":
@@ -281,7 +279,7 @@ paths:
       tags:
         - oauth
       x-consumers:
-        - web
+        - browser
       responses:
         "302":
           description: Successful response.
@@ -303,7 +301,7 @@ paths:
       tags:
         - oauth
       x-consumers:
-        - web
+        - browser
       responses:
         "302":
           description: Successful response.
@@ -1193,7 +1191,6 @@ paths:
       tags:
         - object
       x-consumers:
-        - web
         - evaluator
       responses:
         "200":
@@ -1224,7 +1221,6 @@ paths:
       tags:
         - object
       x-consumers:
-        - web
         - evaluator
       responses:
         "201":
@@ -1277,7 +1273,6 @@ paths:
       tags:
         - object
       x-consumers:
-        - web
         - evaluator
       responses:
         "200":
@@ -1326,7 +1321,7 @@ paths:
       tags:
         - object
       x-consumers:
-        - web
+        - evaluator
       responses:
         "204":
           description: No content.

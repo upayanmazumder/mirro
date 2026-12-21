@@ -4,7 +4,7 @@ get:
   tags:
     - oauth
   x-consumers:
-    - web
+    - browser
   responses:
     "302":
       description: Successful response.

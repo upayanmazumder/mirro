@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { person, test } from "./support";
+import { PASSWORD, person, test } from "./support";
 
 /** The e2e stack issues access tokens for 5 s. */
 const PAST_TOKEN_LIFE_MS = 6_000;
@@ -7,12 +7,21 @@ const PAST_TOKEN_LIFE_MS = 6_000;
 test("a request after the access token expires refreshes in place", async ({
   browser,
 }) => {
-  const { page } = await person(browser, "Ada");
+  const { api, page } = await person(browser, "Ada");
   await page.goto("/");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByLabel("Email").fill(api.account.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByLabel("Workspace name")).toBeVisible();
   await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
+  const refreshed = page.waitForResponse(
+    (response) => response.url().endsWith("/api/auth/refresh") && response.ok(),
+  );
   await page.getByLabel("Workspace name").fill("After expiry");
   await page.getByRole("button", { name: "Create workspace" }).click();
+  await refreshed;
   await expect(page).toHaveURL(/\/w\//);
   await expect(page).not.toHaveURL(/\/login/);
 });

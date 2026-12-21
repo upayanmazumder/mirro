@@ -469,6 +469,9 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report/
           retention-days: 7
+      - if: failure()
+        name: Show runtime failure logs
+        run: docker compose --env-file .env -f deploy/compose/compose.yaml logs --no-color --tail=100 api sync-a sync-b ai-worker
       - if: always()
         run: make down
 

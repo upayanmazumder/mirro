@@ -1,10 +1,1 @@
-{
-  "getLiveness": 37,
-  "getReadiness": 37,
-  "startGithubSignIn": 37,
-  "completeGithubSignIn": 37,
-  "listBoardObjects": 37,
-  "createBoardObject": 37,
-  "updateBoardObject": 37,
-  "deleteBoardObject": 37
-}
+{}

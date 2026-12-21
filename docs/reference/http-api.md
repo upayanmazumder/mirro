@@ -82,8 +82,9 @@ Generator versions are pinned in `.mise.toml`, workspace manifests, or the Makef
 Generated files are committed.
 `make contracts-check` lints the contracts, validates web consumers, regenerates outputs, and rejects drift.
 The web consumer gate requires a production call to each web operation's SDK function or generated query or mutation options in `apps/web/src`.
+The `browser` consumer marks navigation-only routes, such as OAuth redirects, which do not need SDK calls.
 Worker-only and evaluator-only operations do not need web call sites.
-Some web calls are pending in their issue branches, so the gate reads `scripts/check-routes.pending.json` until those issues close.
+The pending web operation list is empty.
 
 ## Evaluator invariants
 

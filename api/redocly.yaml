@@ -38,7 +38,8 @@ rules:
         - web
         - worker
         - evaluator
-    message: Declare consumers from web, worker, and evaluator.
+        - browser
+    message: Declare consumers from web, worker, evaluator, and browser.
   rule/one-feature-tag:
     subject:
       type: Operation

@@ -1,7 +1,7 @@
 import { createObject } from "@mirro/board-model";
 import { expect, type WebSocketRoute } from "@playwright/test";
 import * as Y from "yjs";
-import { updateFrame } from "../src/features/realtime/frames";
+import { readEventFrame, updateFrame } from "../src/features/realtime/frames";
 import { openBoard, person, test } from "./support";
 
 for (const role of ["viewer", "commenter"] as const) {
@@ -15,8 +15,20 @@ for (const role of ["viewer", "commenter"] as const) {
     await owner.api.sticky(boardId, 0, 0, "Keep me");
 
     const servers: WebSocketRoute[] = [];
+    let rejected = false;
     await guest.page.routeWebSocket(/\/v1\/boards\//, (socket) => {
-      servers.push(socket.connectToServer());
+      const server = socket.connectToServer();
+      servers.push(server);
+      server.onMessage((message) => {
+        socket.send(message);
+        if (typeof message === "string") return;
+        const json = readEventFrame(new Uint8Array(message));
+        if (json !== null) {
+          const event = JSON.parse(json) as { type: string; code?: string };
+          if (event.type === "error" && event.code === "read_only")
+            rejected = true;
+        }
+      });
     });
     await openBoard(guest.page, boardId);
     const tools = guest.page.locator('[aria-label="Tools"]');
@@ -33,7 +45,7 @@ for (const role of ["viewer", "commenter"] as const) {
     expect(server).toBeDefined();
     server?.send(Buffer.from(updateFrame(Y.encodeStateAsUpdate(forged))));
 
-    await guest.page.waitForTimeout(2_000);
+    await expect.poll(() => rejected).toBe(true);
     const objects = await owner.api.objects(boardId);
     expect(objects).toHaveLength(1);
   });

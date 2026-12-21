@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { expectReplica, snapshot } from "./document";
 import { addSticky, objectRows, openBoard, person, test } from "./support";
 
 test("restoring a version brings both people back to it", async ({
@@ -14,6 +15,7 @@ test("restoring a version brings both people back to it", async ({
   await addSticky(owner.page, "Second");
   await expect(objectRows(editor.page, "Sticky note")).toHaveCount(2);
 
+  const saved = snapshot(await owner.api.objects(boardId));
   const page = owner.page;
   await page.getByRole("tab", { name: "History" }).click();
   await page.getByRole("button", { name: "Save version" }).click();
@@ -38,5 +40,9 @@ test("restoring a version brings both people back to it", async ({
     await tab.getByRole("tab", { name: "Objects" }).click();
     await expect(objectRows(tab, "Sticky note")).toHaveCount(2);
     await expect(objectRows(tab, "Sticky note: Third")).toHaveCount(0);
+    await expectReplica(tab, boardId, saved);
   }
+  await expect
+    .poll(async () => snapshot(await owner.api.objects(boardId)))
+    .toEqual(saved);
 });

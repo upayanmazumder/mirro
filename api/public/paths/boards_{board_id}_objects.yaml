@@ -4,7 +4,6 @@ get:
   tags:
     - object
   x-consumers:
-    - web
     - evaluator
   responses:
     "200":
@@ -35,7 +34,6 @@ post:
   tags:
     - object
   x-consumers:
-    - web
     - evaluator
   responses:
     "201":

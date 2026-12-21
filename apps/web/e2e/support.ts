@@ -1,3 +1,4 @@
+import type { BoardObject } from "../src/api/gen";
 import {
   test as base,
   expect,
@@ -117,9 +118,9 @@ export class Api {
     await other.post(`/api/share-links/${link.token}/accept`);
   }
 
-  async objects(boardId: string): Promise<{ id: string; type: string }[]> {
+  async objects(boardId: string): Promise<BoardObject[]> {
     return (
-      await this.get<{ objects: { id: string; type: string }[] }>(
+      await this.get<{ objects: BoardObject[] }>(
         `/api/boards/${boardId}/objects`,
       )
     ).objects;

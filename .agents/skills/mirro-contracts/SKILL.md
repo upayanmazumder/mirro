@@ -16,7 +16,7 @@ Read `docs/reference/http-api.md` and `docs/reference/realtime-protocol.md`.
 4. Put reusable schemas, responses, parameters, and security schemes in `components`.
 5. Use lowercase static path segments. Use underscores only inside parameter names.
 6. Give each operation one tag and a camelCase verb-first `operationId`.
-7. Declare `x-consumers` from `web`, `worker`, and `evaluator`.
+7. Declare `x-consumers` from `web`, `worker`, `evaluator`, and `browser` (navigation-only routes with no SDK call).
 8. Add `x-idempotent: true` and the shared header for non-idempotent web POSTs.
 9. Keep typed list filters, sort enums, cursor, and limit parameters in the contract.
 

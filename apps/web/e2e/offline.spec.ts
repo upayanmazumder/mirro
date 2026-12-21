@@ -1,4 +1,5 @@
 import { expect, type WebSocketRoute } from "@playwright/test";
+import { expectReplica, snapshot } from "./document";
 import {
   addSticky,
   canvas,
@@ -59,8 +60,11 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
     Object.entries(before).map(([text, x]) => [text, x + 8]),
   );
   await expect.poll(positions, { timeout: 30_000 }).toEqual(expected);
-  for (const { page } of [a, b])
+  const merged = snapshot(await a.api.objects(boardId));
+  for (const { page } of [a, b]) {
     await expect(
       page.getByRole("status").filter({ hasText: "offline" }),
     ).toHaveCount(0);
+    await expectReplica(page, boardId, merged);
+  }
 });
