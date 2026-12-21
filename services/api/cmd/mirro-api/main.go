@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/upayanmazumder/mirro/services/api/internal/aijob"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
 	"github.com/upayanmazumder/mirro/services/api/internal/board"
@@ -139,6 +140,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	notificationService := notification.NewService(pool, codec)
 	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
+	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
@@ -154,6 +156,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Eval:         eval.NewHandler(evalService),
 		Comment:      comment.NewHandler(commentService, authorizer),
 		Notification: notification.NewHandler(notificationService),
+		AIJob:        aijob.NewHandler(aiService, authorizer),
 		Database:     pool,
 	}, telemetry.Logger)
 	if err != nil {
@@ -161,7 +164,11 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	}
 	metrics := http.NewServeMux()
 	metrics.Handle("GET /metrics", telemetry.Metrics)
-	return httpserver.Run(ctx, httpserver.New(cfg.HTTPAddr, handler), httpserver.New(cfg.InternalAddr, httpapi.Internal(telemetry.Logger)), httpserver.New(cfg.MetricsAddr, metrics))
+	internal, err := httpapi.Internal(telemetry.Logger, cfg.InternalToken, httpapi.InternalDependencies{AIWorker: aijob.NewWorkerHandler(aiService)})
+	if err != nil {
+		return err
+	}
+	return httpserver.Run(ctx, httpserver.New(cfg.HTTPAddr, handler), httpserver.New(cfg.InternalAddr, internal), httpserver.New(cfg.MetricsAddr, metrics))
 }
 
 func checkLiveness(ctx context.Context) error {

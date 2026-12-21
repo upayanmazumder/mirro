@@ -46,12 +46,12 @@ type (
 		Object                 Object
 		Realtime               Realtime
 		Eval                   Eval
+		AIJob                  AIJob
 		Comment                Comment
 		Notification           Notification
 		Database               idempotency.Queryer
 	}
 	Server struct {
-		unimplemented
 		Auth
 		Workspace
 		Board
@@ -60,6 +60,7 @@ type (
 		Object
 		Realtime
 		Eval
+		AIJob
 		Comment
 		Notification
 		dependencies Dependencies
@@ -85,7 +86,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval, Comment: deps.Comment, Notification: deps.Notification}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval, Comment: deps.Comment, Notification: deps.Notification, AIJob: deps.AIJob}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
@@ -117,10 +118,6 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 
 func (s *Server) GetConfig(_ context.Context, _ apigen.GetConfigRequestObject) (apigen.GetConfigResponseObject, error) {
 	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", SyncUrl: s.config.SyncPublicURL}, nil
-}
-
-func Internal(logger *slog.Logger) http.Handler {
-	return identify(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { writeError(logger, w, r, apperr.NotFound()) }))
 }
 
 func withRequest(next http.Handler) http.Handler {

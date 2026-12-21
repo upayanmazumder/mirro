@@ -54,6 +54,14 @@ func (c *Client) ApplyMutations(ctx context.Context, boardID, actorID uuid.UUID,
 	return response.Msg.ObjectIds, response.Msg.ChangesetJson, nil
 }
 
+func (c *Client) RevertChangeset(ctx context.Context, boardID uuid.UUID, changeset, origin string) (int, int, error) {
+	response, err := c.rpc.RevertChangeset(ctx, connect.NewRequest(&syncpb.RevertChangesetRequest{BoardId: boardID.String(), ChangesetJson: changeset, Origin: origin}))
+	if err != nil {
+		return 0, 0, toAppErr(err)
+	}
+	return int(response.Msg.Reverted), int(response.Msg.SkippedConflicts), nil
+}
+
 func (c *Client) SaveVersion(ctx context.Context, boardID uuid.UUID, name string, kind syncpb.VersionKind, createdBy *uuid.UUID) (uuid.UUID, error) {
 	request := &syncpb.SaveVersionRequest{
 		BoardId: boardID.String(),

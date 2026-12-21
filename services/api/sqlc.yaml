@@ -2,6 +2,15 @@ version: "2"
 sql:
   - engine: postgresql
     schema: migrations/00001_initial.sql
+    queries: internal/aijob/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/aijob/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
     queries: internal/auth/queries.sql
     gen:
       go:
