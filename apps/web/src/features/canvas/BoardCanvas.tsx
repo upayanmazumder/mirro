@@ -1,5 +1,5 @@
 import { bounds, unionBounds } from "@mirro/board-model";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Y from "yjs";
 import { useStore } from "zustand";
 import { debounce } from "../../lib/timing";
@@ -19,6 +19,13 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board document. Without it the canvas edits a local document. */
+  doc?: Y.Doc;
+  /**
+   * Renders a DOM layer over the canvas, such as remote cursors and selections.
+   * A canvas point (px, py) shows at ((px - x) * zoom, (py - y) * zoom) in the layer.
+   */
+  layer?: (camera: { x: number; y: number; zoom: number }) => ReactNode;
 }
 
 function readTheme(element: HTMLElement): Theme {
@@ -35,17 +42,23 @@ function readTheme(element: HTMLElement): Theme {
 
 /**
  * The board canvas: a base canvas for objects, an overlay canvas for handles and previews,
- * and a DOM layer for the text editor. The realtime provider replaces the local Y.Doc in #21.
+ * and a DOM layer for the text editor and any layer that the caller adds.
  */
-export function BoardCanvas({ boardId, userId, canEdit }: BoardCanvasProps) {
-  const [doc] = useState(() => new Y.Doc());
+export function BoardCanvas({
+  boardId,
+  userId,
+  canEdit,
+  doc: shared,
+  layer,
+}: BoardCanvasProps) {
+  const [doc] = useState(() => shared ?? new Y.Doc());
   const [scene] = useState(() => new Scene(doc));
   const [store] = useState(() => createCanvasStore(loadCamera(boardId)));
   const [overlay] = useState(emptyOverlay);
   const host = useRef<HTMLElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
-  const zoom = useStore(store, (state) => state.camera.zoom);
+  const camera = useStore(store, (state) => state.camera);
 
   useEffect(() => {
     const element = host.current;
@@ -124,8 +137,16 @@ export function BoardCanvas({ boardId, userId, canEdit }: BoardCanvasProps) {
       >
         <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
         <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
+        {layer === undefined ? null : (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            {layer(camera)}
+          </div>
+        )}
         <TextEditor doc={doc} scene={scene} store={store} />
-        <ZoomControls zoom={zoom} onZoom={zoomBy} onFit={fit} />
+        <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>
   );
