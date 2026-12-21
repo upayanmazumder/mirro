@@ -13,6 +13,8 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { HistoryPanel } from "../history/HistoryPanel";
+import { useHistoryEvents } from "../history/useHistoryEvents";
 import { IDENTITY_CAMERA } from "../presence/camera";
 import { PeopleList } from "../presence/PeopleList";
 import { PresenceOverlay } from "../presence/PresenceOverlay";
@@ -30,6 +32,7 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const realtime = useBoardRealtime(boardId);
+  useHistoryEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
@@ -111,6 +114,13 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
           onOpenChange={setPanelOpen}
           tab={tab}
           onTabChange={setTab}
+          history={
+            <HistoryPanel
+              boardId={boardId}
+              canSave={can("version.save")}
+              canRestore={can("version.restore")}
+            />
+          }
         />
       </div>
     </div>
