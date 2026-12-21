@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/main.tsx", "src/routes/**/*.tsx"],
+  "project": ["src/**/*.{ts,tsx}", "*.ts"],
+  "ignore": ["src/api/gen/**", "src/routeTree.gen.ts", "src/api/*.gen.ts"]
+}

@@ -1,1 +1,21 @@
-services: {}
+services:
+  web:
+    build:
+      target: dev
+    read_only: false
+    develop:
+      watch:
+        - action: sync
+          path: ../../apps/web
+          target: /app/apps/web
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ../../packages
+          target: /app/packages
+          ignore:
+            - node_modules/
+        - action: rebuild
+          path: ../../pnpm-lock.yaml
+        - action: rebuild
+          path: ../../apps/web/package.json

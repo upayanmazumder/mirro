@@ -1,0 +1,14 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { BoardShell } from "../features/boards/BoardShell";
+import { boardQuery } from "../features/boards/queries";
+
+export const Route = createFileRoute("/_auth/b/$boardId")({
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(boardQuery(params.boardId)),
+  component: BoardPage,
+});
+
+function BoardPage() {
+  const { boardId } = Route.useParams();
+  const { user } = Route.useRouteContext();
+  return <BoardShell boardId={boardId} user={user} />;
+}

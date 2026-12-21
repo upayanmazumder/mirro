@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@plugin "tailwindcss-react-aria-components";
+
+@theme {
+  --color-*: initial;
+  --color-paper: #f3f5f7;
+  --color-ink: #17212b;
+  --color-grid: #dce2e8;
+  --color-rail: #ffffff;
+  --color-accent: #3355ff;
+  --color-danger: #c62f3b;
+  --color-butter: #ffe48a;
+  --color-coral: #ffb3a1;
+  --color-mint: #a8e6cf;
+  --color-sky: #a9d1ff;
+  --color-lilac: #d5c2ff;
+  --color-graphite: #cbd2d9;
+  --color-on-accent: #ffffff;
+
+  --font-*: initial;
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+
+  /* Modular scale with ratio 1.2 from a 15 px base. */
+  --text-*: initial;
+  --text-xs: 0.651rem;
+  --text-sm: 0.781rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.62rem;
+  --text-3xl: 1.944rem;
+
+  --radius-*: initial;
+  --radius-control: 6px;
+  --radius-sticky: 2px;
+  --radius-full: 9999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #12161b;
+    --color-ink: #e7ecf1;
+    --color-grid: #232b33;
+    --color-accent: #7c93ff;
+    /* The spec gives no dark rail, so the rail sits one step above the dark paper. */
+    --color-rail: #1a2027;
+    --color-on-accent: #12161b;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+  }
+
+  :focus-visible,
+  [data-focus-visible] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .app-shell {
+    display: grid;
+    min-height: 100dvh;
+    place-items: center;
+  }
+
+  .app-shell-name {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--text-2xl);
+  }
+}
