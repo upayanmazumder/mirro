@@ -22,9 +22,16 @@ interface BoardShellProps {
   user: User;
   /** Renders the tool rail and the canvas. The route passes it, so boards does not import canvas internals. */
   canvas: (canEdit: boolean) => ReactNode;
+  /** The content of the Objects tab, which the route also passes. */
+  objects: ReactNode;
 }
 
-export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
+export function BoardShell({
+  boardId,
+  user,
+  canvas,
+  objects,
+}: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const [panelOpen, setPanelOpen] = useState(true);
@@ -86,6 +93,7 @@ export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
           onOpenChange={setPanelOpen}
           tab={tab}
           onTabChange={setTab}
+          objects={objects}
         />
       </div>
     </div>

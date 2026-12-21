@@ -69,6 +69,12 @@ export class Scene {
   connect(): () => void {
     for (const id of this.map.keys()) this.refresh(id);
     this.map.observeDeep(this.observer);
+    // A document that synced before the canvas showed already has objects. Readers such as the Objects panel must see them.
+    if (this.objects.size > 0) {
+      this.changes += 1;
+      const ids = new Set(this.objects.keys());
+      for (const listener of this.listeners) listener(ids);
+    }
     return () => this.map.unobserveDeep(this.observer);
   }
 

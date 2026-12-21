@@ -36,6 +36,43 @@ export function debounce<TArgs extends unknown[]>(
   return debounced;
 }
 
+/**
+ * Runs `fn` at most once per `ms`. The first call runs at once, and the last call in a window runs at its end.
+ * `flush` runs a pending call now, and `cancel` drops it.
+ */
+export function throttle<TArgs extends unknown[]>(
+  ms: number,
+  fn: (...args: TArgs) => void,
+): Debounced<TArgs> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: TArgs | undefined;
+
+  const run = () => {
+    timer = undefined;
+    if (!pending) return;
+    const args = pending;
+    pending = undefined;
+    fn(...args);
+    timer = setTimeout(run, ms);
+  };
+
+  const throttled = (...args: TArgs) => {
+    pending = args;
+    if (timer === undefined) run();
+  };
+  throttled.cancel = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    pending = undefined;
+  };
+  throttled.flush = () => {
+    if (!pending) return;
+    clearTimeout(timer);
+    run();
+  };
+  return throttled;
+}
+
 /** Runs `fn` at most once per animation frame with the latest arguments. */
 export function throttleRaf<TArgs extends unknown[]>(
   fn: (...args: TArgs) => void,

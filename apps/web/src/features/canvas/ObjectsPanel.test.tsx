@@ -1,0 +1,87 @@
+import { createObject, type BoardObject } from "@mirro/board-model";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { axeViolations } from "../../test/render";
+import { groupByFrame, objectLabel, ObjectsPanel } from "./ObjectsPanel";
+import { createCanvasSession } from "./session";
+
+const USER = "0b9e7c34-5c1a-4f1e-9a51-3b8d2c7a9e10";
+
+function board() {
+  const session = createCanvasSession("board-1");
+  const { doc } = session;
+  const frame = createObject(
+    doc,
+    { type: "frame", x: 0, y: 0, w: 500, h: 500, text: "Ideas", z: "a0" },
+    { createdBy: USER },
+  );
+  const inside = createObject(
+    doc,
+    {
+      type: "sticky",
+      x: 10,
+      y: 10,
+      w: 100,
+      h: 100,
+      text: "Ship  it",
+      z: "a1",
+      parent: frame,
+    },
+    { createdBy: USER },
+  );
+  const loose = createObject(
+    doc,
+    { type: "rect", x: 900, y: 900, w: 50, h: 50, z: "a2" },
+    { createdBy: USER },
+  );
+  session.scene.connect();
+  return { session, frame, inside, loose };
+}
+
+describe("objectLabel", () => {
+  it("names the type and the text", () => {
+    const object = { type: "sticky", text: " Plan\nQ3 " } as BoardObject;
+    expect(objectLabel(object)).toBe("Sticky note: Plan Q3");
+    expect(objectLabel({ type: "rect", text: "" } as BoardObject)).toBe(
+      "Rectangle",
+    );
+  });
+});
+
+describe("groupByFrame", () => {
+  it("puts each frame first in its group and loose objects last", () => {
+    const { session, frame, inside, loose } = board();
+    const groups = groupByFrame(session.scene.all());
+    expect(groups.map((group) => group.name)).toEqual([
+      "Frame: Ideas",
+      "Not in a frame",
+    ]);
+    expect(groups[0]?.objects.map((object) => object.id)).toEqual([
+      frame,
+      inside,
+    ]);
+    expect(groups[1]?.objects.map((object) => object.id)).toEqual([loose]);
+  });
+});
+
+describe("ObjectsPanel", () => {
+  it("lists objects by frame, syncs the selection, and passes axe", async () => {
+    const { session, inside } = board();
+    const { container } = render(<ObjectsPanel session={session} />);
+    const grid = screen.getByRole("grid", { name: "Objects" });
+    expect(within(grid).getByText("Not in a frame")).toBeDefined();
+    await userEvent.click(
+      within(grid).getByRole("row", { name: "Sticky note: Ship it" }),
+    );
+    expect(session.store.getState().selection).toEqual([inside]);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows a message when the board is empty", () => {
+    render(<ObjectsPanel session={createCanvasSession("board-2")} />);
+    expect(
+      screen.getByText("The objects on this board show here."),
+    ).toBeDefined();
+  });
+});

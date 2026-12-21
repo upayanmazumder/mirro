@@ -27,6 +27,15 @@ export default defineConfig(
     },
     rules: {
       "@eslint-community/eslint-comments/require-description": "error",
+      // The canvas is a focusable role="application" region that handles its own keys.
+      "jsx-a11y/no-noninteractive-tabindex": [
+        "error",
+        {
+          tags: [],
+          roles: ["tabpanel", "application"],
+          allowExpressionValues: true,
+        },
+      ],
       "@typescript-eslint/ban-ts-comment": [
         "error",
         { "ts-expect-error": "allow-with-description" },

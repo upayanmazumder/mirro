@@ -1,0 +1,92 @@
+import { createObject, objectsMap, readObject } from "@mirro/board-model";
+import { describe, expect, it, vi } from "vitest";
+import { NUDGE_STEP, runShortcut, type ShortcutContext } from "./shortcuts";
+import { createCanvasSession } from "./session";
+
+const USER = "0b9e7c34-5c1a-4f1e-9a51-3b8d2c7a9e10";
+
+function setup(overrides: Partial<ShortcutContext> = {}) {
+  const session = createCanvasSession("board-1");
+  const { doc, scene, store, undo } = session;
+  scene.connect();
+  undo.connect();
+  const frame = createObject(
+    doc,
+    { type: "frame", x: 0, y: 0, w: 400, h: 400 },
+    { createdBy: USER },
+  );
+  const child = createObject(
+    doc,
+    { type: "sticky", x: 10, y: 10, w: 50, h: 50, parent: frame },
+    { createdBy: USER },
+  );
+  const ctx: ShortcutContext = {
+    doc,
+    scene,
+    store,
+    userId: USER,
+    canEdit: true,
+    undo,
+    announce: vi.fn(),
+    inCanvas: true,
+    ...overrides,
+  };
+  const press = (key: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      cancelable: true,
+      ...init,
+    });
+    runShortcut(event, ctx);
+    return event;
+  };
+  const position = (id: string) => {
+    const map = objectsMap(doc).get(id);
+    const object = map === undefined ? null : readObject(map);
+    return object === null ? null : { x: object.x, y: object.y };
+  };
+  return { ctx, store, frame, child, press, position };
+}
+
+describe("runShortcut", () => {
+  it("moves the selection and the children of a frame with the arrow keys", () => {
+    const { store, frame, child, press, position } = setup();
+    store.getState().select([frame]);
+    expect(press("ArrowRight").defaultPrevented).toBe(true);
+    press("ArrowDown", { shiftKey: true });
+    expect(position(frame)).toEqual({ x: NUDGE_STEP, y: 1 });
+    expect(position(child)).toEqual({ x: 10 + NUDGE_STEP, y: 11 });
+  });
+
+  it("undoes and redoes with Control Z and Control Shift Z", () => {
+    const { store, child, press, position } = setup();
+    store.getState().select([child]);
+    press("ArrowLeft");
+    // The edits fall inside one capture window, so one undo removes them all.
+    press("z", { ctrlKey: true });
+    expect(position(child)).toBeNull();
+    press("Z", { metaKey: true, shiftKey: true });
+    expect(position(child)).toEqual({ x: 10 - NUDGE_STEP, y: 10 });
+  });
+
+  it("clears a selection that undo removed", () => {
+    const { store, child, press } = setup();
+    store.getState().select([child]);
+    press("z", { ctrlKey: true });
+    expect(store.getState().selection).toEqual([]);
+  });
+
+  it("leaves keys alone when focus is outside the canvas", () => {
+    const { store, child, press, position } = setup({ inCanvas: false });
+    store.getState().select([child]);
+    expect(press("ArrowRight").defaultPrevented).toBe(false);
+    press("Delete");
+    expect(position(child)).toEqual({ x: 10, y: 10 });
+  });
+
+  it("does not undo for a viewer", () => {
+    const { child, press, position } = setup({ canEdit: false });
+    expect(press("z", { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(position(child)).toEqual({ x: 10, y: 10 });
+  });
+});

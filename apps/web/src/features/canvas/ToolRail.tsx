@@ -41,6 +41,7 @@ export function ToolRail({
   const setTool = useStore(store, (state) => state.setTool);
   return (
     <ToggleButtonGroup
+      data-canvas-keys
       aria-label="Tools"
       orientation="vertical"
       selectionMode="single"

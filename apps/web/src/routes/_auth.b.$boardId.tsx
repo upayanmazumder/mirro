@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardQuery } from "../features/boards/queries";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
+import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
+import { useCanvasSession } from "../features/canvas/session";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
   loader: ({ context, params }) =>
@@ -15,6 +17,7 @@ export const Route = createFileRoute("/_auth/b/$boardId")({
 function BoardPage() {
   const { boardId } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const session = useCanvasSession(boardId);
   return (
     <BoardShell
       boardId={boardId}
@@ -25,8 +28,10 @@ function BoardPage() {
           boardId={boardId}
           userId={user.id}
           canEdit={canEdit}
+          session={session}
         />
       )}
+      objects={<ObjectsPanel session={session} />}
     />
   );
 }
