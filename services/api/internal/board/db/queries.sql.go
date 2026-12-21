@@ -62,13 +62,81 @@ func (q *Queries) CreateBoard(ctx context.Context, arg CreateBoardParams) (Board
 }
 
 const getBoard = `-- name: GetBoard :one
-SELECT id, workspace_id, name, template, created_by, created_at, updated_at, deleted_at FROM boards
-WHERE id = $1 AND deleted_at IS NULL
+SELECT b.id, b.workspace_id, b.name, b.template, b.created_by, b.created_at, b.updated_at, b.deleted_at, p.updated_at AS preview_updated_at
+FROM boards b
+LEFT JOIN board_previews p ON p.board_id = b.id
+WHERE b.id = $1 AND b.deleted_at IS NULL
 `
 
-func (q *Queries) GetBoard(ctx context.Context, id pgtype.UUID) (Board, error) {
+type GetBoardRow struct {
+	Board            Board
+	PreviewUpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetBoard(ctx context.Context, id pgtype.UUID) (GetBoardRow, error) {
 	row := q.db.QueryRow(ctx, getBoard, id)
-	var i Board
+	var i GetBoardRow
+	err := row.Scan(
+		&i.Board.ID,
+		&i.Board.WorkspaceID,
+		&i.Board.Name,
+		&i.Board.Template,
+		&i.Board.CreatedBy,
+		&i.Board.CreatedAt,
+		&i.Board.UpdatedAt,
+		&i.Board.DeletedAt,
+		&i.PreviewUpdatedAt,
+	)
+	return i, err
+}
+
+const getBoardPreview = `-- name: GetBoardPreview :one
+SELECT board_id, content_type, data, updated_at FROM board_previews WHERE board_id = $1
+`
+
+func (q *Queries) GetBoardPreview(ctx context.Context, boardID pgtype.UUID) (BoardPreview, error) {
+	row := q.db.QueryRow(ctx, getBoardPreview, boardID)
+	var i BoardPreview
+	err := row.Scan(
+		&i.BoardID,
+		&i.ContentType,
+		&i.Data,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getDeletedBoard = `-- name: GetDeletedBoard :one
+SELECT b.id, b.workspace_id, b.name, b.template, b.created_by, b.created_at, b.updated_at, b.deleted_at, COALESCE(bm.role, wm.role)::text AS role
+FROM boards b
+LEFT JOIN board_members bm ON bm.board_id = b.id AND bm.user_id = $1
+LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = $1
+WHERE b.id = $2
+  AND (b.deleted_at IS NULL OR b.deleted_at >= now() - interval '30 days')
+  AND (bm.user_id IS NOT NULL OR wm.user_id IS NOT NULL)
+FOR UPDATE OF b
+`
+
+type GetDeletedBoardParams struct {
+	UserID  pgtype.UUID
+	BoardID pgtype.UUID
+}
+
+type GetDeletedBoardRow struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	Name        string
+	Template    pgtype.Text
+	CreatedBy   pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+	Role        string
+}
+
+func (q *Queries) GetDeletedBoard(ctx context.Context, arg GetDeletedBoardParams) (GetDeletedBoardRow, error) {
+	row := q.db.QueryRow(ctx, getDeletedBoard, arg.UserID, arg.BoardID)
+	var i GetDeletedBoardRow
 	err := row.Scan(
 		&i.ID,
 		&i.WorkspaceID,
@@ -78,6 +146,7 @@ func (q *Queries) GetBoard(ctx context.Context, id pgtype.UUID) (Board, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Role,
 	)
 	return i, err
 }
@@ -93,8 +162,9 @@ func (q *Queries) HardDeleteBoard(ctx context.Context, id pgtype.UUID) error {
 
 const listBoardsByCreatedDesc = `-- name: ListBoardsByCreatedDesc :many
 SELECT b.id, b.workspace_id, b.name, b.template, b.created_by, b.created_at, b.updated_at,
-       COALESCE(bm.role, wm.role) AS role
+       COALESCE(bm.role, wm.role) AS role, p.updated_at AS preview_updated_at
 FROM boards b
+LEFT JOIN board_previews p ON p.board_id = b.id
 JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = $1
 LEFT JOIN board_members bm ON bm.board_id = b.id AND bm.user_id = $1
 WHERE b.workspace_id = $2
@@ -117,14 +187,15 @@ type ListBoardsByCreatedDescParams struct {
 }
 
 type ListBoardsByCreatedDescRow struct {
-	ID          pgtype.UUID
-	WorkspaceID pgtype.UUID
-	Name        string
-	Template    pgtype.Text
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Role        string
+	ID               pgtype.UUID
+	WorkspaceID      pgtype.UUID
+	Name             string
+	Template         pgtype.Text
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	Role             string
+	PreviewUpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) ListBoardsByCreatedDesc(ctx context.Context, arg ListBoardsByCreatedDescParams) ([]ListBoardsByCreatedDescRow, error) {
@@ -153,6 +224,7 @@ func (q *Queries) ListBoardsByCreatedDesc(ctx context.Context, arg ListBoardsByC
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Role,
+			&i.PreviewUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -166,8 +238,9 @@ func (q *Queries) ListBoardsByCreatedDesc(ctx context.Context, arg ListBoardsByC
 
 const listBoardsByName = `-- name: ListBoardsByName :many
 SELECT b.id, b.workspace_id, b.name, b.template, b.created_by, b.created_at, b.updated_at,
-       COALESCE(bm.role, wm.role) AS role
+       COALESCE(bm.role, wm.role) AS role, p.updated_at AS preview_updated_at
 FROM boards b
+LEFT JOIN board_previews p ON p.board_id = b.id
 JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = $1
 LEFT JOIN board_members bm ON bm.board_id = b.id AND bm.user_id = $1
 WHERE b.workspace_id = $2
@@ -190,14 +263,15 @@ type ListBoardsByNameParams struct {
 }
 
 type ListBoardsByNameRow struct {
-	ID          pgtype.UUID
-	WorkspaceID pgtype.UUID
-	Name        string
-	Template    pgtype.Text
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Role        string
+	ID               pgtype.UUID
+	WorkspaceID      pgtype.UUID
+	Name             string
+	Template         pgtype.Text
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	Role             string
+	PreviewUpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) ListBoardsByName(ctx context.Context, arg ListBoardsByNameParams) ([]ListBoardsByNameRow, error) {
@@ -226,6 +300,7 @@ func (q *Queries) ListBoardsByName(ctx context.Context, arg ListBoardsByNamePara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Role,
+			&i.PreviewUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -239,8 +314,9 @@ func (q *Queries) ListBoardsByName(ctx context.Context, arg ListBoardsByNamePara
 
 const listBoardsByUpdatedDesc = `-- name: ListBoardsByUpdatedDesc :many
 SELECT b.id, b.workspace_id, b.name, b.template, b.created_by, b.created_at, b.updated_at,
-       COALESCE(bm.role, wm.role) AS role
+       COALESCE(bm.role, wm.role) AS role, p.updated_at AS preview_updated_at
 FROM boards b
+LEFT JOIN board_previews p ON p.board_id = b.id
 JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = $1
 LEFT JOIN board_members bm ON bm.board_id = b.id AND bm.user_id = $1
 WHERE b.workspace_id = $2
@@ -263,14 +339,15 @@ type ListBoardsByUpdatedDescParams struct {
 }
 
 type ListBoardsByUpdatedDescRow struct {
-	ID          pgtype.UUID
-	WorkspaceID pgtype.UUID
-	Name        string
-	Template    pgtype.Text
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Role        string
+	ID               pgtype.UUID
+	WorkspaceID      pgtype.UUID
+	Name             string
+	Template         pgtype.Text
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	Role             string
+	PreviewUpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) ListBoardsByUpdatedDesc(ctx context.Context, arg ListBoardsByUpdatedDescParams) ([]ListBoardsByUpdatedDescRow, error) {
@@ -299,6 +376,7 @@ func (q *Queries) ListBoardsByUpdatedDesc(ctx context.Context, arg ListBoardsByU
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Role,
+			&i.PreviewUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -308,6 +386,15 @@ func (q *Queries) ListBoardsByUpdatedDesc(ctx context.Context, arg ListBoardsByU
 		return nil, err
 	}
 	return items, nil
+}
+
+const restoreBoard = `-- name: RestoreBoard :exec
+UPDATE boards SET deleted_at = NULL, updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) RestoreBoard(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreBoard, id)
+	return err
 }
 
 const softDeleteBoard = `-- name: SoftDeleteBoard :execrows
@@ -350,4 +437,23 @@ func (q *Queries) UpdateBoardName(ctx context.Context, arg UpdateBoardNameParams
 		&i.DeletedAt,
 	)
 	return i, err
+}
+
+const upsertBoardPreview = `-- name: UpsertBoardPreview :exec
+INSERT INTO board_previews (board_id, content_type, data)
+VALUES ($1, $2, $3)
+ON CONFLICT (board_id) DO UPDATE
+SET content_type = EXCLUDED.content_type, data = EXCLUDED.data,
+    updated_at = GREATEST(clock_timestamp(), board_previews.updated_at + interval '1 millisecond')
+`
+
+type UpsertBoardPreviewParams struct {
+	BoardID     pgtype.UUID
+	ContentType string
+	Data        []byte
+}
+
+func (q *Queries) UpsertBoardPreview(ctx context.Context, arg UpsertBoardPreviewParams) error {
+	_, err := q.db.Exec(ctx, upsertBoardPreview, arg.BoardID, arg.ContentType, arg.Data)
+	return err
 }

@@ -29,6 +29,7 @@ func OauthProviderUnavailable() *Error { return &Error{Code: "oauth_provider_una
 func OauthEmailUnverified() *Error     { return &Error{Code: "oauth_email_unverified"} }
 func WorkspaceNotFound() *Error        { return &Error{Code: "workspace_not_found"} }
 func BoardNotFound() *Error            { return &Error{Code: "board_not_found"} }
+func BoardNotDeleted() *Error          { return &Error{Code: "board_not_deleted"} }
 func UserNotFound() *Error             { return &Error{Code: "user_not_found"} }
 func MemberNotFound() *Error           { return &Error{Code: "member_not_found"} }
 func MemberExists() *Error             { return &Error{Code: "member_exists"} }
@@ -79,6 +80,7 @@ var Messages = map[string]string{
 	"oauth_email_unverified":     "A verified email is required.",
 	"workspace_not_found":        "The workspace was not found.",
 	"board_not_found":            "The board was not found.",
+	"board_not_deleted":          "This board is not deleted.",
 	"user_not_found":             "The user was not found.",
 	"member_not_found":           "The member was not found.",
 	"member_exists":              "This user is already a member.",
@@ -129,6 +131,7 @@ var Statuses = map[string]int{
 	"oauth_email_unverified":     422,
 	"workspace_not_found":        404,
 	"board_not_found":            404,
+	"board_not_deleted":          409,
 	"user_not_found":             404,
 	"member_not_found":           404,
 	"member_exists":              409,
@@ -178,5 +181,6 @@ var FieldMessages = map[string]string{
 	"invalid_format": "{field} has an invalid format.",
 	"out_of_range":   "{field} must be between {min} and {max}.",
 	"invalid_enum":   "Select a supported value for {field}.",
+	"https_required": "Use an HTTPS link for {field}.",
 	"unknown":        "Check {field}.",
 }

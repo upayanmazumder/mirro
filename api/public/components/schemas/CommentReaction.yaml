@@ -1,0 +1,10 @@
+type: object
+properties:
+  reaction:
+    $ref: ./Reaction.yaml
+  count:
+    type: integer
+    minimum: 1
+  mine:
+    type: boolean
+required: [reaction, count, mine]

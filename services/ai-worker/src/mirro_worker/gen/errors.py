@@ -77,6 +77,11 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
         "message": "The board was not found.",
         "ws_close": 4404,
     },
+    "board_not_deleted": {
+        "status": 409,
+        "message": "This board is not deleted.",
+        "ws_close": None,
+    },
     "user_not_found": {
         "status": 404,
         "message": "The user was not found.",
@@ -251,5 +256,6 @@ FIELD_MESSAGES: Final[dict[str, str]] = {
     "invalid_format": "{field} has an invalid format.",
     "out_of_range": "{field} must be between {min} and {max}.",
     "invalid_enum": "Select a supported value for {field}.",
+    "https_required": "Use an HTTPS link for {field}.",
     "unknown": "Check {field}.",
 }

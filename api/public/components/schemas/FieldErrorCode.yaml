@@ -5,5 +5,6 @@ enum:
   - invalid_format
   - out_of_range
   - invalid_enum
+  - https_required
   - unknown
 type: string

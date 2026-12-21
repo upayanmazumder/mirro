@@ -73,6 +73,36 @@ The [error catalog](errors.md) owns status codes and display messages.
 Clients map `code` to that catalog and do not display a server-supplied message.
 Unexpected causes remain in server logs with the request id.
 
+## Workspace appearance and profiles
+
+Workspace owners can change the name, icon, and color with `PATCH /api/workspaces/{workspace_id}`.
+An omitted field stays unchanged. Set `icon` to null to clear it.
+`PATCH /api/me` changes your name and photo link.
+Photo links must use HTTPS. Set `avatar_url` to null to clear the photo.
+
+## Board previews and deletion
+
+Editors can upload a PNG or WebP preview with `PUT /api/boards/{board_id}/preview`.
+The image must contain 1 to 262144 bytes.
+Members can fetch it with `GET` on the same path.
+Previews use `Cache-Control: private, max-age=60`.
+The quoted ETag contains the update time in Unix milliseconds.
+Send it in `If-None-Match` to receive 304 when the preview has not changed.
+Board responses include `preview_updated_at`, or null before the first upload.
+
+Owners can restore a deleted board within 30 days with `POST /api/boards/{board_id}/restore`.
+An active board returns 409 `board_not_deleted`. An expired deletion returns 404.
+
+## Comment reactions and notifications
+
+Members who can write comments can add or remove their own reactions with
+`PUT` or `DELETE /api/comments/{comment_id}/reactions/{reaction}`.
+Both operations are idempotent.
+Comments include nonzero reaction counts and whether the current user reacted.
+Reactions appear in this order: thumbs up, heart, party, smile, thinking, eyes.
+Changes publish `comment.updated` so other members can fetch the new counts.
+Notifications include the board name and the actor name, or null when no actor is available.
+
 ## Generation
 
 `make gen` runs catalog generation before bundling the public and internal specs.

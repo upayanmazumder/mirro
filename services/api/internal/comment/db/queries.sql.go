@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addReaction = `-- name: AddReaction :exec
+INSERT INTO comment_reactions (comment_id, user_id, reaction)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type AddReactionParams struct {
+	CommentID pgtype.UUID
+	UserID    pgtype.UUID
+	Reaction  string
+}
+
+func (q *Queries) AddReaction(ctx context.Context, arg AddReactionParams) error {
+	_, err := q.db.Exec(ctx, addReaction, arg.CommentID, arg.UserID, arg.Reaction)
+	return err
+}
+
 const createComment = `-- name: CreateComment :one
 INSERT INTO comments (thread_id, author_id, body, mentions)
 VALUES ($1, $2, $3, $4::uuid[])
@@ -318,6 +335,53 @@ func (q *Queries) ListCommentsByThreadIDs(ctx context.Context, threadIds []pgtyp
 	return items, nil
 }
 
+const listReactions = `-- name: ListReactions :many
+SELECT r.comment_id, r.reaction, count(*)::int AS count,
+       bool_or(r.user_id = $1::uuid) AS mine
+FROM comment_reactions r
+JOIN comments c ON c.id = r.comment_id AND c.deleted_at IS NULL
+WHERE r.comment_id = ANY($2::uuid[])
+GROUP BY r.comment_id, r.reaction
+ORDER BY array_position(ARRAY['thumbs_up', 'heart', 'tada', 'smile', 'thinking', 'eyes'], r.reaction)
+`
+
+type ListReactionsParams struct {
+	UserID     pgtype.UUID
+	CommentIds []pgtype.UUID
+}
+
+type ListReactionsRow struct {
+	CommentID pgtype.UUID
+	Reaction  string
+	Count     int32
+	Mine      bool
+}
+
+func (q *Queries) ListReactions(ctx context.Context, arg ListReactionsParams) ([]ListReactionsRow, error) {
+	rows, err := q.db.Query(ctx, listReactions, arg.UserID, arg.CommentIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReactionsRow{}
+	for rows.Next() {
+		var i ListReactionsRow
+		if err := rows.Scan(
+			&i.CommentID,
+			&i.Reaction,
+			&i.Count,
+			&i.Mine,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listThreadsByCreatedDesc = `-- name: ListThreadsByCreatedDesc :many
 SELECT id, board_id, object_id, anchor_x, anchor_y, resolved_at, created_by, created_at
 FROM comment_threads t
@@ -372,6 +436,21 @@ func (q *Queries) ListThreadsByCreatedDesc(ctx context.Context, arg ListThreadsB
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeReaction = `-- name: RemoveReaction :exec
+DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2 AND reaction = $3
+`
+
+type RemoveReactionParams struct {
+	CommentID pgtype.UUID
+	UserID    pgtype.UUID
+	Reaction  string
+}
+
+func (q *Queries) RemoveReaction(ctx context.Context, arg RemoveReactionParams) error {
+	_, err := q.db.Exec(ctx, removeReaction, arg.CommentID, arg.UserID, arg.Reaction)
+	return err
 }
 
 const softDeleteComment = `-- name: SoftDeleteComment :execrows

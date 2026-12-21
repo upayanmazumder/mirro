@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { session } from "../features/auth/session";
 import { jsonResponse } from "../test/render";
 import { QueryClient } from "@tanstack/react-query";
-import { configureClient, loadClientConfig } from "./client";
+import {
+  configureClient,
+  loadBoardPreview,
+  loadClientConfig,
+  uploadBoardPreview,
+} from "./client";
 import { getMe, listWorkspaces } from "./gen";
 
 configureClient();
@@ -86,6 +91,48 @@ describe("configured client", () => {
     await expect(getMe({ throwOnError: true })).rejects.toMatchObject({
       code: "network_error",
     });
+  });
+});
+
+describe("board preview requests", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads preview bytes without interpreting them as JSON or text", async () => {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(bytes, {
+          status: 200,
+          headers: { "Content-Type": "image/png" },
+        }),
+      ),
+    );
+
+    const preview = await loadBoardPreview(user.id);
+
+    expect(preview.type).toBe("image/png");
+    expect(new Uint8Array(await preview.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("uploads a binary PNG with its content type and keepalive option", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff]);
+
+    // Response supplies a native Blob that Vitest's fetch bridge can read.
+    const body = await new Response(bytes, {
+      headers: { "Content-Type": "image/png" },
+    }).blob();
+
+    await uploadBoardPreview(user.id, body, true);
+
+    const request = fetch.mock.calls[0]?.[0] as Request;
+    expect(request.headers.get("Content-Type")).toBe("image/png");
+    expect(request.keepalive).toBe(true);
+    expect(new Uint8Array(await request.arrayBuffer())).toEqual(bytes);
   });
 });
 

@@ -433,3 +433,39 @@ func (q *Queries) UpdateGithubProfile(ctx context.Context, arg UpdateGithubProfi
 	)
 	return i, err
 }
+
+const updateProfile = `-- name: UpdateProfile :one
+UPDATE users
+SET name = COALESCE($1::text, name),
+    avatar_url = CASE WHEN $2::boolean THEN $3::text ELSE avatar_url END
+WHERE id = $4
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+`
+
+type UpdateProfileParams struct {
+	Name      pgtype.Text
+	SetAvatar bool
+	AvatarUrl pgtype.Text
+	ID        pgtype.UUID
+}
+
+func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateProfile,
+		arg.Name,
+		arg.SetAvatar,
+		arg.AvatarUrl,
+		arg.ID,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+	)
+	return i, err
+}

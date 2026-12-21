@@ -75,6 +75,9 @@ func accessLog(logger *slog.Logger, next http.Handler) http.Handler {
 func bodyLimit(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		limit := int64(1 << 20)
+		if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/preview") {
+			limit = 262144
+		}
 		if r.Method == http.MethodPost && r.Header.Get("Content-Type") != "" && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 			limit = 5 << 19
 		}
@@ -99,9 +102,10 @@ func security(cfg config.Config, logger *slog.Logger, next http.Handler) http.Ha
 			if allowed {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
+				w.Header().Set("Access-Control-Expose-Headers", "ETag")
 				if r.Method == http.MethodOptions {
 					w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
-					w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key")
+					w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, If-None-Match")
 					w.Header().Set("Access-Control-Max-Age", "600")
 					w.WriteHeader(http.StatusNoContent)
 					return

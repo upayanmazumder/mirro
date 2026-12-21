@@ -84,6 +84,7 @@ const (
 	ErrorCodeAiProviderUnavailable    ErrorCode = "ai_provider_unavailable"
 	ErrorCodeAudioTooLarge            ErrorCode = "audio_too_large"
 	ErrorCodeBoardFull                ErrorCode = "board_full"
+	ErrorCodeBoardNotDeleted          ErrorCode = "board_not_deleted"
 	ErrorCodeBoardNotFound            ErrorCode = "board_not_found"
 	ErrorCodeCommentNotFound          ErrorCode = "comment_not_found"
 	ErrorCodeCsrfOriginMismatch       ErrorCode = "csrf_origin_mismatch"
@@ -144,6 +145,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAudioTooLarge:
 		return true
 	case ErrorCodeBoardFull:
+		return true
+	case ErrorCodeBoardNotDeleted:
 		return true
 	case ErrorCodeBoardNotFound:
 		return true
@@ -232,6 +235,7 @@ func (e ErrorCode) Valid() bool {
 
 // Defines values for FieldErrorCode.
 const (
+	HttpsRequired FieldErrorCode = "https_required"
 	InvalidEnum   FieldErrorCode = "invalid_enum"
 	InvalidFormat FieldErrorCode = "invalid_format"
 	OutOfRange    FieldErrorCode = "out_of_range"
@@ -244,6 +248,8 @@ const (
 // Valid indicates whether the value is a known member of the FieldErrorCode enum.
 func (e FieldErrorCode) Valid() bool {
 	switch e {
+	case HttpsRequired:
+		return true
 	case InvalidEnum:
 		return true
 	case InvalidFormat:
@@ -257,6 +263,36 @@ func (e FieldErrorCode) Valid() bool {
 	case TooShort:
 		return true
 	case Unknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Reaction.
+const (
+	Eyes     Reaction = "eyes"
+	Heart    Reaction = "heart"
+	Smile    Reaction = "smile"
+	Tada     Reaction = "tada"
+	Thinking Reaction = "thinking"
+	ThumbsUp Reaction = "thumbs_up"
+)
+
+// Valid indicates whether the value is a known member of the Reaction enum.
+func (e Reaction) Valid() bool {
+	switch e {
+	case Eyes:
+		return true
+	case Heart:
+		return true
+	case Smile:
+		return true
+	case Tada:
+		return true
+	case Thinking:
+		return true
+	case ThumbsUp:
 		return true
 	default:
 		return false
@@ -298,6 +334,7 @@ type Comment struct {
 	EditedAt  *time.Time           `json:"edited_at"`
 	Id        openapi_types.UUID   `json:"id"`
 	Mentions  []openapi_types.UUID `json:"mentions"`
+	Reactions []CommentReaction    `json:"reactions"`
 	ThreadId  openapi_types.UUID   `json:"thread_id"`
 }
 
@@ -306,6 +343,13 @@ type CommentAuthor struct {
 	AvatarUrl *string            `json:"avatar_url"`
 	Id        openapi_types.UUID `json:"id"`
 	Name      string             `json:"name"`
+}
+
+// CommentReaction defines model for CommentReaction.
+type CommentReaction struct {
+	Count    int      `json:"count"`
+	Mine     bool     `json:"mine"`
+	Reaction Reaction `json:"reaction"`
 }
 
 // CompleteInput defines model for CompleteInput.
@@ -347,6 +391,9 @@ type ProgressInput struct {
 	Progress int    `json:"progress"`
 	Stage    string `json:"stage"`
 }
+
+// Reaction defines model for Reaction.
+type Reaction string
 
 // Thread defines model for Thread.
 type Thread struct {

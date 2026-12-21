@@ -41,6 +41,7 @@ class ErrorCode(
             "oauth_email_unverified",
             "workspace_not_found",
             "board_not_found",
+            "board_not_deleted",
             "user_not_found",
             "member_not_found",
             "member_exists",
@@ -93,6 +94,7 @@ class ErrorCode(
         "oauth_email_unverified",
         "workspace_not_found",
         "board_not_found",
+        "board_not_deleted",
         "user_not_found",
         "member_not_found",
         "member_exists",
@@ -156,6 +158,7 @@ class FieldErrorCode(
             "invalid_format",
             "out_of_range",
             "invalid_enum",
+            "https_required",
             "unknown",
         ]
     ]
@@ -167,6 +170,7 @@ class FieldErrorCode(
         "invalid_format",
         "out_of_range",
         "invalid_enum",
+        "https_required",
         "unknown",
     ]
 
@@ -222,6 +226,18 @@ class CommentAuthor(BaseModel):
     avatar_url: AnyUrl | None
 
 
+class Reaction(
+    RootModel[Literal["thumbs_up", "heart", "tada", "smile", "thinking", "eyes"]]
+):
+    root: Literal["thumbs_up", "heart", "tada", "smile", "thinking", "eyes"]
+
+
+class CommentReaction(BaseModel):
+    reaction: Reaction
+    count: Annotated[int, Field(ge=1)]
+    mine: bool
+
+
 class Comment(BaseModel):
     id: UUID
     thread_id: UUID
@@ -229,6 +245,7 @@ class Comment(BaseModel):
     author: CommentAuthor
     body: Annotated[str, Field(max_length=4000)]
     mentions: list[UUID]
+    reactions: list[CommentReaction]
     created_at: AwareDatetime
     edited_at: AwareDatetime | None
     deleted_at: AwareDatetime | None

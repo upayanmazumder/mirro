@@ -83,7 +83,7 @@ func checkWorkspaceRoutes(t *testing.T, f *appFixture, scenario roleScenario) {
 			t.Fatalf("get workspace role=%s capabilities=%v", got.Role, got.Capabilities)
 		}
 	}
-	name := apigen.NameInput{Name: "Renamed"}
+	name := apigen.WorkspacePatch{Name: new("Renamed")}
 	_, err = f.workspace.UpdateWorkspace(ctx, apigen.UpdateWorkspaceRequestObject{WorkspaceId: scenario.workspaceID, Body: &name})
 	expectCode(t, "update workspace", err, expectedCode(scenario.owner, "forbidden", "workspace_not_found", scenario.member))
 	_, err = f.workspace.ListWorkspaceMembers(ctx, apigen.ListWorkspaceMembersRequestObject{WorkspaceId: scenario.workspaceID})

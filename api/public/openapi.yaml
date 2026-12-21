@@ -78,6 +78,10 @@ paths:
     $ref: ./paths/workspaces_{workspace_id}_boards.yaml
   /api/boards/{board_id}:
     $ref: ./paths/boards_{board_id}.yaml
+  /api/boards/{board_id}/preview:
+    $ref: ./paths/boards_{board_id}_preview.yaml
+  /api/boards/{board_id}/restore:
+    $ref: ./paths/boards_{board_id}_restore.yaml
   /api/boards/{board_id}/share-links:
     $ref: ./paths/boards_{board_id}_share-links.yaml
   /api/boards/{board_id}/share-links/{link_id}:
@@ -104,6 +108,8 @@ paths:
     $ref: ./paths/threads_{thread_id}_comments.yaml
   /api/comments/{comment_id}:
     $ref: ./paths/comments_{comment_id}.yaml
+  /api/comments/{comment_id}/reactions/{reaction}:
+    $ref: ./paths/comments_{comment_id}_reactions_{reaction}.yaml
   /api/notifications:
     $ref: ./paths/notifications.yaml
   /api/notifications/read:

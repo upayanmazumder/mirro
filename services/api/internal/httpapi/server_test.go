@@ -40,6 +40,10 @@ func (stubAuth) Refresh(context.Context, apigen.RefreshRequestObject) (apigen.Re
 	return nil, pendingFeature{}
 }
 
+func (stubAuth) UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.UpdateMeResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
 func (stubAuth) Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error) {
 	return nil, pendingFeature{}
 }

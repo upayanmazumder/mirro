@@ -316,6 +316,7 @@ components:
         - oauth_email_unverified
         - workspace_not_found
         - board_not_found
+        - board_not_deleted
         - user_not_found
         - member_not_found
         - member_exists
@@ -429,6 +430,7 @@ components:
         - invalid_format
         - out_of_range
         - invalid_enum
+        - https_required
         - unknown
       type: string
     FieldError:
@@ -540,6 +542,29 @@ components:
         - id
         - name
         - avatar_url
+    Reaction:
+      type: string
+      enum:
+        - thumbs_up
+        - heart
+        - tada
+        - smile
+        - thinking
+        - eyes
+    CommentReaction:
+      type: object
+      properties:
+        reaction:
+          $ref: "#/components/schemas/Reaction"
+        count:
+          type: integer
+          minimum: 1
+        mine:
+          type: boolean
+      required:
+        - reaction
+        - count
+        - mine
     Comment:
       type: object
       properties:
@@ -562,6 +587,10 @@ components:
           items:
             type: string
             format: uuid
+        reactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommentReaction"
         created_at:
           type: string
           format: date-time
@@ -585,6 +614,7 @@ components:
         - created_at
         - edited_at
         - deleted_at
+        - reactions
     Thread:
       type: object
       properties:

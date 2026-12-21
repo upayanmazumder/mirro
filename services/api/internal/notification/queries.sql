@@ -4,13 +4,22 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: ListNotificationsByCreatedDesc :many
-SELECT *
-FROM notifications
-WHERE user_id = sqlc.arg('user_id')
-  AND (sqlc.arg('unread_only')::boolean = FALSE OR read_at IS NULL)
-  AND (sqlc.arg('cursor_key')::text = '' OR (created_at, id) < (sqlc.arg('cursor_key')::timestamptz, sqlc.arg('cursor_id')::uuid))
-ORDER BY created_at DESC, id DESC
+SELECT sqlc.embed(n), b.name AS board_name, u.name AS actor_name
+FROM notifications n
+JOIN boards b ON b.id = n.board_id
+LEFT JOIN users u ON u.id = n.actor_id
+WHERE n.user_id = sqlc.arg('user_id')
+  AND (sqlc.arg('unread_only')::boolean = FALSE OR n.read_at IS NULL)
+  AND (sqlc.arg('cursor_key')::text = '' OR (n.created_at, n.id) < (sqlc.arg('cursor_key')::timestamptz, sqlc.arg('cursor_id')::uuid))
+ORDER BY n.created_at DESC, n.id DESC
 LIMIT sqlc.arg('limit');
+
+-- name: GetNotificationNames :one
+SELECT b.name AS board_name, u.name AS actor_name
+FROM notifications n
+JOIN boards b ON b.id = n.board_id
+LEFT JOIN users u ON u.id = n.actor_id
+WHERE n.id = $1;
 
 -- name: MarkNotificationsRead :execrows
 UPDATE notifications

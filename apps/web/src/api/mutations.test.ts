@@ -21,6 +21,8 @@ describe("mutations", () => {
         jsonResponse(201, {
           id: "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
           name: "Team",
+          icon: null,
+          color: "tomato",
           created_by: "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5c",
           created_at: "2026-12-21T10:00:00Z",
           role: "owner",

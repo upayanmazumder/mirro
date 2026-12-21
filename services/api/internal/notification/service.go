@@ -61,7 +61,11 @@ func Notify(ctx context.Context, tx pgx.Tx, item Notice) (apigen.Notification, e
 	if err != nil {
 		return apigen.Notification{}, err
 	}
-	notice := fromRow(row)
+	names, err := db.New(tx).GetNotificationNames(ctx, row.ID)
+	if err != nil {
+		return apigen.Notification{}, err
+	}
+	notice := fromRow(row, names.BoardName, names.ActorName)
 	event := apigen.NotificationCreatedEvent{Type: apigen.NotificationCreated, Notification: notice}
 	if err = events.Publish(ctx, tx, UserChannel(item.UserID), event); err != nil {
 		return apigen.Notification{}, err
@@ -130,11 +134,11 @@ func (s *Service) decodeCursor(raw *string, sort string) (string, pgtype.UUID, e
 	return key, pgtype.UUID{Bytes: cursor.ID, Valid: true}, nil
 }
 
-func (s *Service) paginate(rows []db.Notification, limit int32, sort string) ([]apigen.Notification, *string, error) {
+func (s *Service) paginate(rows []db.ListNotificationsByCreatedDescRow, limit int32, sort string) ([]apigen.Notification, *string, error) {
 	var next *string
 	if len(rows) > int(limit) {
 		rows = rows[:limit]
-		last := rows[len(rows)-1]
+		last := rows[len(rows)-1].Notification
 		encoded, err := s.codec.Encode(pagination.Cursor{
 			Sort: sort,
 			Key:  last.CreatedAt.Time.UTC().Format(time.RFC3339Nano),
@@ -147,13 +151,19 @@ func (s *Service) paginate(rows []db.Notification, limit int32, sort string) ([]
 	}
 	items := make([]apigen.Notification, len(rows))
 	for i, row := range rows {
-		items[i] = fromRow(row)
+		items[i] = fromRow(row.Notification, row.BoardName, row.ActorName)
 	}
 	return items, next, nil
 }
 
-func fromRow(row db.Notification) apigen.Notification {
+func fromRow(row db.Notification, boardName string, actorName pgtype.Text) apigen.Notification {
+	var actor *string
+	if actorName.Valid {
+		actor = &actorName.String
+	}
 	return apigen.Notification{
+		BoardName: boardName,
+		ActorName: actor,
 		Id:        uuid.UUID(row.ID.Bytes),
 		Kind:      apigen.NotificationKind(row.Kind),
 		BoardId:   uuid.UUID(row.BoardID.Bytes),

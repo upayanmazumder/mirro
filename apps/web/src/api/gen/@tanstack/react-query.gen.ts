@@ -10,6 +10,7 @@ import {
 import { client } from "../client.gen";
 import {
   acceptShareLink,
+  addCommentReaction,
   addWorkspaceMember,
   cancelAiJob,
   completeGithubSignIn,
@@ -28,6 +29,7 @@ import {
   deleteComment,
   getAiJob,
   getBoard,
+  getBoardPreview,
   getConfig,
   getLiveness,
   getMe,
@@ -47,10 +49,13 @@ import {
   login,
   logout,
   type Options,
+  putBoardPreview,
   readNotifications,
   refresh,
   removeBoardMember,
+  removeCommentReaction,
   removeWorkspaceMember,
+  restoreBoard,
   restoreVersion,
   revertAiJob,
   revokeShareLink,
@@ -62,6 +67,7 @@ import {
   updateBoard,
   updateBoardObject,
   updateComment,
+  updateMe,
   updateThread,
   updateWorkspace,
 } from "../sdk.gen";
@@ -69,6 +75,9 @@ import type {
   AcceptShareLinkData,
   AcceptShareLinkError,
   AcceptShareLinkResponse,
+  AddCommentReactionData,
+  AddCommentReactionError,
+  AddCommentReactionResponse,
   AddWorkspaceMemberData,
   AddWorkspaceMemberError,
   AddWorkspaceMemberResponse,
@@ -121,6 +130,9 @@ import type {
   GetAiJobResponse,
   GetBoardData,
   GetBoardError,
+  GetBoardPreviewData,
+  GetBoardPreviewError,
+  GetBoardPreviewResponse,
   GetBoardResponse,
   GetConfigData,
   GetConfigError,
@@ -176,6 +188,9 @@ import type {
   LogoutData,
   LogoutError,
   LogoutResponse,
+  PutBoardPreviewData,
+  PutBoardPreviewError,
+  PutBoardPreviewResponse,
   ReadNotificationsData,
   ReadNotificationsError,
   ReadNotificationsResponse,
@@ -185,9 +200,15 @@ import type {
   RemoveBoardMemberData,
   RemoveBoardMemberError,
   RemoveBoardMemberResponse,
+  RemoveCommentReactionData,
+  RemoveCommentReactionError,
+  RemoveCommentReactionResponse,
   RemoveWorkspaceMemberData,
   RemoveWorkspaceMemberError,
   RemoveWorkspaceMemberResponse,
+  RestoreBoardData,
+  RestoreBoardError,
+  RestoreBoardResponse,
   RestoreVersionData,
   RestoreVersionError,
   RestoreVersionResponse,
@@ -220,6 +241,9 @@ import type {
   UpdateCommentData,
   UpdateCommentError,
   UpdateCommentResponse,
+  UpdateMeData,
+  UpdateMeError,
+  UpdateMeResponse,
   UpdateThreadData,
   UpdateThreadError,
   UpdateThreadResponse,
@@ -541,6 +565,33 @@ export const getMeOptions = (options?: Options<GetMeData>) =>
     queryKey: getMeQueryKey(options),
   });
 
+/**
+ * Update your profile
+ */
+export const updateMeMutation = (
+  options?: Partial<Options<UpdateMeData>>,
+): UseMutationOptions<
+  UpdateMeResponse,
+  UpdateMeError,
+  Options<UpdateMeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateMeResponse,
+    UpdateMeError,
+    Options<UpdateMeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMe({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listWorkspacesQueryKey = (options?: Options<ListWorkspacesData>) =>
   createQueryKey("listWorkspaces", options);
 
@@ -705,7 +756,7 @@ export const getWorkspaceOptions = (options: Options<GetWorkspaceData>) =>
   });
 
 /**
- * Rename a workspace
+ * Update a workspace
  */
 export const updateWorkspaceMutation = (
   options?: Partial<Options<UpdateWorkspaceData>>,
@@ -1197,6 +1248,86 @@ export const updateBoardMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateBoard({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getBoardPreviewQueryKey = (
+  options: Options<GetBoardPreviewData>,
+) => createQueryKey("getBoardPreview", options);
+
+/**
+ * Get a board preview
+ */
+export const getBoardPreviewOptions = (options: Options<GetBoardPreviewData>) =>
+  queryOptions<
+    GetBoardPreviewResponse,
+    GetBoardPreviewError,
+    GetBoardPreviewResponse,
+    ReturnType<typeof getBoardPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBoardPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBoardPreviewQueryKey(options),
+  });
+
+/**
+ * Save a board preview
+ */
+export const putBoardPreviewMutation = (
+  options?: Partial<Options<PutBoardPreviewData>>,
+): UseMutationOptions<
+  PutBoardPreviewResponse,
+  PutBoardPreviewError,
+  Options<PutBoardPreviewData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutBoardPreviewResponse,
+    PutBoardPreviewError,
+    Options<PutBoardPreviewData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putBoardPreview({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Restore a deleted board within 30 days
+ */
+export const restoreBoardMutation = (
+  options?: Partial<Options<RestoreBoardData>>,
+): UseMutationOptions<
+  RestoreBoardResponse,
+  RestoreBoardError,
+  Options<RestoreBoardData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RestoreBoardResponse,
+    RestoreBoardError,
+    Options<RestoreBoardData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restoreBoard({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -1861,6 +1992,60 @@ export const updateCommentMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateComment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove your comment reaction
+ */
+export const removeCommentReactionMutation = (
+  options?: Partial<Options<RemoveCommentReactionData>>,
+): UseMutationOptions<
+  RemoveCommentReactionResponse,
+  RemoveCommentReactionError,
+  Options<RemoveCommentReactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RemoveCommentReactionResponse,
+    RemoveCommentReactionError,
+    Options<RemoveCommentReactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeCommentReaction({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add your comment reaction
+ */
+export const addCommentReactionMutation = (
+  options?: Partial<Options<AddCommentReactionData>>,
+): UseMutationOptions<
+  AddCommentReactionResponse,
+  AddCommentReactionError,
+  Options<AddCommentReactionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    AddCommentReactionResponse,
+    AddCommentReactionError,
+    Options<AddCommentReactionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addCommentReaction({
         ...options,
         ...fnOptions,
         throwOnError: true,
