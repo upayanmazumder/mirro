@@ -1,6 +1,7 @@
 mod command;
 mod connection;
 mod mutation;
+mod remote;
 #[cfg(test)]
 mod tests;
 
@@ -210,6 +211,11 @@ impl BoardActor {
             } => {
                 let _ = reply.send(self.revert_changeset(&origin, &changeset_json).await);
             }
+            Command::Remote(message) => {
+                if let Err(error) = self.remote(message).await {
+                    tracing::warn!(%error, board=%self.id, "remote fan-out message failed");
+                }
+            }
             Command::Shutdown(_) => unreachable!("shutdown is handled by the actor loop"),
         }
     }
@@ -224,13 +230,17 @@ impl BoardActor {
         self.pending.clear();
         self.pending_bytes = 0;
         self.broadcast(&protocol::update(&merged).into());
-        if let Err(error) = self.fanout.publish(self.id, false, &merged).await {
-            tracing::warn!(%error,"fan-out publish failed");
-        }
+        self.publish(false, &merged).await;
         if let Err(error) = self.store.compact(self.id).await {
             tracing::error!(%error,"board compaction failed");
         }
         Ok(())
+    }
+    pub(super) async fn publish(&self, awareness: bool, bytes: &[u8]) {
+        if let Err(error) = self.fanout.publish(self.id, awareness, bytes).await {
+            self.metrics.redis_publish_errors.inc();
+            tracing::warn!(%error, board=%self.id, "Valkey publish failed");
+        }
     }
     async fn catchup(&mut self) -> Result<(), StoreError> {
         let loaded = self.store.load(self.id, self.last_seen).await?;

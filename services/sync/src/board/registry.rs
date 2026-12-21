@@ -3,7 +3,7 @@ use super::{
     changeset::{ApplyResult, RevertResult},
 };
 use crate::{
-    fanout::Fanout,
+    fanout::{Fanout, NotificationSubscription},
     r#gen::sync::{BoardObject, Mutation},
     metrics::Metrics,
     persist::store::{BoardStore, StoreError},
@@ -143,6 +143,11 @@ impl Registry {
             let slot = self.boards.entry(id).or_default().clone();
             let handle = slot
                 .get_or_try_init(|| async {
+                    let mut subscription = self
+                        .fanout
+                        .subscribe_board(id)
+                        .await
+                        .map_err(StoreError::Other)?;
                     let loaded = self.store.load(id, 0).await?;
                     let actor = BoardActor::load(
                         id,
@@ -153,6 +158,26 @@ impl Registry {
                         self.instance.clone(),
                     )?;
                     let (commands, rx) = mpsc::channel(1024);
+                    let remote_commands = commands.clone();
+                    tokio::spawn(async move {
+                        loop {
+                            tokio::select! {
+                                () = remote_commands.closed() => break,
+                                message = subscription.recv() => match message {
+                                    Some(message) => {
+                                        if remote_commands
+                                            .send(Command::Remote(message))
+                                            .await
+                                            .is_err()
+                                        {
+                                            break;
+                                        }
+                                    }
+                                    None => break,
+                                },
+                            }
+                        }
+                    });
                     let registry = Arc::downgrade(self);
                     let actor_slot = slot.clone();
                     tokio::spawn(async move {
@@ -187,6 +212,12 @@ impl Registry {
             .into_iter()
             .filter_map(Result::err)
             .for_each(|error| tracing::error!(%error,"shutdown flush failed"));
+    }
+    pub(crate) async fn subscribe_notifications(
+        &self,
+        user: Uuid,
+    ) -> anyhow::Result<NotificationSubscription> {
+        self.fanout.subscribe_notifications(user).await
     }
     pub(crate) async fn ready(&self) -> bool {
         !self.stopping.load(Ordering::Acquire) && self.store.ready().await

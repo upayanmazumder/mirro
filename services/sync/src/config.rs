@@ -7,6 +7,7 @@ use std::{collections::HashMap, net::SocketAddr};
 #[derive(Clone)]
 pub struct Config {
     pub(crate) database_url: String,
+    pub(crate) valkey_url: String,
     pub(crate) ws_addr: SocketAddr,
     pub(crate) grpc_addr: SocketAddr,
     pub(crate) metrics_addr: SocketAddr,
@@ -71,6 +72,7 @@ impl Config {
         ensure!(!origins.is_empty(), "origin allowlist is empty");
         Ok(Self {
             database_url: required("MIRRO_DATABASE_URL")?,
+            valkey_url: required("MIRRO_VALKEY_URL")?,
             ws_addr: addr("MIRRO_WS_ADDR", "0.0.0.0:8080")?,
             grpc_addr: addr("MIRRO_GRPC_ADDR", "0.0.0.0:50051")?,
             metrics_addr: addr("MIRRO_METRICS_ADDR", "0.0.0.0:9090")?,
@@ -94,6 +96,7 @@ mod tests {
     pub(crate) fn vars() -> HashMap<String, String> {
         [
             ("MIRRO_DATABASE_URL", "postgres://localhost/mirro"),
+            ("MIRRO_VALKEY_URL", "redis://localhost:6379"),
             (
                 "MIRRO_REALTIME_TICKET_SECRET",
                 "01234567890123456789012345678901",

@@ -11,6 +11,7 @@ pub(crate) struct Metrics {
     pub broadcast: Histogram,
     pub flush: Histogram,
     pub compactions: IntCounter,
+    pub redis_publish_errors: IntCounter,
 }
 impl Metrics {
     pub(crate) fn new() -> anyhow::Result<Self> {
@@ -33,12 +34,17 @@ impl Metrics {
             "mirro_sync_compactions_total",
             "Completed snapshot compactions",
         )?;
+        let redis_publish_errors = IntCounter::new(
+            "mirro_sync_redis_publish_errors_total",
+            "Valkey publish failures",
+        )?;
         registry.register(Box::new(connections.clone()))?;
         registry.register(Box::new(boards.clone()))?;
         registry.register(Box::new(updates.clone()))?;
         registry.register(Box::new(broadcast.clone()))?;
         registry.register(Box::new(flush.clone()))?;
         registry.register(Box::new(compactions.clone()))?;
+        registry.register(Box::new(redis_publish_errors.clone()))?;
         Ok(Self {
             registry,
             connections,
@@ -47,6 +53,7 @@ impl Metrics {
             broadcast,
             flush,
             compactions,
+            redis_publish_errors,
         })
     }
     pub(crate) fn encode(&self) -> anyhow::Result<String> {
