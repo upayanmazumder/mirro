@@ -25,6 +25,7 @@ type Config struct {
 	AllowedOriginPattern                                 *regexp.Regexp
 	InternalToken, RealtimeTicketSecret, CursorKey       string
 	GithubClientID, GithubClientSecret                   string
+	DemoPassword                                         string
 	EvalHooksEnabled, SeedDemo                           bool
 	OTLPEndpoint                                         string
 	AccessTokenKey                                       ed25519.PrivateKey
@@ -113,6 +114,7 @@ func Load(get func(string) string) (Config, error) {
 	if (c.GithubClientID == "") != (c.GithubClientSecret == "") {
 		return c, fmt.Errorf("GitHub credentials must be configured together")
 	}
+	c.DemoPassword = get("MIRRO_DEMO_PASSWORD")
 	var err error
 	c.AccessTokenKey, err = parsePrivateKey(get("MIRRO_ACCESS_TOKEN_KEY"))
 	if err != nil {
@@ -139,6 +141,9 @@ func Load(get func(string) string) (Config, error) {
 	c.SeedDemo, err = strconv.ParseBool(value("MIRRO_SEED_DEMO", "false"))
 	if err != nil {
 		return c, fmt.Errorf("MIRRO_SEED_DEMO: %w", err)
+	}
+	if c.SeedDemo && c.DemoPassword == "" {
+		return c, fmt.Errorf("missing MIRRO_DEMO_PASSWORD")
 	}
 	c.OTLPEndpoint = get("OTEL_EXPORTER_OTLP_ENDPOINT")
 	if c.OTLPEndpoint != "" {

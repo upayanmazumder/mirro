@@ -86,7 +86,7 @@ endif
 	$(MISE) uvx --from ruff==0.17.8 ruff format services/ai-worker/src/mirro_worker/gen
 	$(MISE) uvx --from ruff==0.17.8 ruff check --fix services/ai-worker/src/mirro_worker/gen
 	rustfmt --edition 2024 services/sync/src/gen/errors.rs
-	cd services/api && $(MISE) golangci-lint fmt internal/apigen/apigen.gen.go internal/internalapigen/internalapigen.gen.go internal/apperr/catalog.gen.go internal/authz/capabilities.gen.go internal/board/templates.gen.go internal/auth/db
+	cd services/api && $(MISE) golangci-lint fmt internal/apigen/apigen.gen.go internal/internalapigen/internalapigen.gen.go internal/apperr/catalog.gen.go internal/authz/capabilities.gen.go internal/board/templates.gen.go internal/*/db
 
 .PHONY: dev
 dev: .env ## Start the stack with hot reload (needs only Docker and make)

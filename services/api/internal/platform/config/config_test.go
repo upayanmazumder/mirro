@@ -52,6 +52,8 @@ func TestParse(t *testing.T) {
 		{"port", "MIRRO_HTTP_ADDR", ":wrong", true},
 		{"address", "MIRRO_INTERNAL_ADDR", "missing-port", true},
 		{"boolean", "MIRRO_SEED_DEMO", "yes", true},
+		{"demo-password", "MIRRO_SEED_DEMO", "true", true},
+		{"demo-password-set", "MIRRO_DEMO_PASSWORD", "demo", false},
 		{"eval-boolean", "MIRRO_EVAL_HOOKS_ENABLED", "yes", true},
 		{"pattern", "MIRRO_ALLOWED_ORIGIN_PATTERN", "unanchored", true},
 		{"regex", "MIRRO_ALLOWED_ORIGIN_PATTERN", "^[$", true},

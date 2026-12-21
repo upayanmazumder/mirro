@@ -32,11 +32,15 @@ type (
 	Dependencies struct {
 		Postgres, Valkey, Sync Pinger
 		Auth                   Auth
+		Workspace              Workspace
+		Board                  Board
 		Database               idempotency.Queryer
 	}
 	Server struct {
 		unimplemented
 		Auth
+		Workspace
+		Board
 		dependencies Dependencies
 		config       config.Config
 	}
@@ -60,7 +64,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
