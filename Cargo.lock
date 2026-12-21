@@ -1974,6 +1974,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mirro-loadgen"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "futures-util",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "uuid",
+ "yrs",
+]
+
+[[package]]
 name = "mirro-sync"
 version = "0.1.0"
 dependencies = [
