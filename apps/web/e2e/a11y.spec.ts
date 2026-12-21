@@ -56,6 +56,8 @@ test("the keyboard alone can add, select, move, and undo a sticky note", async (
       )
     ).objects[0]?.x;
   const before = await x();
+  // Edits closer than 400 ms join one undo step. A pause keeps the move apart from the typing.
+  await page.waitForTimeout(500);
   await page.keyboard.press("ArrowRight");
   await expect.poll(x).toBe((before ?? 0) + 8);
   await page.keyboard.press("Control+z");

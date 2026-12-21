@@ -20,8 +20,11 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
 
   const page = owner.page;
   const objects = page.getByRole("grid", { name: "Objects" });
+  // The list replaces the selection on a plain click, so Control adds each note to it.
   for (const text of notes)
-    await objects.getByRole("row", { name: `Sticky note: ${text}` }).click();
+    await objects
+      .getByRole("row", { name: `Sticky note: ${text}` })
+      .click({ modifiers: ["ControlOrMeta"] });
   await page.getByRole("tab", { name: "AI" }).click();
   await page.getByRole("button", { name: "Cluster selected notes" }).click();
   await expect(page.getByText("Done", { exact: true })).toBeVisible({

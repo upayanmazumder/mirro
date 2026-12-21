@@ -24,6 +24,7 @@ test("restoring a version brings both people back to it", async ({
   ).toContainText("Two notes");
 
   await addSticky(editor.page, "Third");
+  await page.getByRole("tab", { name: "Objects" }).click();
   await expect(objectRows(page, "Sticky note")).toHaveCount(3);
 
   await page.getByRole("tab", { name: "History" }).click();

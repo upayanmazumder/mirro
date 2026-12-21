@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type WebSocketRoute } from "@playwright/test";
 import {
   addSticky,
   canvas,
@@ -14,6 +14,17 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
   const b = await person(browser, "Ben");
   const boardId = await a.api.board(await a.api.workspace());
   await a.api.share(boardId, b.api, "editor");
+  // Chromium's offline mode leaves an open WebSocket alone, so the test closes A's board socket itself.
+  let offline = false;
+  const sockets: WebSocketRoute[] = [];
+  await a.page.routeWebSocket(/\/v1\/boards\//, (socket) => {
+    if (offline) {
+      void socket.close();
+      return;
+    }
+    socket.connectToServer();
+    sockets.push(socket);
+  });
   await openBoard(a.page, boardId);
   await openBoard(b.page, boardId);
   for (let index = 0; index < 10; index++)
@@ -29,7 +40,9 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
     );
   const before = await positions();
 
+  offline = true;
   await a.context.setOffline(true);
+  await Promise.all(sockets.map((socket) => socket.close()));
   await expect(
     a.page.getByRole("status").filter({ hasText: "offline" }),
   ).toBeVisible();
@@ -38,6 +51,7 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
     await moveRight(a.page, `Sticky note: note ${index}`);
   for (let index = 5; index < 10; index++)
     await moveRight(b.page, `Sticky note: note ${index}`);
+  offline = false;
   await a.context.setOffline(false);
 
   // Each move adds 8 to x.
