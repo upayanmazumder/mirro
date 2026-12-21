@@ -20,7 +20,7 @@ impl Claims {
         self.caps.iter().any(|v| v == "board.edit")
     }
 }
-pub(crate) fn verify(config: &Config, token: &str, board: Uuid) -> anyhow::Result<Claims> {
+fn decode_claims(config: &Config, token: &str) -> anyhow::Result<Claims> {
     let mut validation = Validation::new(Algorithm::HS256);
     validation.leeway = 0;
     let claims = decode::<Claims>(
@@ -30,17 +30,26 @@ pub(crate) fn verify(config: &Config, token: &str, board: Uuid) -> anyhow::Resul
     )?
     .claims;
     anyhow::ensure!(
-        claims.scope == "board" && claims.bid.as_deref() == Some(board.to_string().as_str()),
-        "ticket scope mismatch"
-    );
-    anyhow::ensure!(
         !claims.sub.is_empty() && !claims.sid.is_empty() && !claims.jti.is_empty(),
         "missing identity"
+    );
+    Ok(claims)
+}
+pub(crate) fn verify(config: &Config, token: &str, board: Uuid) -> anyhow::Result<Claims> {
+    let claims = decode_claims(config, token)?;
+    anyhow::ensure!(
+        claims.scope == "board" && claims.bid.as_deref() == Some(board.to_string().as_str()),
+        "ticket scope mismatch"
     );
     anyhow::ensure!(
         claims.caps.iter().any(|v| v == "board.read"),
         "missing read capability"
     );
+    Ok(claims)
+}
+pub(crate) fn verify_notifications(config: &Config, token: &str) -> anyhow::Result<Claims> {
+    let claims = decode_claims(config, token)?;
+    anyhow::ensure!(claims.scope == "notifications", "ticket scope mismatch");
     Ok(claims)
 }
 #[cfg(test)]
@@ -89,6 +98,16 @@ mod tests {
             &EncodingKey::from_secret(b"different key")?,
         )?;
         assert!(verify(&config, &bad, board).is_err());
+        let mut notification = claims;
+        notification.scope = "notifications".into();
+        notification.bid = None;
+        notification.caps.clear();
+        let signed = sign(&notification)?;
+        assert_eq!(
+            verify_notifications(&config, &signed)?.sub,
+            notification.sub
+        );
+        assert!(verify(&config, &signed, board).is_err());
         Ok(())
     }
 }

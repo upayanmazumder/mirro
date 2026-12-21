@@ -4,7 +4,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
 import { mutations } from "../../api/mutations";
@@ -13,20 +13,27 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
-import { IDENTITY_CAMERA } from "../presence/camera";
 import { PeopleList } from "../presence/PeopleList";
-import { PresenceOverlay } from "../presence/PresenceOverlay";
 import { ConnectionStatus } from "../realtime/ConnectionStatus";
-import { useBoardRealtime } from "../realtime/useBoardRealtime";
+import {
+  useBoardRealtime,
+  type BoardRealtime,
+} from "../realtime/useBoardRealtime";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
-import { ToolRail } from "./ToolRail";
-import { ZoomControls } from "./ZoomControls";
 
-const NO_SELECTION: readonly string[] = [];
+interface BoardShellProps {
+  boardId: string;
+  user: User;
+  /**
+   * Renders the tool rail and the canvas on the realtime doc.
+   * The route passes it, so boards does not import canvas internals.
+   */
+  canvas: (view: { canEdit: boolean; realtime: BoardRealtime }) => ReactNode;
+}
 
-export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
+export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const realtime = useBoardRealtime(boardId);
@@ -90,22 +97,11 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
         </div>
       </header>
       <div className="flex min-h-0">
-        <ToolRail canEdit={can("board.edit")} />
-        <section
-          aria-label="Canvas"
-          className="bg-paper relative min-w-0 flex-1"
-        >
-          <ZoomControls />
-          {realtime ? (
-            <PresenceOverlay
-              awareness={realtime.awareness}
-              doc={realtime.doc}
-              user={user}
-              camera={IDENTITY_CAMERA}
-              selection={NO_SELECTION}
-            />
-          ) : null}
-        </section>
+        {realtime ? (
+          canvas({ canEdit: can("board.edit"), realtime })
+        ) : (
+          <section aria-label="Canvas" className="bg-paper min-w-0 flex-1" />
+        )}
         <SidePanel
           isOpen={panelOpen}
           onOpenChange={setPanelOpen}

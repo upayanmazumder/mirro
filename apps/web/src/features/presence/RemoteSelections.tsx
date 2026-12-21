@@ -1,6 +1,6 @@
 import { objectsMap, readObject } from "@mirro/board-model";
 import type * as Y from "yjs";
-import type { OverlayCamera } from "./camera";
+import { toScreen, type OverlayCamera } from "./camera";
 import { useDocVersion } from "./hooks";
 import type { Peer } from "./state";
 
@@ -21,7 +21,7 @@ function outlines(doc: Y.Doc, peers: Peer[], camera: OverlayCamera): Outline[] {
       const map = objects.get(id);
       const object = map ? readObject(map) : null;
       if (!object) return [];
-      const corner = camera.toScreen({ x: object.x, y: object.y });
+      const corner = toScreen(camera, { x: object.x, y: object.y });
       return [
         {
           key: `${peer.clientId}:${id}`,

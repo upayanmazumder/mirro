@@ -66,7 +66,7 @@ ifneq ($(wildcard apps/web/openapi-ts.config.ts),)
 	$(MISE) pnpm --filter web exec openapi-ts
 endif
 ifneq ($(wildcard $(worker_marker)),)
-	$(MISE) uvx --from datamodel-code-generator==0.115.0 --with ruff==0.17.8 datamodel-codegen --input api/.bundled/internal.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --disable-timestamp --formatters ruff-check ruff-format --enum-field-as-literal all --use-standard-collections --output services/ai-worker/src/mirro_worker/gen/internal_api.py
+	$(MISE) uvx --from datamodel-code-generator==0.115.0 --with ruff==0.17.8 datamodel-codegen --input api/.bundled/internal.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --disable-timestamp --formatters ruff-check ruff-format --enum-field-as-literal all --use-standard-collections --use-annotated --output services/ai-worker/src/mirro_worker/gen/internal_api.py
 endif
 endif
 ifneq ($(wildcard buf.gen.yaml),)
@@ -86,7 +86,7 @@ endif
 	$(MISE) uvx --from ruff==0.17.8 ruff format services/ai-worker/src/mirro_worker/gen
 	$(MISE) uvx --from ruff==0.17.8 ruff check --fix services/ai-worker/src/mirro_worker/gen
 	rustfmt --edition 2024 services/sync/src/gen/errors.rs
-	cd services/api && $(MISE) golangci-lint fmt internal/apigen/apigen.gen.go internal/internalapigen/internalapigen.gen.go internal/apperr/catalog.gen.go internal/authz/capabilities.gen.go internal/board/templates.gen.go internal/auth/db
+	cd services/api && $(MISE) golangci-lint fmt internal/apigen/apigen.gen.go internal/internalapigen/internalapigen.gen.go internal/apperr/catalog.gen.go internal/authz/capabilities.gen.go internal/board/templates.gen.go internal/*/db
 
 .PHONY: dev
 dev: .env ## Start the stack with hot reload (needs only Docker and make)

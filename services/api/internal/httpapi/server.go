@@ -1,9 +1,13 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
@@ -17,6 +21,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/rawbody"
 )
 
 type (
@@ -34,11 +39,23 @@ type (
 	Dependencies struct {
 		Postgres, Valkey, Sync Pinger
 		Auth                   Auth
+		Workspace              Workspace
+		Board                  Board
+		ShareLink              ShareLink
+		Object                 Object
+		Realtime               Realtime
+		Eval                   Eval
 		Database               idempotency.Queryer
 	}
 	Server struct {
 		unimplemented
 		Auth
+		Workspace
+		Board
+		ShareLink
+		Object
+		Realtime
+		Eval
 		dependencies Dependencies
 		config       config.Config
 	}
@@ -62,7 +79,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
@@ -82,6 +99,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 		requestError(w, r, err)
 	}})
 	handler = validator(handler)
+	handler = captureObjectPatch(logger, handler)
 	handler = bodyLimit(logger, handler)
 	handler = security(cfg, logger, handler)
 	handler = otelhttp.NewHandler(handler, "mirro-api")
@@ -103,6 +121,34 @@ func withRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(w, r.WithContext(auth.WithRequest(r.Context(), r)))
 	})
+}
+
+func captureObjectPatch(logger *slog.Logger, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isObjectPatch(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+				writeError(logger, w, r, apperr.RequestTooLarge())
+				return
+			}
+			writeError(logger, w, r, err)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		next.ServeHTTP(w, r.WithContext(rawbody.With(r.Context(), body)))
+	})
+}
+
+func isObjectPatch(r *http.Request) bool {
+	if r.Method != http.MethodPatch {
+		return false
+	}
+	segments := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	return len(segments) == 5 && segments[0] == "api" && segments[1] == "boards" && segments[3] == "objects"
 }
 
 func authenticate(resolver Auth, logger *slog.Logger, next http.Handler) http.Handler {
