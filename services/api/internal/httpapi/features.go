@@ -50,3 +50,17 @@ type Realtime interface {
 type Eval interface {
 	CreateEvalSession(context.Context, apigen.CreateEvalSessionRequestObject) (apigen.CreateEvalSessionResponseObject, error)
 }
+
+type Comment interface {
+	ListThreads(context.Context, apigen.ListThreadsRequestObject) (apigen.ListThreadsResponseObject, error)
+	CreateThread(context.Context, apigen.CreateThreadRequestObject) (apigen.CreateThreadResponseObject, error)
+	UpdateThread(context.Context, apigen.UpdateThreadRequestObject) (apigen.UpdateThreadResponseObject, error)
+	CreateComment(context.Context, apigen.CreateCommentRequestObject) (apigen.CreateCommentResponseObject, error)
+	UpdateComment(context.Context, apigen.UpdateCommentRequestObject) (apigen.UpdateCommentResponseObject, error)
+	DeleteComment(context.Context, apigen.DeleteCommentRequestObject) (apigen.DeleteCommentResponseObject, error)
+}
+
+type Notification interface {
+	ListNotifications(context.Context, apigen.ListNotificationsRequestObject) (apigen.ListNotificationsResponseObject, error)
+	ReadNotifications(context.Context, apigen.ReadNotificationsRequestObject) (apigen.ReadNotificationsResponseObject, error)
+}
