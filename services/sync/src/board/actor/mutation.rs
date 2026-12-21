@@ -3,11 +3,12 @@ use crate::{
     board::{
         changeset::{ApplyResult, Changeset, RevertResult},
         ids::now_ms,
-        mutate, revert,
+        mutate, restore, revert,
     },
     r#gen::sync,
     persist::store::StoreError,
 };
+use uuid::Uuid;
 
 impl BoardActor {
     pub(super) async fn apply_mutations(
@@ -39,6 +40,22 @@ impl BoardActor {
             reverted: outcome.reverted,
             skipped_conflicts: outcome.skipped_conflicts,
         })
+    }
+
+    pub(super) async fn restore_version(
+        &mut self,
+        version: Uuid,
+        actor: Uuid,
+    ) -> Result<Uuid, StoreError> {
+        self.catchup().await?;
+        self.flush().await?;
+        let state = self.store.load_version(self.id, version).await?;
+        let pre_restore = self
+            .save("Before restore", "pre_restore", Some(actor))
+            .await?;
+        let outcome = restore::apply(self.awareness.doc(), &format!("restore:{version}"), &state)?;
+        self.commit(outcome.update).await?;
+        Ok(pre_restore)
     }
 
     async fn commit(&mut self, update: Option<Vec<u8>>) -> Result<(), StoreError> {

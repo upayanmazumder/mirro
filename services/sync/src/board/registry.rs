@@ -77,6 +77,14 @@ impl BoardHandle {
         })
         .await
     }
+    pub(crate) async fn restore(&self, version: Uuid, actor: Uuid) -> Result<Uuid, StoreError> {
+        self.request(|reply| Command::Restore {
+            version,
+            actor,
+            reply,
+        })
+        .await
+    }
     pub(crate) async fn apply(
         &self,
         actor: String,
