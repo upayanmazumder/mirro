@@ -1,19 +1,22 @@
 # Mirro: requirements and guidance map
 
+This page maps the organizer requirements for Mirro to observable checks.
+Evaluators and contributors read it to know what the build must deliver.
+Section 12 records the user's priorities and the fixed build decisions.
+
 ## 1. Purpose and status
 
 Mirro is a realtime collaborative whiteboard with an AI facilitator.
 Teams use it for retrospectives, brainstorming, and system design sessions.
 
 This document maps the published brief, submission guidance, FAQs, and rules.
-It does not select a stack or claim that any feature exists.
+It does not claim that any feature exists.
 Acceptance checks below translate source requirements into observable outcomes. They are not an additional official test specification.
 
-Initial user priorities appear in section 12.
-Detailed scope, measurable targets, and stack decisions remain pending.
-The next step is a focused quiz about requirements and the build.
-Do not treat unanswered questions as approved decisions.
-Do not push this repository yet.
+User priorities and build decisions appear in section 12.
+Rows U8–U20 record the decisions that the user approved in the build plan on 21 December 2026.
+The [roadmap](roadmap.md) maps each build step to a GitHub issue.
+The organizer conflicts in section 11 stay open until the organizer answers them.
 
 ## 2. Sources and precedence
 
@@ -335,16 +338,31 @@ The conservative deadline target is planning guidance, not an organizer ruling o
 ## 12. Confirmed user priorities
 
 These requirements come from the user, not the contest organizers.
+Rows U1–U7 are the initial priorities.
+Rows U8–U20 are the fixed build decisions from the approved build plan.
 
-| ID  | User requirement                                 | Implication or unresolved detail                                                                                                |
-| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| U1  | Extremely scalable system                        | Define concurrent editors per board, concurrent boards, object counts, update rates, and latency targets before claiming scale. |
-| U2  | High engineering quality                         | Quality must guide design and implementation. Agree on measurable acceptance criteria during discovery.                         |
-| U3  | Demonstrate technical competence to hiring teams | Produce evidence the user can explain, including design trade-offs and observed behavior.                                       |
-| U4  | No artificial time limit on the desired quality  | Do not reduce the requested quality to meet an assumed development deadline. Published contest deadlines still exist.           |
-| U5  | Frontend choice is open                          | React, Vue, and Astro are examples, not selected dependencies. Choose for the whiteboard's requirements.                        |
-| U6  | Backend preference includes Go, Rust, and Python | A language mix is acceptable, not mandatory. No service language or framework is selected.                                      |
-| U7  | Apply the requested design skills                | Use API design, backend patterns, frontend design, frontend accessibility, and frontend patterns as relevant.                   |
+| ID  | User requirement                                                                            | Implication or unresolved detail                                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | Extremely scalable system                                                                   | Define concurrent editors per board, concurrent boards, object counts, update rates, and latency targets before claiming scale.                                                                                                                                                               |
+| U2  | High engineering quality                                                                    | Quality must guide design and implementation. Agree on measurable acceptance criteria during discovery.                                                                                                                                                                                       |
+| U3  | Demonstrate technical competence to hiring teams                                            | Produce evidence the user can explain, including design trade-offs and observed behavior.                                                                                                                                                                                                     |
+| U4  | No artificial time limit on the desired quality                                             | Do not reduce the requested quality to meet an assumed development deadline. Published contest deadlines still exist.                                                                                                                                                                         |
+| U5  | Frontend choice is open                                                                     | React, Vue, and Astro are examples, not selected dependencies. Choose for the whiteboard's requirements.                                                                                                                                                                                      |
+| U6  | Backend preference includes Go, Rust, and Python                                            | A language mix is acceptable, not mandatory. No service language or framework is selected.                                                                                                                                                                                                    |
+| U7  | Apply the requested design skills                                                           | Use API design, backend patterns, frontend design, frontend accessibility, and frontend patterns as relevant.                                                                                                                                                                                 |
+| U8  | Ship M1–M6, G1–G2, and bonuses B1, B2, and B3                                               | B1 is voice to sticky notes. B2 is AI critique. B3 is fan-out across two or more sync instances through Valkey pub/sub. All of this work stays in scope.                                                                                                                                      |
+| U9  | Be ready to submit by 26 December 2026, 23:59 IST                                           | This is the conservative date from section 11. Milestones D1–D6 run from 21 to 26 December. The repository stays private until 25 December. It then becomes public, and so do its GHCR packages.                                                                                              |
+| U10 | Prefer current, non-deprecated open-source tools                                            | Vercel and Gemini are the user's non-OSS choices. Mirro needs no object storage. If it ever does, use SeaweedFS, not MinIO. Do not use Bitnami images or charts, `tj-actions/*`, y-websocket, cargo-watch, the `y-sync` crate, `tonic-build`, go-redis, redis-py, or husky.                   |
+| U11 | Web: a React 19.3 single-page app with TypeScript strict, Vite 8, and pnpm 11               | It uses TanStack Router and Query, Zustand for canvas UI state, React Aria Components, Tailwind CSS v4, and Yjs 13.6. A custom Canvas 2D renderer draws the board. Mirro does not use tldraw because of its production license. The app renders only on the client.                           |
+| U12 | API: Go 1.27 with `net/http` and the oapi-codegen strict server                             | It uses pgx, sqlc, goose, valkey-go, slog, and OpenTelemetry. golangci-lint v2 lints it. Tests use testcontainers-go.                                                                                                                                                                         |
+| U13 | Sync: Rust 1.97.1 with tokio, axum 0.8, and yrs 0.28                                        | `yrs::sync` handles the y-protocols messages. tonic 0.14 serves the BoardSync gRPC service. sqlx stores Yjs updates and snapshots in Postgres.                                                                                                                                                |
+| U14 | AI worker: Python 3.14 with uv and pydantic-ai 2                                            | The `google` provider (Gemini) runs in production. The `openai-compatible` provider serves an optional local Ollama. The `fixture` provider serves local development and e2e tests. faster-whisper transcribes voice notes.                                                                   |
+| U15 | Data and contracts: Postgres 18, Valkey 8, OpenAPI 3.1, and protobuf                        | Each app has its own Postgres. Valkey holds only caches, rate limits, pub/sub, and streams. Redocly CLI 2 bundles and lints the split OpenAPI specs. buf v2 lints the BoardSync protobuf. The repository commits the generated code.                                                          |
+| U16 | Local development and packaging: make, Docker Compose Watch, k3d, and one Helm chart        | mise pins every CLI. lefthook runs the git hooks. The chart `deploy/helm/mirro` serves k3d and production with separate values files.                                                                                                                                                         |
+| U17 | Layer configuration values per environment                                                  | Compose reads `.env` from `make env`. k3d reads `values-local.yaml` and a Secret made from `.env`. Production reads `values-prod.yaml`, `values-prod-images.yaml`, and the Secret `mirro-secrets` from the cluster repository. Secrets never enter this repository.                           |
+| U18 | Serve production at `mirro.upayan.dev`, `api-mirro.upayan.dev`, and `sync-mirro.upayan.dev` | Vercel serves the web app as static files only. The browser calls the API and sync hosts directly. Cloudflare proxies them to Traefik on the k3s cluster. The Vercel `/api` rewrite exists only for evaluator calls.                                                                          |
+| U19 | One issue, one squash-merged pull request                                                   | The branch is `<type>/<issue>-<slug>`. The pull request title is a Conventional Commit with a scope. Its body says `Closes #<n>`. Issues and pull requests carry one `type:*` label. The GitHub Project "Mirro" holds Area, Requirement, Priority, and Status. Merges follow milestone order. |
+| U20 | Deploy every merge to `main` automatically                                                  | Vercel Git integration deploys the web app. CI builds signed images to GHCR. Argo CD Image Updater commits new digests as noodle-cluster. Argo CD syncs the cluster. Every GitHub Action is pinned by SHA.                                                                                    |
 
 No framework is universally best.
 Evaluate choices against the agreed workload, maintainability, ecosystem fit, operating cost, and the user's ability to explain them.
@@ -367,10 +385,10 @@ Generic API conventions must not change the evaluator contract in section 6.
 Do not add a version prefix, response envelope, or mandatory pagination that changes its required routes or response shapes.
 Design any additional API conventions separately.
 
-## 13. Pending user discovery
+## 13. User discovery
 
-The user supplied initial priorities. Begin the quiz before selecting the stack.
-Use the user's answers to resolve these areas:
+Discovery finished on 21 December 2026.
+The user's answers resolved these areas:
 
 1. Intended users, primary workflow, and desired product experience.
 2. Mandatory scope, optional scope, and bonus priorities.
@@ -385,5 +403,6 @@ Use the user's answers to resolve these areas:
 11. AI progress, failure handling, result presentation, and undo behavior.
 12. Acceptance scenarios, performance measurement, and evidence for submission.
 
-User answers should become explicit decisions or unresolved questions.
+Section 12 records the resulting decisions.
+The ADRs in [docs/adr](../adr/README.md) record the reasons for the main ones.
 Keep organizer requirements separate from user preferences and implementation choices.
