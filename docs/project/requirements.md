@@ -14,7 +14,6 @@ It does not claim that any feature exists.
 Acceptance checks below translate source requirements into observable outcomes. They are not an additional official test specification.
 
 User priorities and build decisions appear in section 12.
-Rows U8–U20 record the decisions that the user approved in the build plan on 21 December 2026.
 The [roadmap](roadmap.md) maps each build step to a GitHub issue.
 The organizer conflicts in section 11 stay open until the organizer answers them.
 
@@ -339,7 +338,7 @@ The conservative deadline target is planning guidance, not an organizer ruling o
 
 These requirements come from the user, not the contest organizers.
 Rows U1–U7 are the initial priorities.
-Rows U8–U20 are the fixed build decisions from the approved build plan.
+Rows U8–U20 are the fixed build decisions from the build plan that the user approved on 21 December 2026.
 
 | ID  | User requirement                                                                            | Implication or unresolved detail                                                                                                                                                                                                                                                              |
 | --- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
