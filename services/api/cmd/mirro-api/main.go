@@ -17,9 +17,11 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
 	"github.com/upayanmazumder/mirro/services/api/internal/board"
+	"github.com/upayanmazumder/mirro/services/api/internal/comment"
 	"github.com/upayanmazumder/mirro/services/api/internal/eval"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
 	"github.com/upayanmazumder/mirro/services/api/internal/member"
+	"github.com/upayanmazumder/mirro/services/api/internal/notification"
 	"github.com/upayanmazumder/mirro/services/api/internal/object"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
@@ -32,6 +34,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/realtime"
 	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
+	"github.com/upayanmazumder/mirro/services/api/internal/version"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
 )
@@ -133,22 +136,28 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	syncClient := syncclient.New(cfg.SyncGRPCAddr)
 	boardService := board.NewService(pool, codec, syncClient)
 	shareLinkService := sharelink.NewService(pool, codec)
+	commentService := comment.NewService(pool, codec)
+	notificationService := notification.NewService(pool, codec)
+	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
 	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
-		Postgres:  pool,
-		Valkey:    cache,
-		Sync:      syncHealth,
-		Auth:      auth.NewHandler(authService),
-		Workspace: workspace.NewHandler(workspaceService, memberService, authorizer),
-		Board:     board.NewHandler(boardService, memberService, authorizer),
-		ShareLink: sharelink.NewHandler(shareLinkService, authorizer),
-		Object:    object.NewHandler(authorizer, syncClient),
-		Realtime:  realtime.NewHandler(pool, authorizer, cfg.RealtimeTicketSecret),
-		Eval:      eval.NewHandler(evalService),
-		AIJob:     aijob.NewHandler(aiService, authorizer),
-		Database:  pool,
+		Postgres:     pool,
+		Valkey:       cache,
+		Sync:         syncHealth,
+		Auth:         auth.NewHandler(authService),
+		Workspace:    workspace.NewHandler(workspaceService, memberService, authorizer),
+		Board:        board.NewHandler(boardService, memberService, authorizer),
+		ShareLink:    sharelink.NewHandler(shareLinkService, authorizer),
+		Version:      version.NewHandler(versionService, authorizer),
+		Object:       object.NewHandler(authorizer, syncClient),
+		Realtime:     realtime.NewHandler(pool, authorizer, cfg.RealtimeTicketSecret),
+		Eval:         eval.NewHandler(evalService),
+		Comment:      comment.NewHandler(commentService, authorizer),
+		Notification: notification.NewHandler(notificationService),
+		AIJob:        aijob.NewHandler(aiService, authorizer),
+		Database:     pool,
 	}, telemetry.Logger)
 	if err != nil {
 		return err
