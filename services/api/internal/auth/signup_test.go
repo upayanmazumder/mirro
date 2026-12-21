@@ -281,7 +281,7 @@ func TestClientIPAndTruncate(t *testing.T) {
 		if tc.xff != "" {
 			r.Header.Set("X-Forwarded-For", tc.xff)
 		}
-		if got := clientIP(r); got != tc.want {
+		if got := ClientIP(r); got != tc.want {
 			t.Errorf("remote=%q xff=%q got=%q", tc.remote, tc.xff, got)
 		}
 	}
