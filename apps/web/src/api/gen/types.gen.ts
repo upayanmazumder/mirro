@@ -137,6 +137,50 @@ export type Config = {
   github_enabled: boolean;
 };
 
+export type Style = {
+  fill?: string;
+  stroke?: string;
+  fontSize?: number;
+  align?: "left" | "center" | "right";
+};
+
+export type Endpoint = {
+  objectId: string | null;
+  anchor: "top" | "right" | "bottom" | "left" | "center";
+  x: number;
+  y: number;
+};
+
+export type BoardObject = {
+  id: string;
+  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  rotation?: number;
+  parent?: string | null;
+  style?: Style;
+  from?: Endpoint;
+  to?: Endpoint;
+  z?: string;
+  createdBy?: string;
+  createdAt?: number;
+  updatedAt?: number;
+};
+
+export type Template = {
+  id: "retro" | "user-journey";
+  name: string;
+  objects: Array<BoardObject>;
+};
+
+export type TemplateList = {
+  items: Array<Template>;
+  next_cursor: string | null;
+};
+
 export type SignupInput = {
   email: string;
   password: string;
@@ -275,39 +319,6 @@ export type CreatedShareLink = {
 export type RealtimeTicket = {
   ticket: string;
   expires_at: string;
-};
-
-export type Style = {
-  fill?: string;
-  stroke?: string;
-  fontSize?: number;
-  align?: "left" | "center" | "right";
-};
-
-export type Endpoint = {
-  objectId: string | null;
-  anchor: "top" | "right" | "bottom" | "left" | "center";
-  x: number;
-  y: number;
-};
-
-export type BoardObject = {
-  id: string;
-  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame";
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  text: string;
-  rotation?: number;
-  parent?: string | null;
-  style?: Style;
-  from?: Endpoint;
-  to?: Endpoint;
-  z?: string;
-  createdBy?: string;
-  createdAt?: number;
-  updatedAt?: number;
 };
 
 export type Objects = {
@@ -763,6 +774,36 @@ export type GetConfigResponses = {
 };
 
 export type GetConfigResponse = GetConfigResponses[keyof GetConfigResponses];
+
+export type ListTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/templates";
+};
+
+export type ListTemplatesErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type ListTemplatesError = ListTemplatesErrors[keyof ListTemplatesErrors];
+
+export type ListTemplatesResponses = {
+  /**
+   * Successful response.
+   */
+  200: TemplateList;
+};
+
+export type ListTemplatesResponse =
+  ListTemplatesResponses[keyof ListTemplatesResponses];
 
 export type SignupData = {
   body: SignupInput;

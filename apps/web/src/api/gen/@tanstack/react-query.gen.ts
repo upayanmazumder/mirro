@@ -39,6 +39,7 @@ import {
   listBoards,
   listNotifications,
   listShareLinks,
+  listTemplates,
   listThreads,
   listVersions,
   listWorkspaceMembers,
@@ -154,6 +155,9 @@ import type {
   ListShareLinksData,
   ListShareLinksError,
   ListShareLinksResponse,
+  ListTemplatesData,
+  ListTemplatesError,
+  ListTemplatesResponse,
   ListThreadsData,
   ListThreadsError,
   ListThreadsResponse,
@@ -337,6 +341,31 @@ export const getConfigOptions = (options?: Options<GetConfigData>) =>
       return data;
     },
     queryKey: getConfigQueryKey(options),
+  });
+
+export const listTemplatesQueryKey = (options?: Options<ListTemplatesData>) =>
+  createQueryKey("listTemplates", options);
+
+/**
+ * List board templates
+ */
+export const listTemplatesOptions = (options?: Options<ListTemplatesData>) =>
+  queryOptions<
+    ListTemplatesResponse,
+    ListTemplatesError,
+    ListTemplatesResponse,
+    ReturnType<typeof listTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTemplatesQueryKey(options),
   });
 
 /**

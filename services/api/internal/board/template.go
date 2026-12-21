@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncpb"
 )
 
 type templateFile struct {
 	ID      string           `json:"id"`
+	Name    string           `json:"name"`
 	Objects []templateObject `json:"objects"`
 }
 
@@ -27,23 +29,52 @@ type templateObject struct {
 
 var (
 	templatesOnce sync.Once
-	templates     map[string][]templateObject
+	templates     map[string]templateFile
 	templatesErr  error
 )
 
-func loadTemplates() (map[string][]templateObject, error) {
+func loadTemplates() (map[string]templateFile, error) {
 	templatesOnce.Do(func() {
 		var files []templateFile
 		if err := json.Unmarshal([]byte(TemplatesJSON), &files); err != nil {
 			templatesErr = err
 			return
 		}
-		templates = make(map[string][]templateObject, len(files))
+		templates = make(map[string]templateFile, len(files))
 		for _, file := range files {
-			templates[file.ID] = file.Objects
+			templates[file.ID] = file
 		}
 	})
 	return templates, templatesErr
+}
+
+func (s *Service) ListTemplates() (apigen.TemplateList, error) {
+	files, err := loadTemplates()
+	if err != nil {
+		return apigen.TemplateList{}, err
+	}
+	items := make([]apigen.Template, 0, len(files))
+	for _, id := range []string{"retro", "user-journey"} {
+		file, ok := files[id]
+		if !ok {
+			continue
+		}
+		objects := make([]apigen.BoardObject, len(file.Objects))
+		for i, object := range file.Objects {
+			objects[i] = apigen.BoardObject{
+				Id:     object.ID,
+				Type:   apigen.BoardObjectType(object.Type),
+				X:      float32(object.X),
+				Y:      float32(object.Y),
+				W:      float32(object.W),
+				H:      float32(object.H),
+				Text:   object.Text,
+				Parent: object.Parent,
+			}
+		}
+		items = append(items, apigen.Template{Id: apigen.TemplateId(id), Name: file.Name, Objects: objects})
+	}
+	return apigen.TemplateList{Items: items, NextCursor: nil}, nil
 }
 
 func templateMutations(template string) ([]*syncpb.Mutation, error) {
@@ -51,12 +82,13 @@ func templateMutations(template string) ([]*syncpb.Mutation, error) {
 	if err != nil {
 		return nil, err
 	}
-	objects, ok := files[template]
+	file, ok := files[template]
 	if !ok {
 		domain := apperr.ValidationError()
 		domain.Fields = []apperr.FieldError{{Field: "template", Code: "invalid_enum"}}
 		return nil, domain
 	}
+	objects := file.Objects
 	mutations := make([]*syncpb.Mutation, len(objects))
 	for i, object := range objects {
 		kind, err := objectType(object.Type)

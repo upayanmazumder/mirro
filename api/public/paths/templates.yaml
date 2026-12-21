@@ -1,0 +1,18 @@
+get:
+  operationId: listTemplates
+  summary: List board templates
+  tags:
+    - board
+  x-consumers:
+    - evaluator
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/TemplateList.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
