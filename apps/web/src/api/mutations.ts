@@ -13,7 +13,9 @@ import {
   readNotificationsMutation,
   removeBoardMemberMutation,
   removeWorkspaceMemberMutation,
+  restoreVersionMutation,
   revokeShareLinkMutation,
+  saveVersionMutation,
   setBoardMemberMutation,
   setWorkspaceMemberMutation,
   signupMutation,
@@ -76,4 +78,6 @@ export const mutations = {
   revokeShareLink: () => normalized(revokeShareLinkMutation()),
   acceptShareLink: () => normalized(acceptShareLinkMutation()),
   readNotifications: () => normalized(readNotificationsMutation()),
+  saveVersion: () => idempotent(saveVersionMutation()),
+  restoreVersion: () => normalized(restoreVersionMutation()),
 };
