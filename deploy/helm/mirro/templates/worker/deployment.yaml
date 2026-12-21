@@ -17,6 +17,7 @@ spec:
       labels:
         {{- include "mirro.componentLabels" (dict "root" . "component" "ai-worker") | nindent 8 }}
       annotations:
+        checksum/config: {{ include "mirro.config" . | sha256sum }}
         prometheus.io/scrape: "true"
         prometheus.io/port: "9090"
         prometheus.io/path: /metrics
