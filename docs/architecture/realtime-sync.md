@@ -51,6 +51,42 @@ I13 uses local fan-out and Postgres catch-up.
 I14 adds Valkey subscriptions before board loading and sends document, awareness, and event frames.
 Readiness depends on Postgres, not Valkey.
 
+## Mutations and changesets
+
+Internal callers change a board through `ApplyMutations` and `RevertChangeset`.
+Sync validates the whole batch before it applies any mutation.
+It checks the object schema, field bounds, text length, order keys, and the 20,000 object limit.
+`ApplyMutations` allocates a ULID when the object id is empty.
+It allocates a fractional order key at the end when `z` is empty.
+Sync sets `createdBy`, `createdAt`, and `updatedAt` on create and ignores caller values.
+An update changes only the supplied fields and sets `updatedAt` to the current time.
+`createdBy` and `createdAt` stay unchanged.
+Identity, type, author, and timestamps are immutable to callers.
+A null value clears `parent` or a connector endpoint.
+
+All mutations in one request run in a single Yjs transaction with the request origin.
+The response returns one object id per mutation in request order.
+It also returns a changeset as JSON with `created`, `updated`, and `deleted` arrays.
+`updated` records each changed field with `before` and `after` values.
+`deleted` holds full object snapshots in the Yjs document schema.
+Values use document strings such as `sticky` and `top`, not protobuf enum names.
+
+`RevertChangeset` runs in one transaction with the request origin.
+It re-creates deleted objects whose ids are absent.
+It restores a field only when the current value still equals `after`.
+A restored field sets `updatedAt` to the current time.
+It deletes created objects that still exist.
+The response counts `reverted` actions and `skipped_conflicts`.
+A deleted id that exists, a changed field, or a missing created object counts as a conflict.
+
+Both RPCs use the actor flush path.
+Sync appends the merged update, commits it, then replies and broadcasts the update frame to local sockets.
+A failed write returns an error and keeps the pending buffer for retry.
+Validation failures map to catalog codes.
+`validation_error` uses `InvalidArgument`.
+`board_not_found` and `object_not_found` use `NotFound`.
+`board_full` uses `FailedPrecondition`.
+
 ## Client undo
 
 The browser uses `LOCAL_ORIGIN` for local edits.

@@ -1,7 +1,10 @@
-use super::actor::{BoardActor, Command, Output};
+use super::{
+    actor::{BoardActor, Command, Output},
+    changeset::{ApplyResult, RevertResult},
+};
 use crate::{
     fanout::Fanout,
-    r#gen::sync::BoardObject,
+    r#gen::sync::{BoardObject, Mutation},
     metrics::Metrics,
     persist::store::{BoardStore, StoreError},
     ticket::Claims,
@@ -70,6 +73,32 @@ impl BoardHandle {
             name,
             kind,
             user,
+            reply,
+        })
+        .await
+    }
+    pub(crate) async fn apply(
+        &self,
+        actor: String,
+        origin: String,
+        mutations: Vec<Mutation>,
+    ) -> Result<ApplyResult, StoreError> {
+        self.request(|reply| Command::Apply {
+            actor,
+            origin,
+            mutations,
+            reply,
+        })
+        .await
+    }
+    pub(crate) async fn revert(
+        &self,
+        origin: String,
+        changeset_json: String,
+    ) -> Result<RevertResult, StoreError> {
+        self.request(|reply| Command::Revert {
+            origin,
+            changeset_json,
             reply,
         })
         .await

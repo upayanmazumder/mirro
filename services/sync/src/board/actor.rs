@@ -1,55 +1,33 @@
+mod command;
 mod connection;
+mod mutation;
 #[cfg(test)]
 mod tests;
 
 use super::schema;
 use crate::{
     fanout::Fanout,
-    r#gen::{errors, sync::BoardObject},
+    r#gen::errors,
     metrics::Metrics,
     persist::store::{BoardStore, Loaded, StoreError, Version},
     ticket::Claims,
     ws::{limits::Limits, protocol},
 };
+#[cfg(test)]
+use command::Reply;
+pub(crate) use command::{Command, Output};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
     time::Duration,
 };
 use tokio::{
-    sync::{mpsc, oneshot},
+    sync::mpsc,
     time::{Instant, MissedTickBehavior},
 };
 use uuid::Uuid;
-use yrs::{
-    Doc, ReadTxn, StateVector, Transact, Update,
-    sync::{Awareness, protocol::Message},
-    updates::decoder::Decode,
-};
+use yrs::{Doc, ReadTxn, StateVector, Transact, Update, sync::Awareness, updates::decoder::Decode};
 
-pub(crate) enum Output {
-    Binary(axum::body::Bytes),
-    Close(u16, &'static str),
-}
-pub(crate) type Reply<T> = oneshot::Sender<Result<T, StoreError>>;
-pub(crate) enum Command {
-    Join {
-        id: Uuid,
-        claims: Claims,
-        output: mpsc::Sender<Output>,
-        reply: Reply<()>,
-    },
-    Leave(Uuid),
-    Frame(Uuid, Vec<Message>),
-    Objects(Reply<Vec<BoardObject>>),
-    Save {
-        name: String,
-        kind: String,
-        user: Option<Uuid>,
-        reply: Reply<Uuid>,
-    },
-    Shutdown(Reply<()>),
-}
 struct Connection {
     claims: Claims,
     output: mpsc::Sender<Output>,
@@ -216,6 +194,21 @@ impl BoardActor {
                 reply,
             } => {
                 let _ = reply.send(self.save(&name, &kind, user).await);
+            }
+            Command::Apply {
+                actor,
+                origin,
+                mutations,
+                reply,
+            } => {
+                let _ = reply.send(self.apply_mutations(&actor, &origin, &mutations).await);
+            }
+            Command::Revert {
+                origin,
+                changeset_json,
+                reply,
+            } => {
+                let _ = reply.send(self.revert_changeset(&origin, &changeset_json).await);
             }
             Command::Shutdown(_) => unreachable!("shutdown is handled by the actor loop"),
         }
