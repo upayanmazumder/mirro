@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { objectRows, openBoard, person, test } from "./support";
+import { addSticky, objectRows, openBoard, person, test } from "./support";
 
 test("a cluster job shows for everyone, and undo for everyone removes it", async ({
   browser,
@@ -14,10 +14,9 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
     "Hire a designer",
     "Brand refresh",
   ];
-  for (const [index, text] of notes.entries())
-    await owner.api.sticky(boardId, index * 240, 0, text);
   await openBoard(owner.page, boardId);
   await openBoard(other.page, boardId);
+  for (const text of notes) await addSticky(owner.page, text);
 
   const page = owner.page;
   const objects = page.getByRole("grid", { name: "Objects" });

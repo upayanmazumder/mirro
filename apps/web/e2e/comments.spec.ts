@@ -19,7 +19,7 @@ test("a mention gives the other person one unread notification", async ({
   await page.getByLabel("Mention a board member").fill("Mira");
   await page.getByRole("option", { name: "Mira" }).click();
   await page
-    .getByLabel("New comment")
+    .getByRole("textbox", { name: "New comment" })
     .pressSequentially(" can you check this?");
   await page.getByRole("button", { name: "Add comment" }).click();
 

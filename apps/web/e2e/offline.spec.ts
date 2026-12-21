@@ -1,15 +1,33 @@
 import { expect } from "@playwright/test";
-import { canvas, moveRight, openBoard, person, test } from "./support";
+import {
+  addSticky,
+  canvas,
+  moveRight,
+  objectRows,
+  openBoard,
+  person,
+  test,
+} from "./support";
 
 test("edits made offline merge with edits made online", async ({ browser }) => {
   const a = await person(browser, "Ana");
   const b = await person(browser, "Ben");
   const boardId = await a.api.board(await a.api.workspace());
   await a.api.share(boardId, b.api, "editor");
-  for (let index = 0; index < 10; index++)
-    await a.api.sticky(boardId, index * 240, 0, `note ${index}`);
   await openBoard(a.page, boardId);
   await openBoard(b.page, boardId);
+  for (let index = 0; index < 10; index++)
+    await addSticky(a.page, `note ${index}`);
+  await expect(objectRows(b.page, "Sticky note")).toHaveCount(10);
+  const positions = async () =>
+    Object.fromEntries(
+      (
+        await a.api.get<{ objects: { text: string; x: number }[] }>(
+          `/api/boards/${boardId}/objects`,
+        )
+      ).objects.map((object) => [object.text, object.x]),
+    );
+  const before = await positions();
 
   await a.context.setOffline(true);
   await expect(
@@ -22,21 +40,11 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
     await moveRight(b.page, `Sticky note: note ${index}`);
   await a.context.setOffline(false);
 
-  // Each move adds 8 to x, so every note ends 8 right of where the API placed it.
-  const expected = Array.from({ length: 10 }, (_, index) => index * 240 + 8);
-  await expect
-    .poll(
-      async () =>
-        (
-          await a.api.get<{ objects: { x: number }[] }>(
-            `/api/boards/${boardId}/objects`,
-          )
-        ).objects
-          .map((object) => object.x)
-          .sort((left, right) => left - right),
-      { timeout: 30_000 },
-    )
-    .toEqual(expected);
+  // Each move adds 8 to x.
+  const expected = Object.fromEntries(
+    Object.entries(before).map(([text, x]) => [text, x + 8]),
+  );
+  await expect.poll(positions, { timeout: 30_000 }).toEqual(expected);
   for (const { page } of [a, b])
     await expect(
       page.getByRole("status").filter({ hasText: "offline" }),

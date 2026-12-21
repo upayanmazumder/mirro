@@ -8,10 +8,11 @@ test("restoring a version brings both people back to it", async ({
   const editor = await person(browser, "Editor");
   const boardId = await owner.api.board(await owner.api.workspace());
   await owner.api.share(boardId, editor.api, "editor");
-  await owner.api.sticky(boardId, 0, 0, "First");
-  await owner.api.sticky(boardId, 240, 0, "Second");
   await openBoard(owner.page, boardId);
   await openBoard(editor.page, boardId);
+  await addSticky(owner.page, "First");
+  await addSticky(owner.page, "Second");
+  await expect(objectRows(editor.page, "Sticky note")).toHaveCount(2);
 
   const page = owner.page;
   await page.getByRole("tab", { name: "History" }).click();
