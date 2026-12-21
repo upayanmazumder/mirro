@@ -91,7 +91,9 @@ flowchart LR
 | 11  | Egress                                     | NetworkPolicies allow 443 egress to the internet only from the API (GitHub OAuth) and the worker (LLM and model downloads). User input never becomes a URL.                                                                                                                                                     | helm-unittest cases for the NetworkPolicies in `deploy/helm/mirro/tests` (I30)                                                                                                                                   |
 | 12  | Supply chain                               | Actions pinned by SHA, images pinned by digest. Dependabot, osv-scanner, govulncheck, cargo-deny, Trivy, and cosign signatures.                                                                                                                                                                                 | CI `actions` job (actionlint, zizmor) and `security` job (I04), `images.yml` Trivy gate (I29)                                                                                                                    |
 
-The supply-chain policy accepts maintenance advisory `RUSTSEC-2026-0215` because yrs 0.28 still requires smallstr and has no replacement release. Vulnerability checks remain enabled.
+The supply-chain policy accepts maintenance advisory `RUSTSEC-2026-0215` because yrs 0.28 still requires smallstr and has no replacement release.
+OSV also accepts maintenance advisory `RUSTSEC-2026-0543` for chrono, a disabled optional serde_with dependency that appears only in the lockfile.
+These OSV exceptions expire on 21 March 2027. Vulnerability checks remain enabled.
 
 ## Ranked risks
 

@@ -122,19 +122,23 @@ async fn grpc_rejects_invalid_input_and_retains_fifty_auto_versions() -> Result<
         .err()
         .ok_or_else(|| anyhow::anyhow!("missing validation error"))?;
     assert_eq!(error.code(), tonic::Code::InvalidArgument);
-    for index in 0..51 {
-        let _: rpc::SaveVersionResponse = server
-            .rpc(
-                "/mirro.sync.v1.BoardSync/SaveVersion",
-                rpc::SaveVersionRequest {
-                    board_id: db.board.to_string(),
-                    name: format!("Auto {index}"),
-                    kind: rpc::VersionKind::Auto.into(),
-                    created_by: None,
-                },
-            )
-            .await?;
+    let second = Service::start(&db, "versions-second").await?;
+    let saves = (0..51).map(|index| {
+        let service = if index % 2 == 0 { &server } else { &second };
+        service.rpc::<_, rpc::SaveVersionResponse>(
+            "/mirro.sync.v1.BoardSync/SaveVersion",
+            rpc::SaveVersionRequest {
+                board_id: db.board.to_string(),
+                name: format!("Auto {index}"),
+                kind: rpc::VersionKind::Auto.into(),
+                created_by: None,
+            },
+        )
+    });
+    for result in futures_util::future::join_all(saves).await {
+        result?;
     }
+    second.stop().await?;
     let count: i64 =
         sqlx::query_scalar("SELECT count(*) FROM board_versions WHERE board_id=$1 AND kind='auto'")
             .bind(db.board)
