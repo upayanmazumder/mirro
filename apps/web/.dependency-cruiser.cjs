@@ -10,7 +10,7 @@ module.exports = {
     {
       name: "no-cross-feature-internals",
       comment:
-        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hook and status, the presence components, and the history panel and events hook.",
+        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hooks and status, the presence components, the history and comments panels and events hooks, and the notification bell.",
       severity: "error",
       from: { path: "^src/features/([^/]+)/" },
       to: {
@@ -18,9 +18,11 @@ module.exports = {
         pathNot: [
           "^src/features/$1/",
           "^src/features/auth/(session|useUser)\\.ts$",
-          "^src/features/realtime/(useBoardRealtime\\.ts|ConnectionStatus\\.tsx)$",
+          "^src/features/realtime/(useBoardRealtime\\.ts|useNotificationEvents\\.ts|ConnectionStatus\\.tsx)$",
           "^src/features/presence/(camera\\.ts|PeopleList\\.tsx|PresenceOverlay\\.tsx)$",
           "^src/features/history/(HistoryPanel\\.tsx|useHistoryEvents\\.ts)$",
+          "^src/features/comments/(CommentsPanel\\.tsx|CommentPins\\.tsx|useCommentEvents\\.ts)$",
+          "^src/features/notifications/NotificationBell\\.tsx$",
         ],
       },
     },

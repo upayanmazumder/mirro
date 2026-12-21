@@ -3,6 +3,7 @@ import { getMeOptions } from "../../api/gen/@tanstack/react-query.gen";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Link } from "../../ui/Link";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { session } from "./session";
 import { useUser } from "./useUser";
 
@@ -21,9 +22,9 @@ export function AppHeader() {
         <Link to="/" className="text-xl font-bold">
           Mirro
         </Link>
-        <Link to="/notifications">Notifications</Link>
       </nav>
       <div className="flex items-center gap-3">
+        <NotificationBell />
         {user ? <Avatar user={user} /> : null}
         {/* The local session ends even when the server call fails, so the failure needs no message. */}
         <Button

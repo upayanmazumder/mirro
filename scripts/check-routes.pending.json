@@ -1,11 +1,4 @@
 {
-  "createNotificationRealtimeTicket": 25,
-  "listThreads": 25,
-  "createThread": 25,
-  "updateThread": 25,
-  "createComment": 25,
-  "updateComment": 25,
-  "deleteComment": 25,
   "listAiJobs": 28,
   "createAiJob": 28,
   "getAiJob": 28,

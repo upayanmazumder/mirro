@@ -13,7 +13,11 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { CommentPins } from "../comments/CommentPins";
+import { CommentsPanel } from "../comments/CommentsPanel";
+import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { useHistoryEvents } from "../history/useHistoryEvents";
 import { IDENTITY_CAMERA } from "../presence/camera";
 import { PeopleList } from "../presence/PeopleList";
@@ -33,6 +37,7 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const realtime = useBoardRealtime(boardId);
   useHistoryEvents(boardId, realtime?.provider ?? null);
+  useCommentEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
@@ -80,6 +85,7 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
               </li>
             </ul>
           )}
+          <NotificationBell />
           {can("share.manage") ? <ShareDialog board={board} /> : null}
           <Button
             onPress={() => {
@@ -99,6 +105,13 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
           className="bg-paper relative min-w-0 flex-1"
         >
           <ZoomControls />
+          <CommentPins
+            boardId={boardId}
+            userId={user.id}
+            canComment={can("comment.write")}
+            doc={realtime?.doc ?? null}
+            camera={IDENTITY_CAMERA}
+          />
           {realtime ? (
             <PresenceOverlay
               awareness={realtime.awareness}
@@ -114,6 +127,14 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
           onOpenChange={setPanelOpen}
           tab={tab}
           onTabChange={setTab}
+          comments={
+            <CommentsPanel
+              boardId={boardId}
+              userId={user.id}
+              canComment={can("comment.write")}
+              doc={realtime?.doc ?? null}
+            />
+          }
           history={
             <HistoryPanel
               boardId={boardId}
