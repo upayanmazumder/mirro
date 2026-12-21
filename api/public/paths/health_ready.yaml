@@ -12,9 +12,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/Health.yaml
+            $ref: ../components/schemas/Readiness.yaml
     "500":
       $ref: ../components/responses/Internal.yaml
     "503":
-      $ref: ../components/responses/Unavailable.yaml
+      description: At least one dependency is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Readiness.yaml
   security: []
