@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardQuery } from "../features/boards/queries";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/_auth/b/$boardId")({
 function BoardPage() {
   const { boardId } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const { data: board } = useSuspenseQuery(boardQuery(boardId));
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
   const session = useCanvasSession(boardId, realtime?.doc);
@@ -34,6 +36,7 @@ function BoardPage() {
           boardId={boardId}
           userId={user.id}
           canEdit={canEdit}
+          name={board.name}
           session={session}
           layer={(camera, selection) => (
             <>

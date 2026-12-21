@@ -7,6 +7,7 @@ import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { ExportMenu } from "./ExportMenu";
 import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
@@ -20,6 +21,8 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board name. Exported files take their name from it. */
+  name?: string;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
   /** The state that the canvas shares with the Objects panel. Without it the canvas makes its own. */
@@ -55,6 +58,7 @@ export function BoardCanvas({
   boardId,
   userId,
   canEdit,
+  name = "board",
   doc: shared,
   session: given,
   layer,
@@ -178,6 +182,7 @@ export function BoardCanvas({
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
+        <ExportMenu scene={scene} name={name} />
         <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>
