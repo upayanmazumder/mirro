@@ -34,6 +34,8 @@ describe("vercel.json security headers", () => {
     expect(csp.get("object-src")).toBe("'none'");
     expect(csp.get("frame-ancestors")).toBe("'none'");
     expect(csp.get("base-uri")).toBe("'self'");
+    // Board previews render from blob URLs.
+    expect(csp.get("img-src")).toBe("'self' data: blob: https:");
     expect(csp.get("connect-src")).toBe(
       "'self' https://api-mirro.upayan.dev wss://sync-mirro.upayan.dev",
     );

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Mirro">
+  <title>Mirro</title>
+  <!-- One ink, drawn heavier than logo-mark.svg so the head still reads at 16 px. -->
+  <rect width="64" height="64" rx="14" fill="#1F1B16"/>
+  <path d="M23 33 L37 24 L58 64 L34 64 Z" fill="#FFFDF8"/>
+  <path d="M37 24 L23 33 L15 17 L31 9 Z" fill="#FFFDF8"/>
+  <path d="M31 9 L15 17 L3 9 Z" fill="#FFFDF8"/>
+  <circle cx="25" cy="20" r="3.2" fill="#1F1B16"/>
+</svg>

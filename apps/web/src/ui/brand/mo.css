@@ -1,0 +1,356 @@
+/* The crane is a paper object, so its faces stay light in every theme.
+   The lines stay dark with them. */
+.mo {
+  --mo-line: var(--color-ink, #1f1b16);
+  --mo-paper: #fffdf8;
+  --mo-shade: #eadfc8;
+  --mo-accent: var(--color-accent, #c93a1e);
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+:root[data-theme="dark"] .mo {
+  --mo-line: #1f1b16;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mo {
+    --mo-line: #1f1b16;
+  }
+}
+
+/* Pivots are in drawing units, so a turn happens at the joint. */
+.mo * {
+  transform-box: view-box;
+}
+
+.mo path,
+.mo circle {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mo-paper {
+  fill: var(--mo-paper);
+  stroke: var(--mo-line);
+}
+
+.mo-shade {
+  fill: var(--mo-shade);
+  stroke: var(--mo-line);
+}
+
+.mo-beak {
+  fill: var(--mo-accent);
+  stroke: var(--mo-line);
+}
+
+.mo-fold {
+  fill: none;
+  stroke: var(--mo-line);
+}
+
+.mo-eye {
+  fill: var(--mo-line);
+  stroke: none;
+  transform-origin: 24px 37px;
+}
+
+.mo-eye-closed {
+  fill: none;
+  stroke: var(--mo-line);
+  /* The head tilts down in the sleep pose, so the lid turns back level. */
+  transform: rotate(48deg);
+}
+
+.mo-dot {
+  fill: var(--mo-line);
+}
+
+.mo-all {
+  transform-origin: 80px 94px;
+}
+
+.mo-wing-l {
+  transform-origin: 80px 64px;
+}
+
+.mo-wing-r {
+  transform-origin: 98px 64px;
+}
+
+.mo-tail {
+  transform-origin: 104px 72px;
+}
+
+.mo-neck {
+  transform-origin: 62px 74px;
+}
+
+.mo-head {
+  transform-origin: 34px 39px;
+}
+
+/* Each pose sets its final frame here. Motion only adds the way there. */
+.mo-flap .mo-wing-l {
+  transform: rotate(14deg);
+}
+
+.mo-flap .mo-wing-r {
+  transform: rotate(-14deg);
+}
+
+.mo-think .mo-head {
+  transform: rotate(8deg);
+}
+
+.mo-sleep .mo-neck {
+  transform: rotate(-12deg);
+}
+
+.mo-sleep .mo-head {
+  transform: rotate(-36deg);
+}
+
+.mo-sleep .mo-wing-l {
+  transform: rotate(10deg);
+}
+
+.mo-sleep .mo-wing-r {
+  transform: rotate(-10deg);
+}
+
+.mo-oops .mo-wing-r {
+  transform: rotate(16deg) scale(1, 0.7);
+}
+
+.mo-oops .mo-head {
+  transform: rotate(-12deg);
+}
+
+.mo-cheer .mo-wing-l {
+  transform: rotate(40deg);
+}
+
+.mo-cheer .mo-wing-r {
+  transform: rotate(-40deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mo-idle .mo-all {
+    animation: mo-bob 3s ease-in-out infinite;
+  }
+
+  .mo-idle .mo-eye {
+    animation: mo-blink 4s infinite;
+  }
+
+  .mo-flap .mo-all {
+    animation: mo-lift 700ms ease-in-out infinite;
+  }
+
+  .mo-flap .mo-wing-l {
+    animation: mo-flap-l 700ms ease-in-out infinite;
+  }
+
+  .mo-flap .mo-wing-r {
+    animation: mo-flap-r 700ms ease-in-out infinite;
+  }
+
+  .mo-land .mo-all {
+    animation: mo-settle 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+
+  .mo-land .mo-wing-l {
+    animation: mo-fold-l 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+
+  .mo-land .mo-wing-r {
+    animation: mo-fold-r 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+
+  .mo-land .mo-eye {
+    animation: mo-blink 4s 420ms infinite;
+  }
+
+  .mo-think .mo-dot {
+    animation: mo-rise 1.2s ease-out infinite;
+  }
+
+  .mo-think .mo-dot:nth-of-type(2) {
+    animation-delay: 0.4s;
+  }
+
+  .mo-think .mo-dot:nth-of-type(3) {
+    animation-delay: 0.8s;
+  }
+
+  .mo-oops .mo-head {
+    animation: mo-shake 600ms ease-in-out;
+  }
+
+  .mo-cheer .mo-all {
+    animation: mo-hop 500ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+}
+
+@keyframes mo-bob {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes mo-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes mo-lift {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+
+  50% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes mo-flap-l {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+
+  50% {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes mo-flap-r {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes mo-settle {
+  0% {
+    transform: translateY(-8px);
+  }
+
+  55% {
+    transform: translateY(4px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mo-fold-l {
+  0% {
+    transform: rotate(36deg);
+  }
+
+  55% {
+    transform: rotate(-6deg);
+  }
+
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes mo-fold-r {
+  0% {
+    transform: rotate(-36deg);
+  }
+
+  55% {
+    transform: rotate(6deg);
+  }
+
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes mo-rise {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+}
+
+@keyframes mo-shake {
+  25% {
+    transform: rotate(-17deg);
+  }
+
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes mo-hop {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.logo-mark {
+  flex: none;
+}
+
+.logo-tile {
+  fill: var(--color-accent, #c93a1e);
+}
+
+.mo-paper-flat {
+  fill: #fffdf8;
+}
+
+.mo-shade-flat {
+  fill: #eadfc8;
+}
+
+.logo-beak,
+.logo-eye {
+  fill: #1f1b16;
+}
+
+.logo-word {
+  font-family: var(--font-heading, "Newsreader Variable", Georgia, serif);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}

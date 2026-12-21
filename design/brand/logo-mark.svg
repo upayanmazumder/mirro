@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Mirro">
+  <title>Mirro</title>
+  <rect width="64" height="64" rx="14" fill="#C93A1E"/>
+  <path d="M26 31 L36 24 L54 64 L36 64 Z" fill="#FFFDF8"/>
+  <path d="M36 24 L54 64 L44 64 Z" fill="#EADFC8"/>
+  <path d="M36 24 L26 31 L18 17 L30 11 Z" fill="#FFFDF8"/>
+  <path d="M30 11 L36 24 L26 31 Z" fill="#EADFC8"/>
+  <path d="M30 11 L18 17 L6 11 Z" fill="#1F1B16"/>
+  <circle cx="25" cy="20" r="2.4" fill="#1F1B16"/>
+</svg>

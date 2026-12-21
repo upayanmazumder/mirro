@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mirro">
+  <title>Mirro</title>
+  <!-- Full bleed for Android adaptive icons. The head stays inside the central 80 percent circle and the neck runs to the edge. -->
+  <rect width="512" height="512" fill="#C93A1E"/>
+  <g transform="translate(106 106) scale(5)">
+    <path d="M26 31 L36 24 L83.7 130 L56 130 Z" fill="#FFFDF8"/>
+    <path d="M36 24 L83.7 130 L57.2 130 Z" fill="#EADFC8"/>
+    <path d="M36 24 L26 31 L18 17 L30 11 Z" fill="#FFFDF8"/>
+    <path d="M30 11 L36 24 L26 31 Z" fill="#EADFC8"/>
+    <path d="M30 11 L18 17 L6 11 Z" fill="#1F1B16"/>
+    <circle cx="25" cy="20" r="2.4" fill="#1F1B16"/>
+  </g>
+</svg>

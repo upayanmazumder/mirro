@@ -23,9 +23,31 @@ export default defineConfig(({ isPreview }) => ({
           registerType: "autoUpdate",
           // An external script keeps the registration inside the script-src 'self' policy.
           injectRegister: "script",
-          manifest: false,
+          manifest: {
+            name: "Mirro",
+            short_name: "Mirro",
+            description: "A shared whiteboard with Mo, your AI helper.",
+            theme_color: "#F6F3EC",
+            background_color: "#F6F3EC",
+            display: "standalone",
+            start_url: "/",
+            icons: [
+              { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+              { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+              {
+                src: "/icon-maskable-512.png",
+                sizes: "512x512",
+                type: "image/png",
+                purpose: "maskable",
+              },
+            ],
+          },
           workbox: {
-            globPatterns: ["**/*.{js,css,html,woff2,svg}"],
+            globPatterns: [
+              "**/*.{js,css,html,woff2,svg,png,ico,jpg,webp,avif}",
+            ],
+            // Landing screenshots load on the welcome page only. The share images are for crawlers.
+            globIgnores: ["landing/**", "og-image.*"],
             navigateFallback: "/index.html",
             navigateFallbackDenylist: [/^\/api\//],
             cleanupOutdatedCaches: true,
