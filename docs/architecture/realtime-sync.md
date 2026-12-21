@@ -73,7 +73,7 @@ Readiness depends on Postgres, not Valkey.
 
 Internal callers change a board through `ApplyMutations` and `RevertChangeset`.
 Sync validates the whole batch before it applies any mutation.
-It checks the object schema, field bounds, text length, order keys, and the 20,000 object limit.
+It validates the object schema, field bounds, text length, order keys, and the 20,000 object limit.
 `ApplyMutations` allocates a ULID when the object id is empty.
 It allocates a fractional order key at the end when `z` is empty.
 Sync sets `createdBy`, `createdAt`, and `updatedAt` on create and ignores caller values.
@@ -109,7 +109,9 @@ Validation failures map to catalog codes.
 
 The browser uses `LOCAL_ORIGIN` for local edits.
 Its UndoManager tracks only that origin and groups edits for 400 ms.
-Per-user undo, the AI undo stack, and presence rendering belong to the web issues.
+`AppUndoStack` in `apps/web/src/features/canvas/undo.ts` wraps this manager.
+It records local edits and AI jobs as stack entries. Undoing an AI job calls the revert route.
+The web realtime provider and presence rendering are not wired on `main` yet.
 
 ## Board document
 

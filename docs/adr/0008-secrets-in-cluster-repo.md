@@ -10,7 +10,8 @@ CI builds and signs images but never holds cluster credentials.
 
 ## Context
 
-The Mirro repository becomes public on 25 December. Its full history becomes public at the same time.
+The Mirro repository and GHCR packages stay private until the author explicitly authorizes submission.
+The full repository history becomes public when its visibility changes.
 Merges to `main` must deploy with no manual step.
 The production cluster already runs Argo CD, Argo CD Image Updater, and SOPS with ksops for other apps.
 The cluster repository has its own change rules: a changelog entry in the same commit and a squash-merged PR.
