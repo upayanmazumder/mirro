@@ -3,12 +3,15 @@ name = "mirro-worker"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
+    "fastembed>=0.7.0",
     "grpcio>=1.86.1",
     "httpx>=0.29.0",
+    "numpy>=2.3.0",
     "prometheus-client>=0.27.0",
     "protobuf>=7.37.0",
     "pydantic>=2.14.4",
     "pydantic-ai>=2",
+    "scikit-learn>=1.8.0",
     "structlog>=26.1.0",
     "valkey>=6.2.0",
 ]
@@ -74,7 +77,7 @@ layers = [
     "mirro_worker.app",
     "mirro_worker.queue",
     "mirro_worker.features",
-    "mirro_worker.llm | mirro_worker.clients | mirro_worker.health",
+    "mirro_worker.llm | mirro_worker.clients | mirro_worker.health | mirro_worker.layout",
     "mirro_worker.errors",
     "mirro_worker.config | mirro_worker.log | mirro_worker.metrics | mirro_worker.http_server | mirro_worker.gen",
 ]
