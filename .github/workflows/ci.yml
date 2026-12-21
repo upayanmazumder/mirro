@@ -253,7 +253,7 @@ jobs:
           go vet ./internal/apigen ./internal/internalapigen ./internal/apperr ./internal/authz ./internal/board
       - if: hashFiles('apps/web/src/api/gen/index.ts') != ''
         name: Typecheck generated web contracts
-        run: pnpm --filter web exec tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM src/api/gen/index.ts src/api/gen/@tanstack/react-query.gen.ts
+        run: pnpm --filter web exec tsc --noEmit --ignoreConfig --strict --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM src/api/gen/index.ts src/api/gen/@tanstack/react-query.gen.ts
       - if: hashFiles('services/ai-worker/src/mirro_worker/gen/*.py') != ''
         name: Parse generated Python contracts
         run: |

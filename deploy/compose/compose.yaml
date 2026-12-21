@@ -88,6 +88,25 @@ services:
     ports:
       - 127.0.0.1:8091:8080
 
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+    environment:
+      VITE_API_PROXY: http://api:8080
+    ports:
+      - 127.0.0.1:5173:5173
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:5173/]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   jaeger:
     image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     profiles: [tracing]
