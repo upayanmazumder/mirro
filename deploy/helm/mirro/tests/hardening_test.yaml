@@ -208,6 +208,45 @@ tests:
           path: spec.template.spec.containers[0].resources.requests
       - exists:
           path: spec.template.spec.containers[0].livenessProbe
+  - it: waits for Postgres before seeding without exposing secrets
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/jobs/seed.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-postgres
+      - equal:
+          path: spec.template.spec.initContainers[0].command[0]
+          value: /bin/sh
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: "until pg_isready -h postgres -p 5432 -t 2"
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: '"\$attempt" -ge 60'
+      - equal:
+          path: spec.template.spec.initContainers[0].envFrom
+          value:
+            - configMapRef:
+                name: mirro-config
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 70
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - contains:
+          path: spec.template.spec.initContainers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.initContainers[0].resources.requests
+      - exists:
+          path: spec.template.spec.initContainers[0].resources.limits
   - it: renders no Secret objects with production values
     values:
       - ../values-prod.yaml

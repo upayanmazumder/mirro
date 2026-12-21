@@ -127,6 +127,52 @@ tests:
       - equal:
           path: spec.ingress[0].ports[0].port
           value: 9090
+  - it: allows the seed job to reach only Postgres
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: seed-egress-postgres
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: seed
+      - equal:
+          path: spec.egress
+          value:
+            - to:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: mirro
+                      app.kubernetes.io/instance: RELEASE-NAME
+                      app.kubernetes.io/component: postgres
+              ports:
+                - protocol: TCP
+                  port: 5432
+  - it: accepts seed traffic only on the Postgres port
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: postgres-from-seed
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: postgres
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: mirro
+                      app.kubernetes.io/instance: RELEASE-NAME
+                      app.kubernetes.io/component: seed
+              ports:
+                - protocol: TCP
+                  port: 5432
   - it: allows KEDA to reach valkey
     values:
       - ../values-prod.yaml

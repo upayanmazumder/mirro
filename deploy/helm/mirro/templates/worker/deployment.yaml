@@ -22,6 +22,7 @@ spec:
         prometheus.io/path: /metrics
     spec:
       automountServiceAccountToken: false
+      {{- include "mirro.imagePullSecrets" . | nindent 6 }}
       {{- include "mirro.affinity" (dict "root" . "component" "ai-worker") | nindent 6 }}
       securityContext:
         {{- include "mirro.podSecurityContext" . | nindent 8 }}

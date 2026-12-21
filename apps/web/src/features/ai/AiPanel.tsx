@@ -1,6 +1,6 @@
 import type { Point } from "@mirro/board-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   issueFieldErrors,
   toUserMessage,
@@ -18,6 +18,13 @@ import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
 import { JobCard } from "./JobCard";
+
+// The recorder loads only when the AI tab shows.
+const VoiceRecorder = lazy(() =>
+  import("./VoiceRecorder").then((module) => ({
+    default: module.VoiceRecorder,
+  })),
+);
 
 /** The worker clusters at least this many notes. */
 const MIN_CLUSTER = 3;
@@ -116,15 +123,22 @@ export function AiPanel({
         >
           Summarize board
         </Button>
-        <Button isDisabled aria-describedby="ai-later-help">
+        <Button
+          isDisabled={!canRun}
+          onPress={() => run({ kind: "critique", scope: "board" })}
+        >
           Critique design
         </Button>
-        <Button isDisabled aria-describedby="ai-later-help">
-          Voice notes
-        </Button>
-        <p id="ai-later-help" className="text-sm">
-          Critique and voice notes are not available yet.
+        <p className="text-sm">
+          The critique adds its findings as comment threads.
         </p>
+        <Suspense fallback={null}>
+          <VoiceRecorder
+            boardId={boardId}
+            isDisabled={!canRun}
+            origin={origin}
+          />
+        </Suspense>
         <FormError
           message={
             create.error && Object.keys(create.error.fieldErrors).length === 0
