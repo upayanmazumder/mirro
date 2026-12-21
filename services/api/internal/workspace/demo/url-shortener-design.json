@@ -1,0 +1,208 @@
+{
+  "id": "url-shortener-design",
+  "name": "URL shortener design",
+  "objects": [
+    {
+      "id": "client",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "w": 280,
+      "h": 480,
+      "text": "Client"
+    },
+    {
+      "id": "api",
+      "type": "frame",
+      "x": 320,
+      "y": 0,
+      "w": 600,
+      "h": 480,
+      "text": "API"
+    },
+    {
+      "id": "storage",
+      "type": "frame",
+      "x": 960,
+      "y": 0,
+      "w": 320,
+      "h": 480,
+      "text": "Storage"
+    },
+    {
+      "id": "browser",
+      "type": "rect",
+      "x": 40,
+      "y": 160,
+      "w": 200,
+      "h": 100,
+      "text": "Browser",
+      "parent": "client",
+      "style": {
+        "fill": "#B8D8FF"
+      }
+    },
+    {
+      "id": "balancer",
+      "type": "rect",
+      "x": 360,
+      "y": 160,
+      "w": 200,
+      "h": 100,
+      "text": "Load balancer",
+      "parent": "api",
+      "style": {
+        "fill": "#B6E8C8"
+      }
+    },
+    {
+      "id": "servers",
+      "type": "rect",
+      "x": 660,
+      "y": 160,
+      "w": 200,
+      "h": 100,
+      "text": "API servers",
+      "parent": "api",
+      "style": {
+        "fill": "#B6E8C8"
+      }
+    },
+    {
+      "id": "cache",
+      "type": "ellipse",
+      "x": 1000,
+      "y": 80,
+      "w": 240,
+      "h": 100,
+      "text": "Cache",
+      "parent": "storage",
+      "style": {
+        "fill": "#FFE38A"
+      }
+    },
+    {
+      "id": "database",
+      "type": "ellipse",
+      "x": 1000,
+      "y": 280,
+      "w": 240,
+      "h": 100,
+      "text": "Database",
+      "parent": "storage",
+      "style": {
+        "fill": "#D9C9FF"
+      }
+    },
+    {
+      "id": "aliases",
+      "type": "sticky",
+      "x": 360,
+      "y": 310,
+      "w": 220,
+      "h": 140,
+      "text": "Custom aliases?",
+      "parent": "api",
+      "style": {
+        "fill": "#FFB4A2"
+      }
+    },
+    {
+      "id": "expiry",
+      "type": "sticky",
+      "x": 660,
+      "y": 310,
+      "w": 220,
+      "h": 140,
+      "text": "Expiry after 1 year?",
+      "parent": "api",
+      "style": {
+        "fill": "#FFE38A"
+      }
+    },
+    {
+      "id": "connection-0",
+      "type": "connector",
+      "x": 240,
+      "y": 210,
+      "w": 120,
+      "h": 0,
+      "text": "",
+      "from": {
+        "object_id": "browser",
+        "anchor": 2,
+        "x": 240,
+        "y": 210
+      },
+      "to": {
+        "object_id": "balancer",
+        "anchor": 4,
+        "x": 360,
+        "y": 210
+      }
+    },
+    {
+      "id": "connection-1",
+      "type": "connector",
+      "x": 560,
+      "y": 210,
+      "w": 100,
+      "h": 0,
+      "text": "",
+      "from": {
+        "object_id": "balancer",
+        "anchor": 2,
+        "x": 560,
+        "y": 210
+      },
+      "to": {
+        "object_id": "servers",
+        "anchor": 4,
+        "x": 660,
+        "y": 210
+      }
+    },
+    {
+      "id": "connection-2",
+      "type": "connector",
+      "x": 860,
+      "y": 130,
+      "w": 140,
+      "h": 80,
+      "text": "",
+      "from": {
+        "object_id": "servers",
+        "anchor": 2,
+        "x": 860,
+        "y": 210
+      },
+      "to": {
+        "object_id": "cache",
+        "anchor": 4,
+        "x": 1000,
+        "y": 130
+      }
+    },
+    {
+      "id": "connection-3",
+      "type": "connector",
+      "x": 860,
+      "y": 210,
+      "w": 140,
+      "h": 120,
+      "text": "",
+      "from": {
+        "object_id": "servers",
+        "anchor": 2,
+        "x": 860,
+        "y": 210
+      },
+      "to": {
+        "object_id": "database",
+        "anchor": 4,
+        "x": 1000,
+        "y": 330
+      }
+    }
+  ]
+}

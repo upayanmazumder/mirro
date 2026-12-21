@@ -59,7 +59,7 @@ func (s *Service) GithubCallback(ctx context.Context, code, state, cookieValue s
 	var result SessionResult
 	err = postgres.InTx(ctx, s.store.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
-		user, err := upsertGithubUser(ctx, tx, q, identity)
+		user, created, err := upsertGithubUser(ctx, tx, q, identity)
 		if err != nil {
 			return err
 		}
@@ -67,7 +67,7 @@ func (s *Service) GithubCallback(ctx context.Context, code, state, cookieValue s
 		if err != nil {
 			return err
 		}
-		result = SessionResult{Session: session, RefreshToken: refresh}
+		result = SessionResult{Session: session, RefreshToken: refresh, Created: created}
 		return nil
 	})
 	if err != nil {
@@ -76,31 +76,33 @@ func (s *Service) GithubCallback(ctx context.Context, code, state, cookieValue s
 	return result, nil
 }
 
-func upsertGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity githubIdentity) (db.User, error) {
+func upsertGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity githubIdentity) (db.User, bool, error) {
 	githubID := pgInt8(identity.ID)
 	avatar := nullableText(identity.AvatarURL)
 	name := githubDisplayName(identity)
 	user, err := q.GetUserByGithubID(ctx, githubID)
 	if err == nil {
-		return q.UpdateGithubProfile(ctx, db.UpdateGithubProfileParams{ID: user.ID, Name: name, AvatarUrl: avatar})
+		updated, err := q.UpdateGithubProfile(ctx, db.UpdateGithubProfileParams{ID: user.ID, Name: name, AvatarUrl: avatar})
+		return updated, false, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return db.User{}, err
+		return db.User{}, false, err
 	}
 	user, err = q.GetUserByEmail(ctx, identity.Email)
 	if err == nil {
-		return q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		return linked, false, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return db.User{}, err
+		return db.User{}, false, err
 	}
 	return createGithubUser(ctx, tx, q, identity, name, githubID, avatar)
 }
 
-func createGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity githubIdentity, name string, githubID pgtype.Int8, avatar pgtype.Text) (db.User, error) {
+func createGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity githubIdentity, name string, githubID pgtype.Int8, avatar pgtype.Text) (db.User, bool, error) {
 	nested, err := tx.Begin(ctx)
 	if err != nil {
-		return db.User{}, err
+		return db.User{}, false, err
 	}
 	created, err := db.New(nested).CreateGithubUser(ctx, db.CreateGithubUserParams{
 		Email:     identity.Email,
@@ -110,22 +112,24 @@ func createGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity gi
 	})
 	if err == nil {
 		if err = nested.Commit(ctx); err != nil {
-			return db.User{}, err
+			return db.User{}, false, err
 		}
-		return created, nil
+		return created, true, nil
 	}
 	_ = nested.Rollback(ctx)
 	if isUniqueViolation(err, "users_github_id_key") {
-		return q.GetUserByGithubID(ctx, githubID)
+		existing, err := q.GetUserByGithubID(ctx, githubID)
+		return existing, false, err
 	}
 	if isUniqueViolation(err, "users_email_key") {
 		user, findErr := q.GetUserByEmail(ctx, identity.Email)
 		if findErr != nil {
-			return db.User{}, findErr
+			return db.User{}, false, findErr
 		}
-		return q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		return linked, false, err
 	}
-	return db.User{}, err
+	return db.User{}, false, err
 }
 
 func (s *Service) githubRedirectURI() string {

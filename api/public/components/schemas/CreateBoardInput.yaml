@@ -9,5 +9,6 @@ properties:
     enum:
       - retro
       - user-journey
+      - welcome
 required:
   - name

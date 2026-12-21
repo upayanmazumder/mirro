@@ -3,18 +3,40 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
 )
 
-type Handler struct{ service *Service }
+type Provisioner interface {
+	Provision(context.Context, uuid.UUID, string) error
+}
 
-func NewHandler(service *Service) *Handler { return &Handler{service: service} }
+type Handler struct {
+	service     *Service
+	provisioner Provisioner
+	logger      *slog.Logger
+}
+
+func NewHandler(service *Service, provisioner Provisioner, logger *slog.Logger) *Handler {
+	return &Handler{service: service, provisioner: provisioner, logger: logger}
+}
+
+func (h *Handler) provision(ctx context.Context, result SessionResult) {
+	if !result.Created || h.provisioner == nil {
+		return
+	}
+	if err := h.provisioner.Provision(ctx, result.Session.User.Id, result.Session.User.Name); err != nil {
+		h.logger.ErrorContext(ctx, "provision welcome workspace", slog.Any("error", err))
+	}
+}
 
 func (h *Handler) Resolve(ctx context.Context, authorization string) (Identity, error) {
 	return h.service.Resolve(ctx, authorization)
@@ -37,6 +59,7 @@ func (h *Handler) Signup(ctx context.Context, request apigen.SignupRequestObject
 	if err != nil {
 		return nil, err
 	}
+	h.provision(ctx, result)
 	var cookie *string
 	if result.RefreshToken != "" {
 		value := refreshCookieValue(result.RefreshToken, h.service.cfg.RefreshTokenTTL)
