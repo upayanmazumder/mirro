@@ -13,6 +13,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 )
 
 type (
@@ -46,6 +47,20 @@ func recoverPanic(logger *slog.Logger, next http.Handler) http.Handler {
 			}
 		}()
 		next.ServeHTTP(w, r)
+	})
+}
+
+func observeHTTP(metrics *obs.Metrics, next http.Handler) http.Handler {
+	if metrics == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		capture := httpsnoop.CaptureMetrics(next, w, r)
+		route := "unmatched"
+		if metadata, ok := r.Context().Value(requestIDKey{}).(*requestMetadata); ok && metadata.operation != "" {
+			route = metadata.operation
+		}
+		metrics.ObserveHTTP(route, capture.Code, capture.Duration)
 	})
 }
 
