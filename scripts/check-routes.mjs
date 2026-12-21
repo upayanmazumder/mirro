@@ -66,21 +66,31 @@ try {
     { cwd: root, stdio: "pipe" },
   );
   const spec = JSON.parse(readFileSync(bundle, "utf8"));
+  // Operations whose web UI lands in a later issue. Each later PR removes its own entries, so the list ends empty.
+  const pending = JSON.parse(
+    readFileSync(join(root, "scripts/check-routes.pending.json"), "utf8"),
+  );
   const missing = [];
+  const early = [];
   const operations = new Set();
+  const webOperations = new Set();
   for (const item of Object.values(spec.paths)) {
     for (const [method, operation] of Object.entries(item)) {
       if (!["get", "post", "put", "patch", "delete"].includes(method)) continue;
       const id = operation.operationId;
       operations.add(id);
       if (!operation["x-consumers"].includes("web")) continue;
+      webOperations.add(id);
       const names = [
         id,
         `${id}Options`,
         `${id}InfiniteOptions`,
         `${id}Mutation`,
       ];
-      if (!names.some((name) => calls.has(name))) missing.push(id);
+      const called = names.some((name) => calls.has(name));
+      if (Object.hasOwn(pending, id)) {
+        if (called) early.push(`${id} (#${pending[id]})`);
+      } else if (!called) missing.push(id);
     }
   }
   const sdkPath = join(source, "api/gen/sdk.gen.ts");
@@ -109,10 +119,19 @@ try {
       if (!operations.has(name) && !calls.has(name)) missing.push(name);
     }
   }
+  const stale = Object.keys(pending).filter((id) => !webOperations.has(id));
+  const problems = [];
   if (missing.length)
-    throw new Error(
-      `Web operations without a call site: ${missing.join(", ")}`,
+    problems.push(`Web operations without a call site: ${missing.join(", ")}`);
+  if (early.length)
+    problems.push(
+      `Pending operations with a call site. Remove them from scripts/check-routes.pending.json: ${early.join(", ")}`,
     );
+  if (stale.length)
+    problems.push(
+      `Pending entries that are not web operations: ${stale.join(", ")}`,
+    );
+  if (problems.length) throw new Error(problems.join("\n"));
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

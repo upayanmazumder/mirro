@@ -1,0 +1,81 @@
+-- name: CreateUser :one
+INSERT INTO users (email, name, password_hash)
+VALUES ($1, $2, $3)
+RETURNING *;
+
+-- name: GetUserByEmail :one
+SELECT * FROM users WHERE email = $1;
+
+-- name: GetUserByID :one
+SELECT * FROM users WHERE id = $1;
+
+-- name: CreateSession :one
+INSERT INTO sessions (user_id, expires_at, user_agent, ip)
+VALUES ($1, $2, $3, NULLIF(sqlc.arg(ip)::text, '')::inet)
+RETURNING *;
+
+-- name: GetSession :one
+SELECT * FROM sessions WHERE id = $1;
+
+-- name: GetSessionForUpdate :one
+SELECT * FROM sessions WHERE id = $1 FOR UPDATE;
+
+-- name: TouchSession :exec
+UPDATE sessions
+SET last_seen_at = now()
+WHERE id = $1 AND last_seen_at < now() - interval '1 minute';
+
+-- name: RevokeSession :execrows
+UPDATE sessions
+SET revoked_at = now()
+WHERE id = $1 AND revoked_at IS NULL;
+
+-- name: CreateRefreshToken :one
+INSERT INTO refresh_tokens (session_id, token_hash, parent_id, expires_at)
+VALUES ($1, $2, sqlc.narg('parent_id'), $3)
+RETURNING *;
+
+-- name: GetRefreshTokenForUpdate :one
+SELECT * FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE;
+
+-- name: GetRefreshTokenByID :one
+SELECT * FROM refresh_tokens WHERE id = $1;
+
+-- name: RotateRefreshToken :exec
+UPDATE refresh_tokens
+SET rotated_at = now(), replaced_by = $2
+WHERE id = $1;
+
+-- name: GetAPITokenByHash :one
+SELECT * FROM api_tokens WHERE token_hash = $1;
+
+-- name: TouchAPIToken :exec
+UPDATE api_tokens
+SET last_used_at = now()
+WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');
+
+-- name: GetLatestActiveSession :one
+SELECT * FROM sessions
+WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
+ORDER BY created_at DESC
+LIMIT 1;
+
+-- name: GetUserByGithubID :one
+SELECT * FROM users WHERE github_id = $1;
+
+-- name: CreateGithubUser :one
+INSERT INTO users (email, name, avatar_url, github_id)
+VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
+RETURNING *;
+
+-- name: LinkGithubUser :one
+UPDATE users
+SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url'))
+WHERE id = $1
+RETURNING *;
+
+-- name: UpdateGithubProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
+WHERE id = $1
+RETURNING *;

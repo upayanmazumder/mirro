@@ -1,1 +1,79 @@
-services: {}
+services:
+  sync-a: &sync-dev
+    build:
+      target: dev
+    read_only: false
+    healthcheck:
+      test: [CMD, /src/target/debug/mirro-sync, health]
+      interval: 2s
+      timeout: 3s
+      start_period: 120s
+      retries: 30
+    volumes:
+      - sync-a-target:/src/target
+      - sync-registry:/usr/local/cargo/registry
+    develop:
+      watch:
+        - action: sync
+          path: ../../services/sync
+          target: /src/services/sync
+        - action: rebuild
+          path: ../../Cargo.lock
+        - action: rebuild
+          path: ../../Cargo.toml
+        - action: rebuild
+          path: ../../proto
+  sync-b:
+    <<: *sync-dev
+    volumes:
+      - sync-b-target:/src/target
+      - sync-registry:/usr/local/cargo/registry
+  api:
+    build:
+      target: dev
+    command: [air, -c, .air.toml]
+    read_only: false
+    volumes:
+      - api-modules:/go/pkg/mod
+      - api-build:/root/.cache/go-build
+    healthcheck:
+      test: [CMD, /src/tmp/mirro-api, healthcheck]
+      start_period: 120s
+    develop:
+      watch:
+        - action: sync
+          path: ../../services/api
+          target: /src
+          ignore: [go.mod, go.sum, coverage.out]
+        - action: rebuild
+          path: ../../services/api/go.mod
+        - action: rebuild
+          path: ../../services/api/go.sum
+
+  web:
+    build:
+      target: dev
+    read_only: false
+    develop:
+      watch:
+        - action: sync
+          path: ../../apps/web
+          target: /app/apps/web
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ../../packages
+          target: /app/packages
+          ignore:
+            - node_modules/
+        - action: rebuild
+          path: ../../pnpm-lock.yaml
+        - action: rebuild
+          path: ../../apps/web/package.json
+
+volumes:
+  sync-a-target:
+  sync-b-target:
+  sync-registry:
+  api-modules:
+  api-build:

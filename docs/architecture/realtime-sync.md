@@ -1,17 +1,97 @@
 # Realtime sync
 
-This page explains how Mirro keeps a board in sync across browsers.
-Contributors read it before they change the board document or the sync service.
-Issue #38 (I37) completes this page.
+Each loaded board has one actor and one Yjs document per sync instance.
+The actor serializes socket traffic and internal RPC requests through a bounded queue.
+Postgres holds the durable state. Valkey fan-out is a separate latency path.
 
-## Scope
+## Document
 
-This page covers these topics:
+`objects` is a root Y.Map keyed by object ULID.
+Each object is a Y.Map with `id`, `type`, `x`, `y`, `w`, `h`, `rotation`, `text`, `z`,
+`parent`, `style`, `createdBy`, `createdAt`, and `updatedAt`.
+`text` is Y.Text. `style` is a Y.Map with `fill`, `stroke`, `fontSize`, and `align`.
+Types are `sticky`, `rect`, `ellipse`, `text`, `connector`, and `frame`.
+Connectors also carry `from` and `to` endpoint values.
+Each endpoint has `objectId` or null, `anchor`, `x`, and `y`.
+The root `meta` Y.Map holds `title` and `template`.
 
-- The Yjs board document and its object fields.
-- Conflict semantics for concurrent edits.
-- The board actor that serializes changes for each board.
-- Per-user undo.
+Each field is a last-writer-wins Y.Map entry.
+Yjs orders concurrent writes by Lamport clock, then client id.
+Y.Text merges edits at character level.
+Deleting an object beats a concurrent field update.
+Fractional `z` keys avoid rewriting sibling objects when an object moves in the order.
+The Rust port of rocicorp fractional-indexing 4.0.0 passes the same
+[`testdata/fractional-index.json`](../../testdata/fractional-index.json) vectors as the web package.
+
+## Actor lifetime
+
+The registry uses a DashMap with an async OnceCell for each board.
+Concurrent callers share the same initial load.
+The actor owns the document, awareness, local connections, and an mpsc queue of 1,024 commands.
+It loads the snapshot first, then updates after the snapshot sequence in order.
+Missing and soft-deleted boards are rejected.
+
+Document updates have origin `ws:{connection_id}` for local sockets or `remote` for catch-up.
+The actor buffers local updates for at most 100 ms or 256 KiB.
+It merges the updates and commits one row before broadcasting the echo.
+Broadcast queues share immutable encoded bytes rather than copying the update per recipient.
+An idle actor flushes and unloads 60 seconds after its last connection leaves.
+Service shutdown prevents new loads and flushes existing actors before closing sockets.
+
+## Cross-instance recovery
+
+Each actor reads durable updates every two seconds.
+It skips updates from its own instance and applies remote updates without persisting them again.
+It tracks all observed sequence numbers, including its own rows.
+When a newer snapshot passes that watermark, the actor applies the snapshot first.
+Yjs makes duplicate delivery idempotent.
+
+The store and fan-out boundaries are injected traits.
+I13 uses local fan-out and Postgres catch-up.
+I14 adds Valkey subscriptions before board loading and sends document, awareness, and event frames.
+Readiness depends on Postgres, not Valkey.
+
+## Mutations and changesets
+
+Internal callers change a board through `ApplyMutations` and `RevertChangeset`.
+Sync validates the whole batch before it applies any mutation.
+It checks the object schema, field bounds, text length, order keys, and the 20,000 object limit.
+`ApplyMutations` allocates a ULID when the object id is empty.
+It allocates a fractional order key at the end when `z` is empty.
+Sync sets `createdBy`, `createdAt`, and `updatedAt` on create and ignores caller values.
+An update changes only the supplied fields and sets `updatedAt` to the current time.
+`createdBy` and `createdAt` stay unchanged.
+Identity, type, author, and timestamps are immutable to callers.
+A null value clears `parent` or a connector endpoint.
+
+All mutations in one request run in a single Yjs transaction with the request origin.
+The response returns one object id per mutation in request order.
+It also returns a changeset as JSON with `created`, `updated`, and `deleted` arrays.
+`updated` records each changed field with `before` and `after` values.
+`deleted` holds full object snapshots in the Yjs document schema.
+Values use document strings such as `sticky` and `top`, not protobuf enum names.
+
+`RevertChangeset` runs in one transaction with the request origin.
+It re-creates deleted objects whose ids are absent.
+It restores a field only when the current value still equals `after`.
+A restored field sets `updatedAt` to the current time.
+It deletes created objects that still exist.
+The response counts `reverted` actions and `skipped_conflicts`.
+A deleted id that exists, a changed field, or a missing created object counts as a conflict.
+
+Both RPCs use the actor flush path.
+Sync appends the merged update, commits it, then replies and broadcasts the update frame to local sockets.
+A failed write returns an error and keeps the pending buffer for retry.
+Validation failures map to catalog codes.
+`validation_error` uses `InvalidArgument`.
+`board_not_found` and `object_not_found` use `NotFound`.
+`board_full` uses `FailedPrecondition`.
+
+## Client undo
+
+The browser uses `LOCAL_ORIGIN` for local edits.
+Its UndoManager tracks only that origin and groups edits for 400 ms.
+Per-user undo, the AI undo stack, and presence rendering belong to the web issues.
 
 ## Board document
 

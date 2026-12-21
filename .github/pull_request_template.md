@@ -1,5 +1,7 @@
 Closes #
 
+Use `Part of #<n>` instead when this pull request is one part of a larger issue.
+
 ## Summary
 
 ## Verification

@@ -74,11 +74,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Health"
+                $ref: "#/components/schemas/Readiness"
         "500":
           $ref: "#/components/responses/Internal"
         "503":
-          $ref: "#/components/responses/Unavailable"
+          description: At least one dependency is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
       security: []
   /api/config:
     get:
@@ -2129,15 +2133,47 @@ components:
             - request_id
       required:
         - error
+    ServiceStatus:
+      type: string
+      enum:
+        - ok
+        - unavailable
+    Readiness:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ServiceStatus"
+        dependencies:
+          type: object
+          properties:
+            postgres:
+              $ref: "#/components/schemas/ServiceStatus"
+            valkey:
+              $ref: "#/components/schemas/ServiceStatus"
+            sync:
+              $ref: "#/components/schemas/ServiceStatus"
+          required:
+            - postgres
+            - valkey
+            - sync
+          additionalProperties: false
+      required:
+        - status
+        - dependencies
+      additionalProperties: false
     Config:
       type: object
       properties:
+        api_url:
+          type: string
+          format: uri
         sync_url:
           type: string
           format: uri
         github_enabled:
           type: boolean
       required:
+        - api_url
         - sync_url
         - github_enabled
     SignupInput:
@@ -3516,12 +3552,6 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    Unavailable:
-      description: HTTP 503. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     Conflict:
       description: HTTP 409. See the error catalog.
       content:
@@ -3578,6 +3608,12 @@ components:
             $ref: "#/components/schemas/Error"
     BadRequest:
       description: HTTP 400. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: HTTP 503. See the error catalog.
       content:
         application/json:
           schema:

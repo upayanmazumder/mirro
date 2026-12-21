@@ -1,12 +1,35 @@
 name: mirro
 
 services:
+  api:
+    build:
+      context: ../..
+      dockerfile: services/api/Dockerfile
+      target: runtime
+    command: [serve, --migrate]
+    env_file: ../../.env
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, /mirro-api, healthcheck]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   postgres:
     image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-    # Local-only credentials. The port binds to 127.0.0.1, and real secrets live in the cluster repository.
     environment:
       POSTGRES_USER: mirro
-      POSTGRES_PASSWORD: mirro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
       POSTGRES_DB: mirro
     ports:
       - 127.0.0.1:5432:5432
@@ -30,6 +53,59 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  sync-a: &sync
+    build:
+      context: ../..
+      dockerfile: services/sync/Dockerfile
+      target: runtime
+    env_file: ../../.env
+    environment:
+      MIRRO_WS_ADDR: 0.0.0.0:8080
+      MIRRO_GRPC_ADDR: 0.0.0.0:50051
+      MIRRO_METRICS_ADDR: 0.0.0.0:9090
+      MIRRO_INSTANCE_ID: sync-a
+    ports:
+      - 127.0.0.1:8090:8080
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      default:
+        aliases: [sync]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  sync-b:
+    <<: *sync
+    environment:
+      MIRRO_WS_ADDR: 0.0.0.0:8080
+      MIRRO_GRPC_ADDR: 0.0.0.0:50051
+      MIRRO_METRICS_ADDR: 0.0.0.0:9090
+      MIRRO_INSTANCE_ID: sync-b
+    ports:
+      - 127.0.0.1:8091:8080
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+    environment:
+      VITE_API_PROXY: http://api:8080
+    ports:
+      - 127.0.0.1:5173:5173
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:5173/]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   jaeger:
     image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e

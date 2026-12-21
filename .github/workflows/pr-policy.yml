@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.actor != 'dependabot[bot]'
@@ -38,6 +39,24 @@ jobs:
           script: |
             const body = context.payload.pull_request.body ?? ''
             const closes = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?) (upayanmazumder\/mirro)?#\d+\b/i
-            if (!closes.test(body)) {
-              core.setFailed('Add Closes #<issue-number> to the pull request body.')
+            const partOf = [...body.matchAll(/\bpart of (?:upayanmazumder\/mirro)?#(\d+)\b/gi)].map((match) => Number(match[1]))
+            if (!closes.test(body) && partOf.length === 0) {
+              core.setFailed('Add Closes #<issue-number> or Part of #<issue-number> to the pull request body.')
+              return
+            }
+            for (const issueNumber of new Set(partOf)) {
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                })
+                if (issue.pull_request) {
+                  core.setFailed(`#${issueNumber} in Part of is a pull request, not an issue.`)
+                } else if (issue.state !== 'open') {
+                  core.setFailed(`Issue #${issueNumber} in Part of is not open.`)
+                }
+              } catch (error) {
+                core.setFailed(`Issue #${issueNumber} in Part of does not exist.`)
+              }
             }

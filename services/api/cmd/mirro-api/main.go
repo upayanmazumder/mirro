@@ -1,0 +1,149 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/upayanmazumder/mirro/services/api/internal/auth"
+	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/httpserver"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
+	"github.com/upayanmazumder/mirro/services/api/migrations"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Args[1:]); err != nil {
+		slog.Error("api stopped", slog.Any("error", err))
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: mirro-api serve [--migrate] | migrate [--down] | seed | healthcheck")
+	}
+	if args[0] == "healthcheck" {
+		return checkLiveness(ctx)
+	}
+	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	telemetry, err := obs.New(ctx, os.Stdout, cfg.LogLevel, cfg.OTLPEndpoint)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if err := telemetry.Shutdown(shutdownCtx); err != nil {
+			telemetry.Logger.Error("stop telemetry", slog.Any("error", err))
+		}
+	}()
+	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	switch args[0] {
+	case "migrate":
+		down := flags.Bool("down", false, "Revert the last migration")
+		if err = flags.Parse(args[1:]); err != nil {
+			return err
+		}
+		return migrations.Run(ctx, cfg.DatabaseURL, *down)
+	case "seed":
+		if len(args) != 1 {
+			return errors.New("seed takes no arguments")
+		}
+		if !cfg.SeedDemo {
+			return nil
+		}
+		return seed(ctx, telemetry.Logger, nil)
+	case "serve":
+		migrate := flags.Bool("migrate", false, "Migrate before listening")
+		if err = flags.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *migrate {
+			if err = migrations.Run(ctx, cfg.DatabaseURL, false); err != nil {
+				return err
+			}
+		}
+		return serve(ctx, cfg, telemetry)
+	default:
+		return fmt.Errorf("unknown subcommand %q", args[0])
+	}
+}
+
+func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) error {
+	pool, err := postgres.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	cache, err := valkey.Open(cfg.ValkeyURL)
+	if err != nil {
+		return err
+	}
+	defer cache.Close()
+	syncHealth, err := health.NewGRPC(cfg.SyncGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = syncHealth.Close() }()
+	authService, err := auth.NewService(cfg, auth.NewStore(pool), ratelimit.New(cache.Client))
+	if err != nil {
+		return err
+	}
+	startBackground(ctx, pool, cache, telemetry.Logger)
+	handler, err := httpapi.New(cfg, httpapi.Dependencies{Postgres: pool, Valkey: cache, Sync: syncHealth, Auth: auth.NewHandler(authService), Database: pool}, telemetry.Logger)
+	if err != nil {
+		return err
+	}
+	metrics := http.NewServeMux()
+	metrics.Handle("GET /metrics", telemetry.Metrics)
+	return httpserver.Run(ctx, httpserver.New(cfg.HTTPAddr, handler), httpserver.New(cfg.InternalAddr, httpapi.Internal(telemetry.Logger)), httpserver.New(cfg.MetricsAddr, metrics))
+}
+
+func checkLiveness(ctx context.Context) error {
+	addr := os.Getenv("MIRRO_HTTP_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	//nolint:gosec // The target is the operator-configured listener, not request input.
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/api/health/live", nil)
+	if err != nil {
+		return err
+	}
+	client := &http.Client{Timeout: 2 * time.Second}
+	//nolint:gosec // This probes only the operator-configured local API listener.
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("liveness: HTTP %d", response.StatusCode)
+	}
+	return nil
+}

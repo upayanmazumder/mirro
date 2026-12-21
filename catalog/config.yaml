@@ -93,6 +93,13 @@ config:
     dev_default: ws://localhost:8090
     prod_default: wss://sync-mirro.upayan.dev
     description: Public WebSocket base URL.
+  - name: MIRRO_API_PUBLIC_URL
+    services:
+      - api
+    secret: false
+    dev_default: http://localhost:5173
+    prod_default: https://api-mirro.upayan.dev
+    description: Public API base URL for browsers.
   - name: MIRRO_ALLOWED_ORIGIN_PATTERN
     services:
       - api

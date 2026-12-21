@@ -1,0 +1,115 @@
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
+	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
+	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
+)
+
+func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta RequestMeta) (SessionResult, error) {
+	passwordHash, err := HashPassword(input.Password)
+	if err != nil {
+		return SessionResult{}, err
+	}
+	var result SessionResult
+	err = postgres.InTx(ctx, s.store.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		email := string(input.Email)
+		nested, err := tx.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		user, err := db.New(nested).CreateUser(ctx, db.CreateUserParams{Email: email, Name: input.Name, PasswordHash: pgtype.Text{String: passwordHash, Valid: true}})
+		if err != nil {
+			_ = nested.Rollback(ctx)
+			if isUniqueViolation(err, "users_email_key") {
+				return s.replaySignup(ctx, tx, q, email, meta, &result)
+			}
+			return err
+		}
+		if err = nested.Commit(ctx); err != nil {
+			return err
+		}
+		session, refresh, err := s.createSession(ctx, q, user, meta)
+		if err != nil {
+			return err
+		}
+		result = SessionResult{Session: session, RefreshToken: refresh}
+		if meta.IdempotencyKey == "" {
+			return nil
+		}
+		body, err := json.Marshal(session) //nolint:gosec // Stored for exact signup replay; the session schema owns the token field.
+		if err != nil {
+			return err
+		}
+		return idempotency.Record(ctx, tx, uuidFrom(user.ID), meta.IdempotencyKey, http.MethodPost, signupPath, meta.RequestHash, http.StatusCreated, body)
+	})
+	if err != nil {
+		return SessionResult{}, err
+	}
+	return result, nil
+}
+
+func (s *Service) replaySignup(ctx context.Context, tx pgx.Tx, q *db.Queries, email string, meta RequestMeta, result *SessionResult) error {
+	user, err := q.GetUserByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if meta.IdempotencyKey == "" {
+		return apperr.EmailTaken()
+	}
+	entry, err := idempotency.Get(ctx, tx, uuidFrom(user.ID), meta.IdempotencyKey)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.EmailTaken()
+	}
+	if err != nil {
+		return err
+	}
+	var body []byte
+	var status int16
+	if status, body, err = idempotency.Resolve(entry, meta.RequestHash); err != nil {
+		return err
+	}
+	if status != http.StatusCreated {
+		return apperr.InternalError()
+	}
+	var session apigen.Session
+	if err = json.Unmarshal(body, &session); err != nil {
+		return err
+	}
+	refresh, err := s.reissueRefresh(ctx, q, user.ID)
+	if err != nil {
+		return err
+	}
+	*result = SessionResult{Session: session, RefreshToken: refresh, Replayed: true}
+	return nil
+}
+
+func (s *Service) reissueRefresh(ctx context.Context, q *db.Queries, userID pgtype.UUID) (string, error) {
+	session, err := q.GetLatestActiveSession(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	raw, err := s.newRefreshToken()
+	if err != nil {
+		return "", err
+	}
+	expires := refreshExpiry(s.now(), session.ExpiresAt.Time, s.cfg.RefreshTokenTTL)
+	if _, err = q.CreateRefreshToken(ctx, db.CreateRefreshTokenParams{SessionID: session.ID, TokenHash: hashToken(raw), ExpiresAt: pgTime(expires)}); err != nil {
+		return "", err
+	}
+	return raw, nil
+}

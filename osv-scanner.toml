@@ -1,0 +1,9 @@
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0215"
+effectiveUntil = 2027-03-21
+reason = "Maintenance advisory only. yrs 0.28 requires smallstr and has no replacement dependency release."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+effectiveUntil = 2027-03-21
+reason = "Maintenance advisory only. chrono is a disabled optional serde_with dependency recorded in Cargo.lock and is absent from cargo tree --target all."

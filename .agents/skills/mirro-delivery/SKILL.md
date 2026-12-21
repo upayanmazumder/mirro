@@ -38,7 +38,7 @@ Keep the repository and GHCR packages private until I35.
 4. Use the configured identity, Upayan Mazumder. Do not add Co-Authored-By trailers.
 5. Push with `git push -u origin HEAD`.
 6. Fill `.github/pull_request_template.md` with observed results.
-7. Include `Closes #<n>`, `## Summary`, `## Verification`, and `## Checklist`.
+7. Include `Closes #<n>` or `Part of #<n>`, `## Summary`, `## Verification`, and `## Checklist`.
 8. Open the PR with its milestone, `--label type:<type>`, and `--project "Mirro"`.
 9. Set the PR's Project fields to match the issue.
 

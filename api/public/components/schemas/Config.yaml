@@ -1,10 +1,14 @@
 type: object
 properties:
+  api_url:
+    type: string
+    format: uri
   sync_url:
     type: string
     format: uri
   github_enabled:
     type: boolean
 required:
+  - api_url
   - sync_url
   - github_enabled

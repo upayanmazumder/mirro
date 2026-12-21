@@ -1,19 +1,80 @@
 # Realtime protocol
 
-This page defines the WebSocket protocol between browsers and sync.
-Contributors read it before they change a client or the sync service.
-Issue #38 (I37) completes this page.
+Browsers connect to sync over binary WebSocket frames.
+Each board connection needs a short-lived API ticket and an allowed origin.
+Read this contract before changing a client or the sync service.
 
-## Scope
+## Connection and tickets
 
-This page covers these topics:
+Connect to `/v1/boards/{board_id}?ticket=<jwt>` on the sync host.
+The API signs tickets with HS256 and `MIRRO_REALTIME_TICKET_SECRET`.
+Claims are `sub`, `sid`, `bid`, `caps`, `name`, `color`, `scope`, `exp`, and `jti`.
+A board ticket has `scope=board`, the requested `bid`, and `board.read` in `caps`.
+The API issues it for 60 seconds. Expiry is checked at connection time, not during the session.
+A reconnect needs a fresh ticket.
 
-- The WebSocket URLs and realtime tickets.
-- Frame tags and event types.
-- Read-only roles.
-- Limits and close codes.
+Sync checks `Origin` before the upgrade.
+It must match `MIRRO_ALLOWED_ORIGINS` or the anchored `MIRRO_ALLOWED_ORIGIN_PATTERN`.
+A missing or disallowed origin receives HTTP 403.
+An invalid ticket closes the upgraded socket with 4401.
+A missing or deleted board closes it with 4404.
+Ticket claims and query strings are not logged.
+
+## Binary messages
+
+Frames contain one or more lib0 messages, in order.
+Document updates use the Yjs v1 encoding.
+The server uses `yrs::sync::Awareness`, `DefaultProtocol`, `Protocol`, and
+`protocol::{Message, MessageReader, SyncMessage}` from yrs 0.28.2.
+
+| Tag | Payload                                                                              |
+| --- | ------------------------------------------------------------------------------------ |
+| 0   | Sync message: step 1 carries a state vector, step 2 and update carry a Yjs v1 update |
+| 1   | Awareness update                                                                     |
+| 3   | Awareness query                                                                      |
+| 100 | Mirro event, encoded as a lib0 varString containing JSON                             |
+
+The server starts with sync step 1 and current awareness.
+A client sends its state vector, receives step 2, and sends its missing state.
+Updates from a local client use transaction origin `ws:{connection_id}`.
+The server echoes document updates only after Postgres commits them.
+Clients retain edits until this echo, and resend missing state after reconnect.
+The client must also send a final update on unload.
+
+Tag 100 decodes as `Message::Custom(100, payload)`.
+The byte-length prefix of lib0 varString matches the custom message buffer prefix.
+Event payloads follow the generated OpenAPI `RealtimeEvent` schema.
+The sync service sends its own `{type:"error",code}` events.
+The error code and close reason come from the [error catalog](errors.md).
+Client event and auth messages are not accepted.
+
+## Permissions and awareness
+
+Sync checks capabilities, not role names.
+Without `board.edit`, step 2 and update messages are dropped.
+Other valid messages in the frame still work.
+Each dropped frame produces `error` with `code=read_only`.
+The twentieth dropped frame closes the socket with 4403.
+
+Every awareness state must have `user.id` equal to ticket `sub`.
+One connection cannot take another connection's awareness client id.
+Sync removes a connection's awareness states when that connection leaves.
+Malformed protocol or awareness data produces a validation error and closes the socket.
+
+## Limits and shutdown
+
+- Maximum frame and reassembled message size: 2 MiB. Close code: 1009.
+- Maximum rate: 200 WebSocket messages in a one-second window. Close code: 4429.
+- Ping interval: 30 seconds. Close after 75 seconds without a pong.
+- Outgoing queues are bounded. A slow client disconnects and resynchronizes.
+- Shutdown flushes actors, closes sockets with 1012, and waits at most 20 seconds.
+
+The notifications socket and Valkey event subscriptions arrive in I14.
+That issue also supplies live membership and session revocation events.
+The board actor already polls durable remote updates every two seconds.
 
 ## Related
 
 - [Events](events.md)
 - [Realtime sync](../architecture/realtime-sync.md)
+- [Persistence](../architecture/persistence.md)

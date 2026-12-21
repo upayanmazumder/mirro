@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/auth/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/auth/db
+        sql_package: pgx/v5
+        emit_empty_slices: true

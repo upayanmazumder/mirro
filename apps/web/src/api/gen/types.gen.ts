@@ -120,7 +120,19 @@ export type Error = {
   };
 };
 
+export type ServiceStatus = "ok" | "unavailable";
+
+export type Readiness = {
+  status: ServiceStatus;
+  dependencies: {
+    postgres: ServiceStatus;
+    valkey: ServiceStatus;
+    sync: ServiceStatus;
+  };
+};
+
 export type Config = {
+  api_url: string;
   sync_url: string;
   github_enabled: boolean;
 };
@@ -710,9 +722,9 @@ export type GetReadinessErrors = {
    */
   500: Error;
   /**
-   * HTTP 503. See the error catalog.
+   * At least one dependency is unavailable.
    */
-  503: Error;
+  503: Readiness;
 };
 
 export type GetReadinessError = GetReadinessErrors[keyof GetReadinessErrors];
@@ -721,7 +733,7 @@ export type GetReadinessResponses = {
   /**
    * Successful response.
    */
-  200: Health;
+  200: Readiness;
 };
 
 export type GetReadinessResponse =

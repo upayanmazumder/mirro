@@ -82,7 +82,19 @@ export const zError = z.object({
   }),
 });
 
+export const zServiceStatus = z.enum(["ok", "unavailable"]);
+
+export const zReadiness = z.object({
+  status: zServiceStatus,
+  dependencies: z.object({
+    postgres: zServiceStatus,
+    valkey: zServiceStatus,
+    sync: zServiceStatus,
+  }),
+});
+
 export const zConfig = z.object({
+  api_url: z.url(),
   sync_url: z.url(),
   github_enabled: z.boolean(),
 });
@@ -682,7 +694,7 @@ export const zGetLivenessResponse = zHealth;
 /**
  * Successful response.
  */
-export const zGetReadinessResponse = zHealth;
+export const zGetReadinessResponse = zReadiness;
 
 /**
  * Successful response.
