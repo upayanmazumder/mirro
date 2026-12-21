@@ -1,0 +1,40 @@
+name: Feature
+description: Define a scoped Mirro change.
+title: "feat: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: State the user-visible result.
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirements
+      description: Name the M, G, or B requirements and link to docs/project/requirements.md. Use None for infrastructure work.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: List the implementation tasks as checkboxes.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: List observable results and the commands that check them.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Depends on
+      description: List blocking issue references. Use None when there are no dependencies.
+    validations:
+      required: true
