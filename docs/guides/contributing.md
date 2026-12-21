@@ -22,7 +22,7 @@ This page covers these topics:
 5. Implement one issue. Run only the checks that cover the change.
 6. Commit with a scoped Conventional Commit and a past-tense summary. Let the lefthook hooks complete.
 7. Push the branch. Never push to `main` or force-push.
-8. Open one pull request with `Closes #<n>`, Summary, Verification, and Checklist sections.
+8. Open one pull request with `Closes #<n>` or `Part of #<n>`, Summary, Verification, and Checklist sections.
 9. Apply the issue's `type:*` label and milestone. Add the pull request to Project **Mirro**.
 10. Copy the issue's Area, Requirement, and Priority fields to the pull request.
 11. Wait for the `CI` and `PR policy` checks. Fix failed checks on the same branch.
@@ -55,8 +55,10 @@ The end-to-end job runs only when the runtime images, smoke script, and browser 
 It uses the fixture AI provider and uploads the Playwright report.
 
 The `PR policy` check validates the title with commitlint.
-It also requires a closing issue reference in the body.
-Use `Closes #<n>`, `Fixes #<n>`, or `Resolves #<n>`.
+It also requires an issue reference in the body.
+Use `Closes #<n>`, `Fixes #<n>`, or `Resolves #<n>` when the pull request closes the issue.
+Use `Part of #<n>` when the pull request is one part of a larger issue.
+The referenced issue must exist and be open.
 A qualified reference such as `Closes upayanmazumder/mirro#<n>` also passes.
 Dependabot pull requests skip these two policy rules.
 
