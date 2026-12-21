@@ -42,5 +42,5 @@ tonic-prost-build = "0.14"
 [dev-dependencies]
 proptest = "1"
 rstest = "0.26"
-testcontainers-modules = { version = "0.14", features = ["postgres", "redis"] }
+testcontainers-modules = { version = "0.16", features = ["postgres"] }
 tokio-tungstenite = "0.29"

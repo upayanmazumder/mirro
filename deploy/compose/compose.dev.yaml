@@ -1,1 +1,35 @@
-services: {}
+services:
+  sync-a: &sync-dev
+    build:
+      target: dev
+    read_only: false
+    healthcheck:
+      test: [CMD, /src/target/debug/mirro-sync, health]
+      interval: 2s
+      timeout: 3s
+      start_period: 120s
+      retries: 30
+    volumes:
+      - sync-a-target:/src/target
+      - sync-registry:/usr/local/cargo/registry
+    develop:
+      watch:
+        - action: sync
+          path: ../../services/sync
+          target: /src/services/sync
+        - action: rebuild
+          path: ../../Cargo.lock
+        - action: rebuild
+          path: ../../Cargo.toml
+        - action: rebuild
+          path: ../../proto
+  sync-b:
+    <<: *sync-dev
+    volumes:
+      - sync-b-target:/src/target
+      - sync-registry:/usr/local/cargo/registry
+
+volumes:
+  sync-a-target:
+  sync-b-target:
+  sync-registry:
