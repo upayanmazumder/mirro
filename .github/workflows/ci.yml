@@ -121,6 +121,8 @@ jobs:
               - '.dockerignore'
               - 'Makefile'
               - '.github/workflows/ci.yml'
+            smoke:
+              - 'scripts/eval-smoke.sh'
       - name: Select changed areas that exist
         id: present
         env:
@@ -140,7 +142,7 @@ jobs:
           for file in services/api/Dockerfile services/sync/Dockerfile services/ai-worker/Dockerfile apps/web/Dockerfile scripts/eval-smoke.sh; do
             [ -f "$file" ] || ready=false
           done
-          if [ "$ready" = true ] && [ -d apps/web/e2e ] && { changed web || changed api || changed sync || changed worker || changed images; }; then
+          if [ "$ready" = true ] && [ -d apps/web/e2e ] && { changed web || changed api || changed sync || changed worker || changed images || changed smoke; }; then
             emit e2e true
           else
             emit e2e false
