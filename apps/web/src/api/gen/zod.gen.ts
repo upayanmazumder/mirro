@@ -168,7 +168,7 @@ export const zBoardObject = z.object({
 });
 
 export const zTemplate = z.object({
-  id: z.enum(["retro", "user-journey"]),
+  id: z.enum(["retro", "user-journey", "welcome"]),
   name: z.string(),
   objects: z.array(zBoardObject),
 });
@@ -268,7 +268,7 @@ export const zBoard = z.object({
   id: z.uuid(),
   workspace_id: z.uuid(),
   name: z.string(),
-  template: z.enum(["retro", "user-journey"]),
+  template: z.enum(["retro", "user-journey", "welcome"]),
   created_by: z.uuid(),
   created_at: z.iso.datetime(),
   updated_at: z.iso.datetime(),
@@ -283,7 +283,7 @@ export const zBoardList = z.object({
 
 export const zCreateBoardInput = z.object({
   name: z.string().min(1).max(200),
-  template: z.enum(["retro", "user-journey"]).optional(),
+  template: z.enum(["retro", "user-journey", "welcome"]).optional(),
 });
 
 export const zShareLink = z.object({
@@ -937,7 +937,7 @@ export const zListBoardsQuery = z.object({
   limit: z.int().gte(1).lte(200).optional().default(50),
   sort: z.enum(["-updated_at", "name", "-created_at"]).optional(),
   q: z.string().max(100).optional(),
-  template: z.enum(["retro", "user-journey"]).optional(),
+  template: z.enum(["retro", "user-journey", "welcome"]).optional(),
 });
 
 /**

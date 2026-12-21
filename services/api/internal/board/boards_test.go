@@ -107,11 +107,25 @@ func TestCreateBoardFromTemplate(t *testing.T) {
 func TestSeedDemoIdempotent(t *testing.T) {
 	f := newApp(t)
 	password := "demo-password-123"
-	if err := workspace.SeedDemo(t.Context(), f.pool, password); err != nil {
+	if err := workspace.SeedDemo(t.Context(), f.pool, password, f.applier); err != nil {
 		t.Fatal(err)
 	}
-	if err := workspace.SeedDemo(t.Context(), f.pool, password); err != nil {
+	if err := workspace.SeedDemo(t.Context(), f.pool, password, f.applier); err != nil {
 		t.Fatal(err)
+	}
+	if f.applier.count() != 2 {
+		t.Fatalf("demo boards applied %d times", f.applier.count())
+	}
+	for _, call := range f.applier.calls {
+		if call.origin != "template" {
+			t.Fatalf("seed origin=%q", call.origin)
+		}
+		if len(call.mutations) < 10 {
+			t.Fatalf("demo is not filled: %d notes", len(call.mutations))
+		}
+		if call.mutations[0].GetCreate().Text == "Went well" && len(call.mutations) != 15 {
+			t.Fatalf("retro has %d objects, want 15", len(call.mutations))
+		}
 	}
 	roles := map[string]string{}
 	rows, err := f.pool.Query(t.Context(), `SELECT u.email, wm.role FROM workspace_members wm JOIN users u ON u.id = wm.user_id JOIN workspaces w ON w.id = wm.workspace_id WHERE w.name = 'Mirro demo'`)
@@ -166,7 +180,7 @@ func TestSeedDemoIdempotent(t *testing.T) {
 	if !slices.Equal(boards, []string{"Sprint 42 retro|retro", "URL shortener design|"}) {
 		t.Fatalf("boards=%v", boards)
 	}
-	if err = workspace.SeedDemo(t.Context(), f.pool, ""); err == nil {
+	if err = workspace.SeedDemo(t.Context(), f.pool, "", f.applier); err == nil {
 		t.Fatal("empty demo password accepted")
 	}
 }

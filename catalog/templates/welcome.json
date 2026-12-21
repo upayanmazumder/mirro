@@ -1,0 +1,95 @@
+{
+  "id": "welcome",
+  "name": "Welcome to Mirro",
+  "objects": [
+    {
+      "id": "welcome-frame",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "w": 980,
+      "h": 620,
+      "text": "Start here"
+    },
+    {
+      "id": "welcome-note-0",
+      "type": "sticky",
+      "x": 24,
+      "y": 80,
+      "w": 220,
+      "h": 140,
+      "text": "Drag me anywhere.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-1",
+      "type": "sticky",
+      "x": 268,
+      "y": 80,
+      "w": 220,
+      "h": 140,
+      "text": "Double-click a note to edit it.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-2",
+      "type": "sticky",
+      "x": 512,
+      "y": 80,
+      "w": 220,
+      "h": 140,
+      "text": "Press S, then click to add a note.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-3",
+      "type": "sticky",
+      "x": 756,
+      "y": 80,
+      "w": 220,
+      "h": 140,
+      "text": "Select three notes, then ask Mo to group them.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-4",
+      "type": "sticky",
+      "x": 24,
+      "y": 244,
+      "w": 220,
+      "h": 140,
+      "text": "Type @ in a comment to mention someone.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-5",
+      "type": "sticky",
+      "x": 268,
+      "y": 244,
+      "w": 220,
+      "h": 140,
+      "text": "Press ? to see every shortcut.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-6",
+      "type": "sticky",
+      "x": 512,
+      "y": 244,
+      "w": 220,
+      "h": 140,
+      "text": "Right-click a note for more options.",
+      "parent": "welcome-frame"
+    },
+    {
+      "id": "welcome-note-7",
+      "type": "sticky",
+      "x": 756,
+      "y": 244,
+      "w": 220,
+      "h": 140,
+      "text": "Press Ctrl+K to find anything.",
+      "parent": "welcome-frame"
+    }
+  ]
+}

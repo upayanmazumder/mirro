@@ -15,6 +15,7 @@ properties:
     enum:
       - retro
       - user-journey
+      - welcome
   created_by:
     type: string
     format: uuid

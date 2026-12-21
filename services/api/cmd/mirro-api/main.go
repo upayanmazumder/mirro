@@ -23,6 +23,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/member"
 	"github.com/upayanmazumder/mirro/services/api/internal/notification"
 	"github.com/upayanmazumder/mirro/services/api/internal/object"
+	"github.com/upayanmazumder/mirro/services/api/internal/onboarding"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/httpserver"
@@ -91,7 +92,9 @@ func run(ctx context.Context, args []string) error {
 		}
 		defer pool.Close()
 		return seed(ctx, telemetry.Logger, []seeder{
-			func(ctx context.Context) error { return workspace.SeedDemo(ctx, pool, cfg.DemoPassword) },
+			func(ctx context.Context) error {
+				return workspace.SeedDemo(ctx, pool, cfg.DemoPassword, syncclient.New(cfg.SyncGRPCAddr))
+			},
 		})
 	case "serve":
 		migrate := flags.Bool("migrate", false, "Migrate before listening")
@@ -146,7 +149,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Postgres:     pool,
 		Valkey:       cache,
 		Sync:         syncHealth,
-		Auth:         auth.NewHandler(authService),
+		Auth:         auth.NewHandler(authService, onboarding.NewProvisioner(workspaceService, boardService), telemetry.Logger),
 		Workspace:    workspace.NewHandler(workspaceService, memberService, authorizer),
 		Board:        board.NewHandler(boardService, memberService, authorizer),
 		ShareLink:    sharelink.NewHandler(shareLinkService, authorizer),

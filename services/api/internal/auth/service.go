@@ -39,6 +39,7 @@ type SessionResult struct {
 	Session      apigen.Session
 	RefreshToken string
 	Replayed     bool
+	Created      bool
 }
 
 type Service struct {

@@ -15,7 +15,7 @@ func TestListTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	list := apigen.TemplateList(response.(apigen.ListTemplates200JSONResponse))
-	if len(list.Items) != 2 || list.NextCursor != nil {
+	if len(list.Items) != 3 || list.NextCursor != nil {
 		t.Fatalf("list=%+v", list)
 	}
 	retro := list.Items[0]

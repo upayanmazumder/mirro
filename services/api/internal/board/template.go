@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sync"
 
+	"google.golang.org/protobuf/types/known/structpb"
+
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncpb"
@@ -17,14 +19,17 @@ type templateFile struct {
 }
 
 type templateObject struct {
-	ID     string  `json:"id"`
-	Type   string  `json:"type"`
-	X      float64 `json:"x"`
-	Y      float64 `json:"y"`
-	W      float64 `json:"w"`
-	H      float64 `json:"h"`
-	Text   string  `json:"text"`
-	Parent *string `json:"parent"`
+	ID     string           `json:"id"`
+	Type   string           `json:"type"`
+	X      float64          `json:"x"`
+	Y      float64          `json:"y"`
+	W      float64          `json:"w"`
+	H      float64          `json:"h"`
+	Text   string           `json:"text"`
+	Parent *string          `json:"parent"`
+	Style  map[string]any   `json:"style,omitempty"`
+	From   *syncpb.Endpoint `json:"from,omitempty"`
+	To     *syncpb.Endpoint `json:"to,omitempty"`
 }
 
 var (
@@ -54,7 +59,7 @@ func (s *Service) ListTemplates() (apigen.TemplateList, error) {
 		return apigen.TemplateList{}, err
 	}
 	items := make([]apigen.Template, 0, len(files))
-	for _, id := range []string{"retro", "user-journey"} {
+	for _, id := range []string{"retro", "user-journey", "welcome"} {
 		file, ok := files[id]
 		if !ok {
 			continue
@@ -88,10 +93,26 @@ func templateMutations(template string) ([]*syncpb.Mutation, error) {
 		domain.Fields = []apperr.FieldError{{Field: "template", Code: "invalid_enum"}}
 		return nil, domain
 	}
-	objects := file.Objects
+	return mutationsFromObjects(file.Objects)
+}
+
+// TemplateMutations decodes embedded board content using the catalog template format.
+func TemplateMutations(data []byte) ([]*syncpb.Mutation, error) {
+	var file templateFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		return nil, err
+	}
+	return mutationsFromObjects(file.Objects)
+}
+
+func mutationsFromObjects(objects []templateObject) ([]*syncpb.Mutation, error) {
 	mutations := make([]*syncpb.Mutation, len(objects))
 	for i, object := range objects {
 		kind, err := objectType(object.Type)
+		if err != nil {
+			return nil, err
+		}
+		style, err := structpb.NewStruct(object.Style)
 		if err != nil {
 			return nil, err
 		}
@@ -104,6 +125,9 @@ func templateMutations(template string) ([]*syncpb.Mutation, error) {
 			H:      object.H,
 			Text:   object.Text,
 			Parent: object.Parent,
+			Style:  style,
+			From:   object.From,
+			To:     object.To,
 		}}}
 	}
 	return mutations, nil
