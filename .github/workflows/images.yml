@@ -3,6 +3,7 @@ name: Images
 on:
   push:
     branches: [main]
+    tags: ["v[0-9]*"]
     paths-ignore:
       - deploy/helm/mirro/values-prod-images.yaml
       - docs/**
@@ -37,6 +38,7 @@ jobs:
           install_args: trivy
           cache: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: startsWith(github.ref, 'refs/tags/v')
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Set the short commit SHA
         id: sha
@@ -55,10 +57,10 @@ jobs:
           context: .
           file: services/${{ matrix.service }}/Dockerfile
           target: runtime
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ startsWith(github.ref, 'refs/tags/v') && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: true
           tags: |
-            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:main
+            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
             ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:sha-${{ steps.sha.outputs.short }}
           sbom: true
           provenance: mode=max
