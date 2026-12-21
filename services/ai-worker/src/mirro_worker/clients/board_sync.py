@@ -190,6 +190,12 @@ def create_mutation(fields: dict[str, Any]) -> sync_pb2.Mutation:
     style = fields.get("style")
     if isinstance(style, dict):
         _dict_to_struct(cast(dict[str, Any], style), obj.style)
+    endpoint_from = fields.get("from")
+    if isinstance(endpoint_from, dict):
+        _dict_to_endpoint(cast(dict[str, Any], endpoint_from), getattr(obj, "from"))
+    endpoint_to = fields.get("to")
+    if isinstance(endpoint_to, dict):
+        _dict_to_endpoint(cast(dict[str, Any], endpoint_to), obj.to)
     return sync_pb2.Mutation(create=obj)
 
 
@@ -201,6 +207,22 @@ def update_mutation(object_id: str, fields: dict[str, Any]) -> sync_pb2.Mutation
 
 def delete_mutation(object_id: str) -> sync_pb2.Mutation:
     return sync_pb2.Mutation(delete=sync_pb2.DeleteMutation(id=object_id))
+
+
+def _dict_to_endpoint(endpoint: dict[str, Any], target: sync_pb2.Endpoint) -> None:
+    object_id = endpoint.get("objectId")
+    if isinstance(object_id, str) and object_id:
+        target.object_id = object_id
+    anchor = endpoint.get("anchor")
+    if isinstance(anchor, str):
+        for enum_value, label in ANCHOR_NAMES.items():
+            if label == anchor:
+                target.anchor = enum_value
+                break
+    x = endpoint.get("x")
+    y = endpoint.get("y")
+    target.x = float(x) if isinstance(x, int | float) else 0.0
+    target.y = float(y) if isinstance(y, int | float) else 0.0
 
 
 def _endpoint_to_dict(endpoint: sync_pb2.Endpoint) -> dict[str, Any]:

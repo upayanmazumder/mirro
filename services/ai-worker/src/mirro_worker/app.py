@@ -13,6 +13,7 @@ from mirro_worker.clients.internal_api import HttpInternalApi, InternalApi
 from mirro_worker.config import Config, ConfigError
 from mirro_worker.features import build_features
 from mirro_worker.features.base import Feature
+from mirro_worker.features.cluster import FastembedEmbedder
 from mirro_worker.health import health_handler, metrics_handler
 from mirro_worker.http_server import HttpServer
 from mirro_worker.llm.agents import AgentRunner, build_agent_set
@@ -101,7 +102,13 @@ def build_app(
     board_sync = GrpcBoardSync(config.sync_grpc_addr)
     if features is None:
         agents = AgentRunner(build_agent_set(build_model(config)))
-        features = build_features(agents, internal_api, board_sync)
+        embedder = FastembedEmbedder(config.embedding_model, config.model_cache_dir)
+        features = build_features(
+            agents,
+            internal_api,
+            board_sync,
+            embedder=embedder,
+        )
     return WorkerApp(
         config,
         backend=backend,
