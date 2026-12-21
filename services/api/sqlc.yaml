@@ -9,3 +9,66 @@ sql:
         out: internal/auth/db
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/authz/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/authz/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/workspace/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/workspace/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/board/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/board/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/member/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/member/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/sharelink/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/sharelink/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/realtime/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/realtime/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/eval/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/eval/db
+        sql_package: pgx/v5
+        emit_empty_slices: true

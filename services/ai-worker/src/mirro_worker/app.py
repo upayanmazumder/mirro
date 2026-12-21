@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import asyncio
+import signal
+from collections.abc import Mapping
+from typing import Any
+
+import structlog
+from valkey.asyncio import Valkey
+
+from mirro_worker.clients.board_sync import BoardSync, GrpcBoardSync
+from mirro_worker.clients.internal_api import HttpInternalApi, InternalApi
+from mirro_worker.config import Config, ConfigError
+from mirro_worker.features import build_features
+from mirro_worker.features.base import Feature
+from mirro_worker.health import health_handler, metrics_handler
+from mirro_worker.http_server import HttpServer
+from mirro_worker.llm.agents import AgentRunner, build_agent_set
+from mirro_worker.llm.providers import build_model
+from mirro_worker.log import configure_logging
+from mirro_worker.queue.consumer import (
+    STREAM_SPECS,
+    StreamBackend,
+    StreamConsumer,
+    ValkeyBackend,
+)
+from mirro_worker.queue.runner import JobRunner
+
+SHUTDOWN_GRACE_SECONDS = 20.0
+
+log = structlog.get_logger(__name__)
+
+
+class WorkerApp:
+    def __init__(
+        self,
+        config: Config,
+        *,
+        backend: StreamBackend,
+        internal_api: InternalApi,
+        board_sync: BoardSync,
+        features: Mapping[str, Feature[Any, Any]],
+    ) -> None:
+        self._config = config
+        self._backend = backend
+        self._internal_api = internal_api
+        self._board_sync = board_sync
+        self._features = features
+        self._health_server: HttpServer | None = None
+        self._metrics_server: HttpServer | None = None
+        self._consumers: list[StreamConsumer] = []
+
+    @property
+    def health_port(self) -> int:
+        return self._require_server(self._health_server)
+
+    @property
+    def metrics_port(self) -> int:
+        return self._require_server(self._metrics_server)
+
+    async def start(self) -> None:
+        self._health_server = HttpServer(
+            self._config.health_addr,
+            health_handler([self._backend.ping, self._internal_api.probe]),
+        )
+        self._metrics_server = HttpServer(self._config.metrics_addr, metrics_handler())
+        await self._health_server.start()
+        await self._metrics_server.start()
+        runner = JobRunner(self._internal_api, self._board_sync, self._features)
+        for spec in STREAM_SPECS:
+            consumer = StreamConsumer(
+                spec, self._backend, self._config.worker_consumer, runner
+            )
+            await consumer.start()
+            self._consumers.append(consumer)
+
+    async def stop(self) -> None:
+        for consumer in self._consumers:
+            await consumer.stop(SHUTDOWN_GRACE_SECONDS)
+        self._consumers.clear()
+        if self._health_server is not None:
+            await self._health_server.stop()
+        if self._metrics_server is not None:
+            await self._metrics_server.stop()
+        await self._backend.close()
+        await self._internal_api.close()
+        await self._board_sync.close()
+
+    @staticmethod
+    def _require_server(server: HttpServer | None) -> int:
+        if server is None:
+            raise RuntimeError("worker is not started")
+        return server.port
+
+
+def build_app(
+    config: Config, features: Mapping[str, Feature[Any, Any]] | None = None
+) -> WorkerApp:
+    backend = ValkeyBackend(Valkey.from_url(config.valkey_url))
+    internal_api = HttpInternalApi(config.api_internal_url, config.internal_token)
+    board_sync = GrpcBoardSync(config.sync_grpc_addr)
+    if features is None:
+        agents = AgentRunner(build_agent_set(build_model(config)))
+        features = build_features(agents, internal_api, board_sync)
+    return WorkerApp(
+        config,
+        backend=backend,
+        internal_api=internal_api,
+        board_sync=board_sync,
+        features=features,
+    )
+
+
+async def run(
+    config: Config, features: Mapping[str, Feature[Any, Any]] | None = None
+) -> None:
+    configure_logging(config.log_level)
+    app = build_app(config, features)
+    await app.start()
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    log.info("worker.started", consumer=config.worker_consumer)
+    await stop.wait()
+    log.info("worker.stopping")
+    await app.stop()
+
+
+def main() -> None:
+    try:
+        config = Config.from_env()
+    except ConfigError as exc:
+        raise SystemExit(f"config error: {exc}") from exc
+    asyncio.run(run(config))

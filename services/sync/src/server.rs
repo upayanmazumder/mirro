@@ -2,13 +2,13 @@
 use crate::{
     board::registry::Registry,
     config::Config,
-    fanout::LocalFanout,
+    fanout::{Fanout, ValkeyFanout},
     r#gen::{errors, sync::board_sync_server::BoardSyncServer},
     grpc,
     metrics::Metrics,
     persist::store::PostgresStore,
     ticket,
-    ws::connection,
+    ws::{connection, notifications},
 };
 use axum::{
     Router,
@@ -66,6 +66,39 @@ async fn upgrade(
             }
         })
 }
+async fn upgrade_notifications(
+    State(app): State<App>,
+    Query(query): Query<TicketQuery>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Response {
+    if !headers
+        .get("origin")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| app.config.allows_origin(v))
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let user = query
+        .ticket
+        .as_deref()
+        .and_then(|token| ticket::verify_notifications(&app.config, token).ok())
+        .and_then(|claims| Uuid::parse_str(&claims.sub).ok());
+    ws.max_message_size(notifications::max_message_size())
+        .max_frame_size(notifications::max_message_size())
+        .on_upgrade(move |socket| async move {
+            match user {
+                Some(user) => match app.registry.subscribe_notifications(user).await {
+                    Ok(subscription) => notifications::serve(socket, subscription).await,
+                    Err(error) => {
+                        tracing::warn!(%error, "notification subscription failed");
+                        connection::reject(socket, errors::INTERNAL_ERROR).await;
+                    }
+                },
+                None => connection::reject(socket, errors::UNAUTHENTICATED).await,
+            }
+        })
+}
 async fn ready(State(app): State<App>) -> StatusCode {
     if app.registry.ready().await {
         StatusCode::OK
@@ -89,9 +122,10 @@ async fn scrape_metrics(State(app): State<App>) -> Response {
 pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<()> {
     let metrics = Arc::new(Metrics::new()?);
     let store = Arc::new(PostgresStore::connect(&config.database_url, metrics.clone()).await?);
+    let fanout: Arc<dyn Fanout> = ValkeyFanout::connect(&config.valkey_url, &config.instance)?;
     let registry = Arc::new(Registry::new(
         store,
-        Arc::new(LocalFanout),
+        fanout,
         metrics.clone(),
         config.instance.clone(),
     ));
@@ -105,6 +139,7 @@ pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<
     };
     let http = Router::new()
         .route("/v1/boards/{id}", get(upgrade))
+        .route("/v1/notifications", get(upgrade_notifications))
         .route("/health/live", get(|| async { StatusCode::OK }))
         .route("/health/ready", get(ready))
         .with_state(app.clone());
