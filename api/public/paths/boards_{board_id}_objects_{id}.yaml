@@ -4,7 +4,6 @@ patch:
   tags:
     - object
   x-consumers:
-    - web
     - evaluator
   responses:
     "200":
@@ -53,7 +52,7 @@ delete:
   tags:
     - object
   x-consumers:
-    - web
+    - evaluator
   responses:
     "204":
       description: No content.

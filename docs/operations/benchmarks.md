@@ -69,8 +69,21 @@ Every editor converged and the object count matched the created edits.
 
 Latency includes the sync service persist buffer, which flushes every 100 milliseconds.
 The numbers use loopback networking and no TLS.
-The browser load time and pan frame benchmarks need the web realtime provider and the Playwright harness.
-They are recorded with the end-to-end suite in issue #37 (I36).
+
+### Browser performance
+
+The Chromium end-to-end test used the same host and the fixture AI provider.
+Playwright 1.66.1 ran Chromium 161.0.8219.4 against the Compose runtime images.
+The test created a new 2,000-object board in a 50-column grid.
+A new browser context kept HTTP and IndexedDB caches cold.
+
+| Measurement                       |   Result | Required limit |
+| --------------------------------- | -------: | -------------: |
+| Navigation to `mirro:board-ready` | 1,024 ms | Under 2,000 ms |
+| Three-second pan, p95 frame time  |  16.7 ms |    Under 20 ms |
+
+Run `pnpm --filter web exec playwright test e2e/perf.spec.ts --project=chromium`.
+The report annotations contain both measurements.
 
 ## Commands
 

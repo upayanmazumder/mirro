@@ -29,6 +29,7 @@ function setup(overrides: Partial<ShortcutContext> = {}) {
     undo,
     announce: vi.fn(),
     inCanvas: true,
+    center: { x: 1000, y: 1000 },
     ...overrides,
   };
   const press = (key: string, init: KeyboardEventInit = {}) => {
@@ -45,7 +46,7 @@ function setup(overrides: Partial<ShortcutContext> = {}) {
     const object = map === undefined ? null : readObject(map);
     return object === null ? null : { x: object.x, y: object.y };
   };
-  return { ctx, store, frame, child, press, position };
+  return { ctx, doc, store, frame, child, press, position };
 }
 
 describe("runShortcut", () => {
@@ -74,6 +75,18 @@ describe("runShortcut", () => {
     store.getState().select([child]);
     press("z", { ctrlKey: true });
     expect(store.getState().selection).toEqual([]);
+  });
+
+  it("places a shape at the middle of the view with Enter and opens its editor", () => {
+    const { doc, store, press, position } = setup();
+    store.getState().setTool("sticky");
+    expect(press("Enter").defaultPrevented).toBe(true);
+    const [id] = store.getState().selection;
+    expect(id).toBeDefined();
+    expect(position(id ?? "")).toEqual({ x: 900, y: 900 });
+    expect(store.getState().editing).toBe(id);
+    expect(store.getState().tool).toBe("select");
+    expect(objectsMap(doc).size).toBe(3);
   });
 
   it("leaves keys alone when focus is outside the canvas", () => {

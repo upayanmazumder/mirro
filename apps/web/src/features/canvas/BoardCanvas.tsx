@@ -177,11 +177,12 @@ export function BoardCanvas({
         className="bg-paper relative min-w-0 flex-1 touch-none overflow-hidden outline-offset-[-2px] select-none"
       >
         <p id={help} hidden>
-          Use the Objects panel to find objects. Press Enter on an object there
-          to show it here. Press the arrow keys to move the selected object 8
-          pixels. Hold Shift to move it 1 pixel. Press Enter to edit its text.
-          Press Delete to remove it. Press Control Z to undo and Control Shift Z
-          to redo. Press Escape to clear the selection.
+          Press S for a sticky note, then press Enter to add it in the middle of
+          the view. Use the Objects panel to find objects. Press Enter on an
+          object there to show it here. Press the arrow keys to move the
+          selected object 8 pixels. Hold Shift to move it 1 pixel. Press Enter
+          to edit its text. Press Delete to remove it. Press Control Z to undo
+          and Control Shift Z to redo. Press Escape to clear the selection.
         </p>
         <p role="status" className="sr-only">
           {message}

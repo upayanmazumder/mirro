@@ -36,6 +36,8 @@ export default defineConfig(({ isPreview }) => ({
   preview: { port: 5173, strictPort: true, proxy: apiProxy },
   test: {
     environment: "jsdom",
+    // Playwright runs the e2e specs against the stack, not Vitest.
+    exclude: ["e2e/**", "node_modules/**", "dist/**"],
     setupFiles: ["src/test/setup.ts"],
     restoreMocks: true,
     coverage: {
