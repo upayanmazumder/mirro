@@ -1,0 +1,206 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+MISE := mise exec --
+COMPOSE := docker compose -f deploy/compose/compose.yaml
+COMPOSE_DEV := $(COMPOSE) -f deploy/compose/compose.dev.yaml
+COMPOSE_ALL := $(COMPOSE) --profile tracing --profile ollama
+HELM_CHART := deploy/helm/mirro
+KUBE_VERSION := 1.34.0
+CRD_SCHEMAS := https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+BASE_URL ?= http://localhost:8080
+MODEL ?= qwen2.5:3b
+LOAD_ARGS ?=
+
+# Aggregate targets cover only the areas whose code exists, so they pass while later issues add services.
+web_marker := apps/web/package.json
+api_marker := services/api/go.mod
+sync_marker := services/sync/Cargo.toml
+worker_marker := services/ai-worker/src
+contracts_marker := api/public/openapi.yaml proto
+helm_marker := $(HELM_CHART)/Chart.yaml
+PRESENT := $(foreach a,web api sync worker contracts helm,$(if $(wildcard $($(a)_marker)),$(a)))
+IMAGES := $(foreach s,api sync ai-worker,$(if $(wildcard services/$(s)/Dockerfile),$(s)))
+DEV_WATCH := $(if $(shell grep -l 'develop:' deploy/compose/compose.dev.yaml),--watch)
+
+.PHONY: help
+help: ## List the targets
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-16s %s\n", $$1, $$2}'
+
+.PHONY: setup
+setup: ## Install the pinned toolchains, dependencies, and git hooks
+	@command -v mise >/dev/null 2>&1 || { echo "mise is missing. Install it from https://mise.jdx.dev/getting-started.html"; exit 1; }
+	@docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is missing. Install it from https://docs.docker.com/compose/install/"; exit 1; }
+	mise trust --yes
+	mise install
+	rustup toolchain install
+	$(MISE) pnpm install --frozen-lockfile
+	$(MISE) uv sync --directory services/ai-worker
+	$(MISE) lefthook install
+
+.env:
+	scripts/env.sh
+
+.PHONY: env
+env: .env ## Create .env from .env.example once (never overwrites)
+
+.PHONY: gen
+gen: ## Regenerate code from the catalogs, OpenAPI specs, and protobuf
+ifneq ($(wildcard tools/codegen),)
+	$(MISE) go run ./tools/codegen
+endif
+ifneq ($(wildcard api/public/openapi.yaml),)
+	$(MISE) pnpm exec redocly bundle api/public/openapi.yaml -o api/.bundled/public.yaml
+	$(MISE) pnpm exec redocly bundle api/internal/openapi.yaml -o api/.bundled/internal.yaml
+ifneq ($(wildcard $(api_marker)),)
+	$(MISE) oapi-codegen -generate types,strict-server,std-http -package apigen -o services/api/internal/apigen/apigen.gen.go api/.bundled/public.yaml
+	$(MISE) oapi-codegen -generate types,strict-server,std-http -package internalapigen -o services/api/internal/internalapigen/internalapigen.gen.go api/.bundled/internal.yaml
+endif
+ifneq ($(wildcard apps/web/openapi-ts.config.ts),)
+	$(MISE) pnpm --filter web exec openapi-ts
+endif
+ifneq ($(wildcard $(worker_marker)),)
+	$(MISE) uv run --directory services/ai-worker datamodel-codegen --input ../../api/.bundled/internal.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output src/mirro_worker/gen/internal_api.py
+endif
+endif
+ifneq ($(wildcard buf.gen.yaml),)
+	$(MISE) buf generate
+endif
+
+.PHONY: dev
+dev: .env ## Start the stack with hot reload (needs only Docker and make)
+	$(COMPOSE_DEV) up --build $(DEV_WATCH)
+
+.PHONY: stack
+stack: .env ## Start the hardened runtime images in the background
+	$(COMPOSE) up -d --build --wait
+
+.PHONY: down
+down: ## Stop the stack and keep the data volumes
+	$(COMPOSE_ALL) down
+
+.PHONY: reset
+reset: ## Stop the stack and delete the data volumes (asks first)
+	@read -r -p "Delete all local Mirro data? [y/N] " answer; [ "$$answer" = y ] || [ "$$answer" = Y ] || { echo "Canceled."; exit 1; }
+	$(COMPOSE_ALL) down -v
+
+.PHONY: logs
+logs: ## Follow the stack logs
+	$(COMPOSE_ALL) logs -f --tail=200
+
+.PHONY: ollama-pull
+ollama-pull: ## Pull a model into the ollama profile (MODEL=qwen2.5:3b)
+	$(COMPOSE) --profile ollama exec ollama ollama pull $(MODEL)
+
+.PHONY: migrate
+migrate: ## Run the database migrations
+	$(COMPOSE) run --rm api migrate
+
+.PHONY: seed
+seed: ## Seed the demo data
+	$(COMPOSE) run --rm api seed
+
+.PHONY: lint
+lint: $(addprefix lint-,$(PRESENT)) ## Lint every area that exists
+
+.PHONY: test
+test: $(addprefix test-,$(filter-out contracts,$(PRESENT))) ## Test every area that exists
+
+.PHONY: lint-web test-web web-check
+lint-web:
+	$(MISE) pnpm -r --if-present run lint
+	$(MISE) pnpm -r --if-present run typecheck
+	$(MISE) pnpm -r --if-present run knip
+test-web:
+	$(MISE) pnpm -r --if-present run test
+web-check: lint-web test-web ## Lint, test, and build the web app and packages
+	$(MISE) pnpm -r --if-present run build
+
+.PHONY: lint-api test-api api-check
+lint-api:
+	cd services/api && $(MISE) golangci-lint fmt --diff ./...
+	cd services/api && $(MISE) golangci-lint run ./...
+	cd services/api && $(MISE) go mod tidy -diff
+	cd services/api && dead="$$($(MISE) deadcode -test ./...)" && { [ -z "$$dead" ] || { echo "$$dead"; exit 1; }; }
+test-api:
+	cd services/api && $(MISE) go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./...
+api-check: lint-api test-api ## Lint and test the API service
+
+.PHONY: lint-sync test-sync sync-check
+lint-sync:
+	cargo fmt --all --check
+	cargo clippy --workspace --all-targets --locked -- -D warnings
+	$(MISE) cargo machete
+test-sync:
+	$(MISE) cargo llvm-cov --workspace --locked --fail-under-lines 80
+sync-check: lint-sync test-sync ## Lint and test the Rust crates
+
+.PHONY: lint-worker test-worker worker-check
+lint-worker:
+	cd services/ai-worker && $(MISE) uv sync --frozen
+	cd services/ai-worker && $(MISE) uv run ruff check
+	cd services/ai-worker && $(MISE) uv run ruff format --check
+	cd services/ai-worker && $(MISE) uv run pyright
+	cd services/ai-worker && $(MISE) uv run deptry src
+	cd services/ai-worker && $(MISE) uv run vulture src --min-confidence 80
+	cd services/ai-worker && $(MISE) uv run lint-imports
+test-worker:
+	cd services/ai-worker && $(MISE) uv run pytest
+worker-check: lint-worker test-worker ## Lint and test the AI worker
+
+.PHONY: lint-contracts contracts-check
+lint-contracts:
+	cd api && $(MISE) pnpm exec redocly lint
+	$(MISE) buf lint
+contracts-check: lint-contracts ## Lint the contracts and check that generated files are current
+	$(MAKE) gen
+	git diff --exit-code
+
+.PHONY: lint-helm test-helm helm-check
+lint-helm:
+	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml
+	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml
+	@out="$$(mktemp -d)" && trap 'rm -rf "$$out"' EXIT && \
+	  $(MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml > "$$out/local.yaml" && \
+	  $(MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml > "$$out/prod.yaml" && \
+	  for f in "$$out/local.yaml" "$$out/prod.yaml"; do \
+	    $(MISE) kubeconform -strict -summary -kubernetes-version $(KUBE_VERSION) -schema-location default -schema-location '$(CRD_SCHEMAS)' "$$f" && \
+	    $(MISE) kube-linter lint "$$f" || exit 1; \
+	  done
+test-helm:
+	$(MISE) helm unittest $(HELM_CHART)
+helm-check: lint-helm test-helm ## Lint, validate, and test the Helm chart
+
+.PHONY: e2e
+e2e: stack ## Run the Playwright suite against the runtime stack
+	$(MISE) pnpm --filter web exec playwright test --project=chromium
+
+.PHONY: load
+load: ## Run the load generator (LOAD_ARGS=...)
+	cargo run --release --locked -p mirro-loadgen -- $(LOAD_ARGS)
+
+.PHONY: images
+images: ## Build every service's runtime image as mirro/<svc>:dev
+	@for svc in $(IMAGES); do \
+	  docker build --target runtime -t "mirro/$$svc:dev" -f "services/$$svc/Dockerfile" . || exit 1; \
+	done
+
+.PHONY: k8s-local
+k8s-local: .env ## Deploy the chart to a local k3d cluster
+	$(MISE) k3d cluster get mirro >/dev/null 2>&1 || $(MISE) k3d cluster create mirro -p "80:80@loadbalancer" --wait
+	$(MAKE) images
+	$(MISE) k3d image import -c mirro mirro/api:dev mirro/sync:dev mirro/ai-worker:dev
+	$(MISE) kubectl create namespace mirro --dry-run=client -o yaml | $(MISE) kubectl apply -f -
+	$(MISE) kubectl -n mirro create secret generic mirro-secrets --from-env-file=.env --dry-run=client -o yaml | $(MISE) kubectl apply -f -
+	$(MISE) helm upgrade --install mirro $(HELM_CHART) -n mirro --create-namespace -f $(HELM_CHART)/values-local.yaml --wait
+
+.PHONY: k8s-local-down
+k8s-local-down: ## Delete the local k3d cluster
+	$(MISE) k3d cluster delete mirro
+
+.PHONY: smoke
+smoke: ## Run the evaluator smoke test (BASE_URL=http://localhost:8080)
+	scripts/eval-smoke.sh $(BASE_URL)
+
+.PHONY: verify
+verify: lint test $(filter contracts-check helm-check,$(addsuffix -check,$(PRESENT))) images ## Run every check that CI runs

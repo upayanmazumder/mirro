@@ -1,0 +1,81 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errchkjson
+    - errorlint
+    - exhaustive
+    - gosec
+    - misspell
+    - modernize
+    - nilerr
+    - nilnesserr
+    - noctx
+    - nolintlint
+    - promlinter
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - thelper
+    - tparallel
+    - unconvert
+    - usestdlibvars
+    - usetesting
+  settings:
+    depguard:
+      rules:
+        features:
+          files:
+            - "**/internal/auth/**"
+            - "**/internal/oauth/**"
+            - "**/internal/workspace/**"
+            - "**/internal/board/**"
+            - "**/internal/sharelink/**"
+            - "**/internal/object/**"
+            - "**/internal/version/**"
+            - "**/internal/comment/**"
+            - "**/internal/notification/**"
+            - "**/internal/aijob/**"
+            - "**/internal/eval/**"
+            - "**/internal/realtime/**"
+          deny:
+            - pkg: github.com/upayanmazumder/mirro/services/api/internal/httpapi
+              desc: feature packages must not import the composition layer
+    exhaustive:
+      default-signifies-exhaustive: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    sloglint:
+      no-mixed-args: true
+    thelper:
+      # Helpers keep the t name used across the code base. Only the t.Helper call is required.
+      test: { name: false, begin: true }
+      benchmark: { name: false, begin: true }
+      tb: { name: false, begin: true }
+      fuzz: { name: false, begin: true }
+    usetesting:
+      context-background: true
+      context-todo: true
+    gosec:
+      excludes:
+        - G104 # unchecked errors are already covered by errcheck
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx]
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/upayanmazumder/mirro

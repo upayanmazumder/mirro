@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/target
+**/.venv
+**/dist
+**/coverage
+**/__pycache__
+api/.bundled

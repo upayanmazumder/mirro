@@ -1,0 +1,51 @@
+name: mirro
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    # Local-only credentials. The port binds to 127.0.0.1, and real secrets live in the cluster repository.
+    environment:
+      POSTGRES_USER: mirro
+      POSTGRES_PASSWORD: mirro
+      POSTGRES_DB: mirro
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U mirro -d mirro]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:8.1.13-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+    command: [valkey-server, --appendonly, "yes"]
+    ports:
+      - 127.0.0.1:6379:6379
+    volumes:
+      - valkeydata:/data
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    profiles: [tracing]
+    ports:
+      - 127.0.0.1:16686:16686
+
+  ollama:
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    profiles: [ollama]
+    ports:
+      - 127.0.0.1:11434:11434
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  pgdata:
+  valkeydata:
+  ollama:

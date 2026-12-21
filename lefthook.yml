@@ -1,0 +1,30 @@
+lefthook: mise exec -- lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob: "*.{md,json,yaml,yml,ts,tsx,css}"
+      run: mise exec -- pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+    go-fmt:
+      root: services/api/
+      glob: "*.go"
+      run: mise exec -- golangci-lint fmt {staged_files}
+      stage_fixed: true
+    rust-fmt:
+      glob: "*.rs"
+      run: cargo fmt --all
+      stage_fixed: true
+    ruff:
+      root: services/ai-worker/
+      glob: "*.py"
+      run: mise exec -- uv run ruff format {staged_files} && mise exec -- uv run ruff check --fix {staged_files}
+      stage_fixed: true
+    gitleaks:
+      run: mise exec -- gitleaks git --staged --redact
+
+commit-msg:
+  commands:
+    commitlint:
+      run: mise exec -- pnpm exec commitlint --edit {1}
