@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
-import type { OverlayCamera } from "./camera";
+import { toWorld, type OverlayCamera } from "./camera";
 import { useLocalPresence, usePeers } from "./hooks";
 import { RemoteCursors } from "./RemoteCursors";
 import { RemoteSelections } from "./RemoteSelections";
@@ -17,7 +17,7 @@ type Props = {
 
 /**
  * Shows remote cursors and selection outlines, and publishes this user's cursor and selection.
- * Mount it as the last child of the canvas element, so it covers the canvas and reads pointer moves on it.
+ * Mount it in the canvas layer, so it covers the canvas.
  */
 export function PresenceOverlay({
   awareness,
@@ -33,24 +33,21 @@ export function PresenceOverlay({
   useEffect(() => presence.setSelection(selection), [presence, selection]);
 
   useEffect(() => {
-    const surface = ref.current?.parentElement;
-    if (!surface) return;
+    const element = ref.current;
+    if (!element) return;
+    let inside = false;
+    // The overlay lets pointer events through to the canvas, so it reads moves from the window.
     const onMove = (event: PointerEvent) => {
-      const box = surface.getBoundingClientRect();
-      presence.setCursor(
-        camera.toWorld({
-          x: event.clientX - box.left,
-          y: event.clientY - box.top,
-        }),
-      );
+      const box = element.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      const y = event.clientY - box.top;
+      const within = x >= 0 && y >= 0 && x <= box.width && y <= box.height;
+      if (within) presence.setCursor(toWorld(camera, { x, y }));
+      else if (inside) presence.setCursor(null);
+      inside = within;
     };
-    const onLeave = () => presence.setCursor(null);
-    surface.addEventListener("pointermove", onMove);
-    surface.addEventListener("pointerleave", onLeave);
-    return () => {
-      surface.removeEventListener("pointermove", onMove);
-      surface.removeEventListener("pointerleave", onLeave);
-    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
   }, [presence, camera]);
 
   return (

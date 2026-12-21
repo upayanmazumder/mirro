@@ -4,6 +4,8 @@ import { configQuery } from "../../api/client";
 import { openBoardRealtime, type BoardRealtime } from "./connection";
 import type { ConnectionStatus, MirroProvider } from "./provider";
 
+export type { BoardRealtime } from "./connection";
+
 const open = new Map<string, BoardRealtime>();
 
 /**

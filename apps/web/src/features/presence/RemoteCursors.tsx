@@ -1,5 +1,5 @@
 import { MousePointer2 } from "lucide-react";
-import type { OverlayCamera } from "./camera";
+import { toScreen, type OverlayCamera } from "./camera";
 import type { Peer } from "./state";
 
 export function RemoteCursors({
@@ -11,7 +11,7 @@ export function RemoteCursors({
 }) {
   return peers.map((peer) => {
     if (!peer.cursor) return null;
-    const point = camera.toScreen(peer.cursor);
+    const point = toScreen(camera, peer.cursor);
     return (
       <div
         key={peer.clientId}
