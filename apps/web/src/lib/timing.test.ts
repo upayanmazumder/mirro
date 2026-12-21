@@ -1,0 +1,43 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { debounce } from "./timing";
+
+describe("debounce", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("runs once with the last arguments after the input pauses", () => {
+    const fn = vi.fn();
+    const debounced = debounce(500, fn);
+    debounced("a");
+    vi.advanceTimersByTime(300);
+    debounced("b");
+    vi.advanceTimersByTime(499);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledExactlyOnceWith("b");
+  });
+
+  it("runs a pending call at once on flush and only once", () => {
+    const fn = vi.fn();
+    const debounced = debounce(500, fn);
+    debounced("a");
+    debounced.flush();
+    vi.advanceTimersByTime(1000);
+    expect(fn).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
+  it("does nothing on flush when no call is pending", () => {
+    const fn = vi.fn();
+    debounce(500, fn).flush();
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("drops a pending call on cancel", () => {
+    const fn = vi.fn();
+    const debounced = debounce(500, fn);
+    debounced("a");
+    debounced.cancel();
+    vi.advanceTimersByTime(1000);
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
