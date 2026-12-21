@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,6 +12,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
+	"github.com/upayanmazumder/mirro/services/api/internal/syncpb"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace/db"
 )
 
@@ -41,7 +43,12 @@ var demoBoards = []demoBoard{
 	{name: "URL shortener design"},
 }
 
-func SeedDemo(ctx context.Context, pool *pgxpool.Pool, password string) error {
+type DemoSync interface {
+	GetObjects(context.Context, uuid.UUID) ([]*syncpb.BoardObject, error)
+	ApplyMutations(context.Context, uuid.UUID, uuid.UUID, string, []*syncpb.Mutation) ([]string, string, error)
+}
+
+func SeedDemo(ctx context.Context, pool *pgxpool.Pool, password string, sync DemoSync) error {
 	if password == "" {
 		return errors.New("demo password is required")
 	}
@@ -49,7 +56,8 @@ func SeedDemo(ctx context.Context, pool *pgxpool.Pool, password string) error {
 	if err != nil {
 		return err
 	}
-	return postgres.InTx(ctx, pool, func(tx pgx.Tx) error {
+	var workspaceID, ownerID pgtype.UUID
+	err = postgres.InTx(ctx, pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		users, err := upsertDemoUsers(ctx, q, passwordHash)
 		if err != nil {
@@ -68,8 +76,14 @@ func SeedDemo(ctx context.Context, pool *pgxpool.Pool, password string) error {
 				return err
 			}
 		}
-		return ensureDemoBoards(ctx, q, demoWorkspace.ID, owner.ID)
+		workspaceID, ownerID = demoWorkspace.ID, owner.ID
+		return ensureDemoBoards(ctx, q, workspaceID, ownerID)
 	})
+	if err != nil {
+		return err
+	}
+	// Sync must see committed metadata before it loads a newly created board.
+	return fillDemoBoards(ctx, db.New(pool), workspaceID, ownerID, sync)
 }
 
 func upsertDemoUsers(ctx context.Context, q *db.Queries, passwordHash string) ([]db.User, error) {

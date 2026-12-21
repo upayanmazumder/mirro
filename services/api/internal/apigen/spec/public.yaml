@@ -873,6 +873,7 @@ paths:
             enum:
               - retro
               - user-journey
+              - welcome
     post:
       operationId: createBoard
       summary: Create a board
@@ -2554,6 +2555,7 @@ components:
           enum:
             - retro
             - user-journey
+            - welcome
         name:
           type: string
         objects:
@@ -2847,6 +2849,7 @@ components:
           enum:
             - retro
             - user-journey
+            - welcome
         created_by:
           type: string
           format: uuid
@@ -2904,6 +2907,7 @@ components:
           enum:
             - retro
             - user-journey
+            - welcome
       required:
         - name
     ShareLink:

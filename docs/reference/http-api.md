@@ -125,6 +125,9 @@ The object GET returns `{objects: [...]}`.
 Create and patch ignore unknown fields and validate the supported finite coordinates and text limits.
 Object changes must use the same CRDT as browser changes.
 The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions through the sync service.
+The catalog includes Retrospective, User journey, and Welcome to Mirro.
+Sign-up and the first GitHub sign-in create a personal workspace and a welcome board.
+A welcome-board failure does not prevent sign-in.
 
 ## Related
 

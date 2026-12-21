@@ -44,7 +44,7 @@ func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta Req
 		if err != nil {
 			return err
 		}
-		result = SessionResult{Session: session, RefreshToken: refresh}
+		result = SessionResult{Session: session, RefreshToken: refresh, Created: true}
 		if meta.IdempotencyKey == "" {
 			return nil
 		}

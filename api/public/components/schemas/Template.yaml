@@ -5,6 +5,7 @@ properties:
     enum:
       - retro
       - user-journey
+      - welcome
   name:
     type: string
   objects:
