@@ -194,7 +194,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: cargo:cargo-llvm-cov github:bnjbvr/cargo-machete
+          install_args: rust cargo:cargo-llvm-cov github:bnjbvr/cargo-machete
       - run: rustup show
       - run: rustup component add llvm-tools-preview
       - run: make sync-check
@@ -433,7 +433,7 @@ jobs:
         name: Scan Rust dependencies
         run: |
           if [ -f Cargo.lock ] && [ -f services/sync/Cargo.toml ]; then
-            mise install cargo:cargo-deny
+            mise install rust cargo:cargo-deny
             mise exec -- cargo deny check
           fi
       - run: trivy fs --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .

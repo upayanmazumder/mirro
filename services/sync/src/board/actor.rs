@@ -1,0 +1,273 @@
+mod connection;
+#[cfg(test)]
+mod tests;
+
+use super::schema;
+use crate::{
+    fanout::Fanout,
+    r#gen::{errors, sync::BoardObject},
+    metrics::Metrics,
+    persist::store::{BoardStore, Loaded, StoreError, Version},
+    ticket::Claims,
+    ws::{limits::Limits, protocol},
+};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+    time::Duration,
+};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::{Instant, MissedTickBehavior},
+};
+use uuid::Uuid;
+use yrs::{
+    Doc, ReadTxn, StateVector, Transact, Update,
+    sync::{Awareness, protocol::Message},
+    updates::decoder::Decode,
+};
+
+pub(crate) enum Output {
+    Binary(axum::body::Bytes),
+    Close(u16, &'static str),
+}
+pub(crate) type Reply<T> = oneshot::Sender<Result<T, StoreError>>;
+pub(crate) enum Command {
+    Join {
+        id: Uuid,
+        claims: Claims,
+        output: mpsc::Sender<Output>,
+        reply: Reply<()>,
+    },
+    Leave(Uuid),
+    Frame(Uuid, Vec<Message>),
+    Objects(Reply<Vec<BoardObject>>),
+    Save {
+        name: String,
+        kind: String,
+        user: Option<Uuid>,
+        reply: Reply<Uuid>,
+    },
+    Shutdown(Reply<()>),
+}
+struct Connection {
+    claims: Claims,
+    output: mpsc::Sender<Output>,
+    limits: Limits,
+    clients: HashSet<yrs::block::ClientID>,
+}
+pub(crate) struct BoardActor {
+    id: Uuid,
+    awareness: Awareness,
+    connections: HashMap<Uuid, Connection>,
+    store: Arc<dyn BoardStore>,
+    fanout: Arc<dyn Fanout>,
+    metrics: Arc<Metrics>,
+    instance: String,
+    last_seen: i64,
+    pending: Vec<Vec<u8>>,
+    pending_bytes: usize,
+    idle_since: Instant,
+    last_version: Instant,
+    dirty: bool,
+}
+impl BoardActor {
+    pub(crate) fn load(
+        id: Uuid,
+        loaded: Loaded,
+        store: Arc<dyn BoardStore>,
+        fanout: Arc<dyn Fanout>,
+        metrics: Arc<Metrics>,
+        instance: String,
+    ) -> Result<Self, StoreError> {
+        let mut actor = Self {
+            id,
+            awareness: Awareness::new(Doc::new()),
+            connections: HashMap::new(),
+            store,
+            fanout,
+            metrics,
+            instance,
+            last_seen: 0,
+            pending: Vec::new(),
+            pending_bytes: 0,
+            idle_since: Instant::now(),
+            last_version: Instant::now(),
+            dirty: false,
+        };
+        actor
+            .apply_loaded(loaded, false)
+            .map_err(StoreError::Other)?;
+        Ok(actor)
+    }
+    fn apply_loaded(&mut self, loaded: Loaded, catchup: bool) -> anyhow::Result<()> {
+        if let Some(snapshot) = loaded.snapshot {
+            let data = zstd::decode_all(snapshot.as_slice())?;
+            self.apply(&data, "remote")?;
+            if catchup {
+                self.metrics.updates.with_label_values(&["remote"]).inc();
+                self.broadcast(&protocol::update(&data).into());
+            }
+        }
+        self.last_seen = self.last_seen.max(loaded.upto);
+        for row in loaded.updates {
+            if !catchup || row.instance_id != self.instance {
+                self.apply(&row.data, "remote")?;
+                if catchup {
+                    self.metrics.updates.with_label_values(&["remote"]).inc();
+                    self.broadcast(&protocol::update(&row.data).into());
+                }
+            }
+            self.last_seen = self.last_seen.max(row.seq);
+        }
+        Ok(())
+    }
+    fn apply(&self, bytes: &[u8], origin: &str) -> anyhow::Result<()> {
+        self.awareness
+            .doc()
+            .transact_mut_with(origin)
+            .apply_update(Update::decode_v1(bytes)?)?;
+        Ok(())
+    }
+    pub(crate) async fn run(mut self, mut commands: mpsc::Receiver<Command>) {
+        self.metrics.boards.inc();
+        let mut flush = tokio::time::interval(Duration::from_millis(100));
+        let mut catchup = tokio::time::interval(Duration::from_secs(2));
+        flush.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        catchup.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        loop {
+            tokio::select! {
+                command=commands.recv()=>match command {
+                    Some(Command::Shutdown(reply))=>{
+                        let result=self.flush().await;
+                        self.close_all(1012,"Service restart");
+                        let _=reply.send(result);
+                        break;
+                    }
+                    Some(command)=>self.command(command).await,
+                    None=>{ if let Err(error)=self.flush().await {tracing::error!(%error,"final board flush failed");} break; }
+                },
+                _=flush.tick()=>{
+                    if let Err(error)=self.flush().await {tracing::error!(%error,board=%self.id,"board flush failed");}
+                    if self.connections.is_empty() && self.idle_since.elapsed()>=Duration::from_mins(1) && self.pending.is_empty() {break;}
+                },
+                _=catchup.tick()=>{
+                    if let Err(error)=self.catchup().await {tracing::error!(%error,board=%self.id,"board catch-up failed");}
+                    if self.dirty && self.last_version.elapsed()>=Duration::from_mins(10) {
+                        match self.save("Automatic version","auto",None).await {
+                            Ok(_)=>{self.last_version=Instant::now(); self.dirty=false;},
+                            Err(error)=>tracing::error!(%error,"auto version failed"),
+                        }
+                    }
+                }
+            }
+        }
+        self.close_all(1012, "Service restart");
+        self.metrics.boards.dec();
+    }
+    async fn command(&mut self, command: Command) {
+        match command {
+            Command::Join {
+                id,
+                claims,
+                output,
+                reply,
+            } => {
+                let result = protocol::initial(&self.awareness)
+                    .map_err(StoreError::Other)
+                    .and_then(|initial| {
+                        output
+                            .try_send(Output::Binary(initial.into()))
+                            .map_err(|e| StoreError::Other(e.into()))?;
+                        self.connections.insert(
+                            id,
+                            Connection {
+                                claims,
+                                output,
+                                limits: Limits::default(),
+                                clients: HashSet::new(),
+                            },
+                        );
+                        self.metrics.connections.inc();
+                        Ok(())
+                    });
+                let _ = reply.send(result);
+            }
+            Command::Leave(id) => self.leave(id),
+            Command::Frame(id, messages) => {
+                if let Err(error) = self.frame(id, messages).await {
+                    tracing::warn!(%error,"board frame rejected");
+                    self.send(
+                        id,
+                        Output::Binary(protocol::error(errors::VALIDATION_ERROR).into()),
+                    );
+                    self.send(id, Output::Close(1002, errors::VALIDATION_ERROR.code));
+                }
+            }
+            Command::Objects(reply) => {
+                let _ = reply.send(self.catchup().await.and_then(|()| {
+                    schema::objects(self.awareness.doc()).map_err(StoreError::Other)
+                }));
+            }
+            Command::Save {
+                name,
+                kind,
+                user,
+                reply,
+            } => {
+                let _ = reply.send(self.save(&name, &kind, user).await);
+            }
+            Command::Shutdown(_) => unreachable!("shutdown is handled by the actor loop"),
+        }
+    }
+    async fn flush(&mut self) -> Result<(), StoreError> {
+        if self.pending.is_empty() {
+            return Ok(());
+        }
+        let _timer = self.metrics.flush.start_timer();
+        let merged = yrs::merge_updates_v1(self.pending.iter().map(Vec::as_slice))
+            .map_err(anyhow::Error::from)?;
+        self.store.append(self.id, &merged, &self.instance).await?;
+        self.pending.clear();
+        self.pending_bytes = 0;
+        self.broadcast(&protocol::update(&merged).into());
+        if let Err(error) = self.fanout.publish(self.id, false, &merged).await {
+            tracing::warn!(%error,"fan-out publish failed");
+        }
+        if let Err(error) = self.store.compact(self.id).await {
+            tracing::error!(%error,"board compaction failed");
+        }
+        Ok(())
+    }
+    async fn catchup(&mut self) -> Result<(), StoreError> {
+        let loaded = self.store.load(self.id, self.last_seen).await?;
+        self.apply_loaded(loaded, true).map_err(StoreError::Other)
+    }
+    async fn save(
+        &mut self,
+        name: &str,
+        kind: &str,
+        user: Option<Uuid>,
+    ) -> Result<Uuid, StoreError> {
+        self.catchup().await?;
+        self.flush().await?;
+        let state = self
+            .awareness
+            .doc()
+            .transact()
+            .encode_state_as_update_v1(&StateVector::default());
+        let objects = schema::object_count(self.awareness.doc()).map_err(StoreError::Other)?;
+        self.store
+            .save_version(
+                self.id,
+                Version {
+                    name,
+                    kind,
+                    user,
+                    state: &state,
+                    objects,
+                },
+            )
+            .await
+    }
+}

@@ -54,6 +54,40 @@ services:
       timeout: 3s
       retries: 30
 
+  sync-a: &sync
+    build:
+      context: ../..
+      dockerfile: services/sync/Dockerfile
+      target: runtime
+    env_file: ../../.env
+    environment:
+      MIRRO_WS_ADDR: 0.0.0.0:8080
+      MIRRO_GRPC_ADDR: 0.0.0.0:50051
+      MIRRO_METRICS_ADDR: 0.0.0.0:9090
+      MIRRO_INSTANCE_ID: sync-a
+    ports:
+      - 127.0.0.1:8090:8080
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      default:
+        aliases: [sync]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  sync-b:
+    <<: *sync
+    environment:
+      MIRRO_WS_ADDR: 0.0.0.0:8080
+      MIRRO_GRPC_ADDR: 0.0.0.0:50051
+      MIRRO_METRICS_ADDR: 0.0.0.0:9090
+      MIRRO_INSTANCE_ID: sync-b
+    ports:
+      - 127.0.0.1:8091:8080
+
   jaeger:
     image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     profiles: [tracing]
