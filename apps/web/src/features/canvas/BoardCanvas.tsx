@@ -172,10 +172,8 @@ export function BoardCanvas({
         <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
         <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
         {layer === undefined ? null : (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-          >
+          // Each layer hides its own decoration from assistive tech, because comment pins are buttons.
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {layer(camera, selection)}
           </div>
         )}

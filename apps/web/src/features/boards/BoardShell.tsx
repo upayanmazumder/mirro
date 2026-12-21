@@ -13,8 +13,11 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { CommentsPanel } from "../comments/CommentsPanel";
+import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { useHistoryEvents } from "../history/useHistoryEvents";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { PeopleList } from "../presence/PeopleList";
 import { ConnectionStatus } from "../realtime/ConnectionStatus";
 import type { BoardRealtime } from "../realtime/useBoardRealtime";
@@ -29,7 +32,11 @@ interface BoardShellProps {
    * Renders the tool rail and the canvas on the realtime doc.
    * The route passes it, so boards does not import canvas internals.
    */
-  canvas: (view: { canEdit: boolean; realtime: BoardRealtime }) => ReactNode;
+  canvas: (view: {
+    canEdit: boolean;
+    canComment: boolean;
+    realtime: BoardRealtime;
+  }) => ReactNode;
   /** The realtime doc, which the route opens. It is null until the doc opens. */
   realtime: BoardRealtime | null;
   /** The content of the Objects tab, which the route also passes. */
@@ -46,6 +53,7 @@ export function BoardShell({
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   useHistoryEvents(boardId, realtime?.provider ?? null);
+  useCommentEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
@@ -93,6 +101,7 @@ export function BoardShell({
               </li>
             </ul>
           )}
+          <NotificationBell />
           {can("share.manage") ? <ShareDialog board={board} /> : null}
           <Button
             onPress={() => {
@@ -107,7 +116,11 @@ export function BoardShell({
       </header>
       <div className="flex min-h-0">
         {realtime ? (
-          canvas({ canEdit: can("board.edit"), realtime })
+          canvas({
+            canEdit: can("board.edit"),
+            canComment: can("comment.write"),
+            realtime,
+          })
         ) : (
           <section aria-label="Canvas" className="bg-paper min-w-0 flex-1" />
         )}
@@ -116,6 +129,14 @@ export function BoardShell({
           onOpenChange={setPanelOpen}
           tab={tab}
           onTabChange={setTab}
+          comments={
+            <CommentsPanel
+              boardId={boardId}
+              userId={user.id}
+              canComment={can("comment.write")}
+              doc={realtime?.doc ?? null}
+            />
+          }
           history={
             <HistoryPanel
               boardId={boardId}

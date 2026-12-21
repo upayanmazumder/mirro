@@ -78,3 +78,11 @@ export function readFrame(
   }
   return { kind: "unknown" };
 }
+
+/** Reads a Mirro event frame. Returns null for any other frame. */
+export function readEventFrame(data: Uint8Array): string | null {
+  const decoder = decoding.createDecoder(data);
+  return decoding.readVarUint(decoder) === MESSAGE_EVENT
+    ? decoding.readVarString(decoder)
+    : null;
+}
