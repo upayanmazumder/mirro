@@ -1,0 +1,16 @@
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go:v1.36.12
+    out: services/api/internal/syncpb
+    opt:
+      - module=github.com/upayanmazumder/mirro/services/api/internal/syncpb
+  - remote: buf.build/connectrpc/go:v1.21.1
+    out: services/api/internal/syncpb
+    opt:
+      - module=github.com/upayanmazumder/mirro/services/api/internal/syncpb
+  - remote: buf.build/protocolbuffers/python:v37.0
+    out: services/ai-worker/src/mirro_worker/gen
+  - remote: buf.build/protocolbuffers/pyi:v37.0
+    out: services/ai-worker/src/mirro_worker/gen
+  - remote: buf.build/grpc/python:v1.86.1
+    out: services/ai-worker/src/mirro_worker/gen

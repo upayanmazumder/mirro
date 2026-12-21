@@ -89,6 +89,7 @@ jobs:
               - 'packages/board-model/src/templates.gen.ts'
               - 'services/api/internal/{apigen,internalapigen,apperr,authz,board}/**/*.gen.go'
               - 'services/api/internal/{apigen,internalapigen}/spec/**'
+              - 'services/api/internal/syncpb/**'
               - 'services/{ai-worker,sync}/**/gen/**'
               - 'scripts/check-routes.mjs'
               - 'scripts/env*.sh'
@@ -246,6 +247,8 @@ jobs:
         run: pnpm exec redocly lint --config api/redocly.yaml
       - if: hashFiles('buf.yaml') != ''
         run: buf lint
+      - if: hashFiles('buf.yaml') != ''
+        run: buf format --diff --exit-code
       - if: github.event_name == 'pull_request' && hashFiles('buf.yaml') != ''
         name: Check protobuf compatibility with an existing baseline
         run: |
@@ -273,6 +276,14 @@ jobs:
           for path in Path("services/ai-worker/src/mirro_worker/gen").glob("*.py"):
               ast.parse(path.read_text(), filename=str(path))
           PY
+      - if: hashFiles('services/api/internal/syncpb/sync.pb.go') != ''
+        name: Build generated BoardSync Go bindings
+        working-directory: services/api
+        run: go build ./internal/syncpb/...
+      - if: hashFiles('services/ai-worker/src/mirro_worker/gen/sync/v1/sync_pb2.py') != ''
+        name: Import generated BoardSync Python bindings
+        working-directory: services/ai-worker
+        run: uv run python -c 'from mirro_worker.gen.sync.v1 import sync_pb2, sync_pb2_grpc'
       - run: scripts/env-test.sh
       - name: Check generated files
         run: |
