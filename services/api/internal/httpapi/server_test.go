@@ -11,13 +11,57 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
+	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
+	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 )
 
 type pingFunc func(context.Context) error
 
 func (f pingFunc) Ping(ctx context.Context) error { return f(ctx) }
+
+type stubAuth struct {
+	resolve func(context.Context, string) (auth.Identity, error)
+	me      func(context.Context) (apigen.User, error)
+}
+
+func (stubAuth) Signup(context.Context, apigen.SignupRequestObject) (apigen.SignupResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) Login(context.Context, apigen.LoginRequestObject) (apigen.LoginResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) Refresh(context.Context, apigen.RefreshRequestObject) (apigen.RefreshResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (s stubAuth) Resolve(ctx context.Context, header string) (auth.Identity, error) {
+	if s.resolve != nil {
+		return s.resolve(ctx, header)
+	}
+	return auth.Identity{}, apperr.Unauthenticated()
+}
+
+func (s stubAuth) GetMe(ctx context.Context, _ apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error) {
+	if s.me != nil {
+		user, err := s.me(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return apigen.GetMe200JSONResponse(user), nil
+	}
+	return nil, pendingFeature{}
+}
+
 func testHandler(t *testing.T, down int) http.Handler {
 	t.Helper()
 	ok := pingFunc(func(context.Context) error { return nil })
@@ -25,7 +69,7 @@ func testHandler(t *testing.T, down int) http.Handler {
 	if down >= 0 {
 		checks[down] = pingFunc(func(context.Context) error { return errors.New("private dependency failure") })
 	}
-	handler, err := New(config.Config{APIPublicURL: "https://api.mirro.example", SyncPublicURL: "ws://localhost:8090", AllowedOrigins: []string{"https://mirro.example"}}, Dependencies{Postgres: checks[0], Valkey: checks[1], Sync: checks[2]}, slog.New(slog.DiscardHandler))
+	handler, err := New(config.Config{APIPublicURL: "https://api.mirro.example", SyncPublicURL: "ws://localhost:8090", AllowedOrigins: []string{"https://mirro.example"}}, Dependencies{Postgres: checks[0], Valkey: checks[1], Sync: checks[2], Auth: stubAuth{}}, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +142,7 @@ func TestValidationAndFallback(t *testing.T) {
 		status             int
 		code               string
 	}{
-		{"POST", "/api/auth/login", `{"email":"not-email"}`, 422, "validation_error"}, {"GET", "/api/missing", "", 404, "not_found"}, {"GET", "/api/me", "", 501, "internal_error"}, {"GET", "/api/config", "", 200, ""},
+		{"POST", "/api/auth/login", `{"email":"not-email"}`, 422, "validation_error"}, {"GET", "/api/missing", "", 404, "not_found"}, {"GET", "/api/me", "", 401, "unauthenticated"}, {"GET", "/api/config", "", 200, ""},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			request := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
@@ -159,6 +203,59 @@ func TestCORS(t *testing.T) {
 		if tc.status == 403 && response.Header().Get("Access-Control-Allow-Origin") != "" {
 			t.Fatal("cross-origin grant")
 		}
+	}
+}
+
+func TestAuthenticationMiddleware(t *testing.T) {
+	userID := uuid.New()
+	me := func(ctx context.Context) (apigen.User, error) {
+		identity, ok := auth.IdentityFrom(ctx)
+		if !ok || identity.UserID != userID {
+			return apigen.User{}, errors.New("identity missing")
+		}
+		return apigen.User{Id: userID, Email: "owner@example.com", Name: "Owner"}, nil
+	}
+	resolve := func(_ context.Context, header string) (auth.Identity, error) {
+		switch header {
+		case "Bearer good":
+			return auth.Identity{UserID: userID}, nil
+		case "Bearer expired":
+			return auth.Identity{}, apperr.TokenExpired()
+		default:
+			return auth.Identity{}, apperr.Unauthenticated()
+		}
+	}
+	handler, err := New(config.Config{AllowedOrigins: []string{"https://mirro.example"}}, Dependencies{Auth: stubAuth{resolve: resolve, me: me}}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, header string
+		status       int
+		code         string
+	}{
+		{"missing", "", 401, "unauthenticated"},
+		{"invalid", "Bearer bad", 401, "unauthenticated"},
+		{"expired", "Bearer expired", 401, "token_expired"},
+		{"valid", "Bearer good", 200, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "/api/me", nil)
+			if tc.header != "" {
+				request.Header.Set("Authorization", tc.header)
+			}
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, request)
+			if response.Code != tc.status {
+				t.Fatalf("status %d: %s", response.Code, response.Body)
+			}
+			if tc.code != "" && !strings.Contains(response.Body.String(), `"code":"`+tc.code+`"`) {
+				t.Fatal(response.Body)
+			}
+			if tc.code == "" && !strings.Contains(response.Body.String(), "owner@example.com") {
+				t.Fatal(response.Body)
+			}
+		})
 	}
 }
 

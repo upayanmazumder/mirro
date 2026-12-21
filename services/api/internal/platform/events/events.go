@@ -14,9 +14,18 @@ func Publish(ctx context.Context, tx pgx.Tx, target string, event any) error {
 	if err != nil {
 		return fmt.Errorf("encode event: %w", err)
 	}
-	if _, err = tx.Exec(ctx, "INSERT INTO outbox (kind,target,payload) VALUES ('publish',$1,$2)", target, payload); err != nil {
+	return enqueue(ctx, tx, "publish", target, payload)
+}
+
+// Enqueue records a stream entry in the caller's transaction.
+func Enqueue(ctx context.Context, tx pgx.Tx, stream, jobID string) error {
+	return enqueue(ctx, tx, "xadd", stream, []byte(jobID))
+}
+
+func enqueue(ctx context.Context, tx pgx.Tx, kind, target string, payload []byte) error {
+	if _, err := tx.Exec(ctx, "INSERT INTO outbox (kind,target,payload) VALUES ($1,$2,$3)", kind, target, payload); err != nil {
 		return fmt.Errorf("enqueue event: %w", err)
 	}
-	_, err = tx.Exec(ctx, "SELECT pg_notify('mirro_outbox','')")
+	_, err := tx.Exec(ctx, "SELECT pg_notify('mirro_outbox','')")
 	return err
 }

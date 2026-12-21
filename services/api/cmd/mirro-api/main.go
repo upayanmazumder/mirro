@@ -13,12 +13,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/health"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/httpserver"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
 )
@@ -102,7 +104,12 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		return err
 	}
 	defer func() { _ = syncHealth.Close() }()
-	handler, err := httpapi.New(cfg, httpapi.Dependencies{Postgres: pool, Valkey: cache, Sync: syncHealth}, telemetry.Logger)
+	authService, err := auth.NewService(cfg, auth.NewStore(pool), ratelimit.New(cache.Client))
+	if err != nil {
+		return err
+	}
+	startBackground(ctx, pool, cache, telemetry.Logger)
+	handler, err := httpapi.New(cfg, httpapi.Dependencies{Postgres: pool, Valkey: cache, Sync: syncHealth, Auth: auth.NewHandler(authService), Database: pool}, telemetry.Logger)
 	if err != nil {
 		return err
 	}

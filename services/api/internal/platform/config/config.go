@@ -1,6 +1,10 @@
 package config
 
 import (
+	"crypto/ed25519"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"fmt"
 	"log/slog"
 	"net"
@@ -8,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Config struct {
@@ -22,6 +27,9 @@ type Config struct {
 	GithubClientID, GithubClientSecret                   string
 	EvalHooksEnabled, SeedDemo                           bool
 	OTLPEndpoint                                         string
+	AccessTokenKey                                       ed25519.PrivateKey
+	AccessTokenPreviousPublicKey                         ed25519.PublicKey
+	AccessTokenTTL, RefreshTokenTTL                      time.Duration
 }
 
 func Load(get func(string) string) (Config, error) {
@@ -106,6 +114,24 @@ func Load(get func(string) string) (Config, error) {
 		return c, fmt.Errorf("GitHub credentials must be configured together")
 	}
 	var err error
+	c.AccessTokenKey, err = parsePrivateKey(get("MIRRO_ACCESS_TOKEN_KEY"))
+	if err != nil {
+		return c, fmt.Errorf("invalid MIRRO_ACCESS_TOKEN_KEY")
+	}
+	if raw := get("MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY"); raw != "" {
+		c.AccessTokenPreviousPublicKey, err = parsePublicKey(raw)
+		if err != nil {
+			return c, fmt.Errorf("invalid MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY")
+		}
+	}
+	c.AccessTokenTTL, err = parsePositiveDuration(value("MIRRO_ACCESS_TOKEN_TTL", "10m"), "MIRRO_ACCESS_TOKEN_TTL")
+	if err != nil {
+		return c, err
+	}
+	c.RefreshTokenTTL, err = parsePositiveDuration(value("MIRRO_REFRESH_TOKEN_TTL", "720h"), "MIRRO_REFRESH_TOKEN_TTL")
+	if err != nil {
+		return c, err
+	}
 	c.EvalHooksEnabled, err = strconv.ParseBool(value("MIRRO_EVAL_HOOKS_ENABLED", "false"))
 	if err != nil {
 		return c, fmt.Errorf("MIRRO_EVAL_HOOKS_ENABLED: %w", err)
@@ -122,4 +148,63 @@ func Load(get func(string) string) (Config, error) {
 		}
 	}
 	return c, nil
+}
+
+func decodePEM(raw string) ([]byte, error) {
+	data, err := base64.StdEncoding.DecodeString(raw)
+	if err != nil {
+		data, err = base64.RawStdEncoding.DecodeString(raw)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func parsePrivateKey(raw string) (ed25519.PrivateKey, error) {
+	data, err := decodePEM(raw)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, fmt.Errorf("missing PEM block")
+	}
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	private, ok := key.(ed25519.PrivateKey)
+	if !ok {
+		return nil, fmt.Errorf("not an Ed25519 private key")
+	}
+	return private, nil
+}
+
+func parsePublicKey(raw string) (ed25519.PublicKey, error) {
+	data, err := decodePEM(raw)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, fmt.Errorf("missing PEM block")
+	}
+	key, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	public, ok := key.(ed25519.PublicKey)
+	if !ok {
+		return nil, fmt.Errorf("not an Ed25519 public key")
+	}
+	return public, nil
+}
+
+func parsePositiveDuration(raw, key string) (time.Duration, error) {
+	duration, err := time.ParseDuration(raw)
+	if err != nil || duration <= 0 {
+		return 0, fmt.Errorf("invalid %s", key)
+	}
+	return duration, nil
 }
