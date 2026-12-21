@@ -87,4 +87,4 @@ config:
   MIRRO_EVAL_HOOKS_ENABLED: "true"
   MIRRO_SEED_DEMO: "true"
   MIRRO_LLM_PROVIDER: google
-  MIRRO_LLM_MODEL: gemini-2.5-flash
+  MIRRO_LLM_MODEL: gemini-3.8-flash

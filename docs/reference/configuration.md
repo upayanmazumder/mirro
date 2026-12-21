@@ -45,7 +45,7 @@ Base64-encode PEM keys on one line before setting them.
 | `MIRRO_INSTANCE_ID`                      | sync                 | false  | `sync-a`                 | `sync-a`                       | Unique instance identifier.                                          |
 | `MIRRO_API_INTERNAL_URL`                 | ai-worker            | false  | `http://api:8081`        | `http://api:8081`              | Internal control-plane URL.                                          |
 | `MIRRO_LLM_PROVIDER`                     | ai-worker            | false  | `fixture`                | `google`                       | Model provider: google, openai-compatible, or fixture.               |
-| `MIRRO_LLM_MODEL`                        | ai-worker            | false  | `fixture`                | ``                             | Model identifier. Production must use a verified stable Flash model. |
+| `MIRRO_LLM_MODEL`                        | ai-worker            | false  | `fixture`                | `gemini-3.8-flash`             | Model identifier. Production must use a verified stable Flash model. |
 | `MIRRO_LLM_API_KEY`                      | ai-worker            | true   | ``                       | ``                             | Google provider API key.                                             |
 | `MIRRO_LLM_BASE_URL`                     | ai-worker            | false  | ``                       | ``                             | OpenAI-compatible provider base URL.                                 |
 | `MIRRO_EMBEDDING_MODEL`                  | ai-worker            | false  | `BAAI/bge-small-en-v1.5` | `BAAI/bge-small-en-v1.5`       | FastEmbed model identifier.                                          |

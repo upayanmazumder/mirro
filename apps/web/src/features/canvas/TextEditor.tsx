@@ -21,9 +21,11 @@ export function TextEditor({ doc, scene, store }: TextEditorProps) {
   const editing = useStore(store, (state) => state.editing);
   const camera = useStore(store, (state) => state.camera);
   const edit = useStore(store, (state) => state.edit);
-  useSyncExternalStore(scene.subscribe, scene.version);
+  // The scene replaces an object when it changes, so this snapshot gives the React Compiler a new value to memoize on.
+  const object = useSyncExternalStore(scene.subscribe, () =>
+    editing === null ? undefined : scene.get(editing),
+  );
   const field = useRef<HTMLTextAreaElement>(null);
-  const object = editing === null ? undefined : scene.get(editing);
 
   useEffect(() => {
     field.current?.focus();

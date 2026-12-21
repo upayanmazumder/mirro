@@ -87,6 +87,22 @@ export class Scene {
     return [...this.objects.values()];
   }
 
+  private listed: readonly BoardObject[] = [];
+  private listedAt = -1;
+
+  /**
+   * Every object, as a list that changes identity only when the scene changes.
+   * React reads it through useSyncExternalStore. The React Compiler memoizes on that identity, so a reader
+   * that calls `all()` during render would keep a stale list.
+   */
+  readonly snapshot = (): readonly BoardObject[] => {
+    if (this.listedAt !== this.changes) {
+      this.listed = this.all();
+      this.listedAt = this.changes;
+    }
+    return this.listed;
+  };
+
   readonly subscribe = (
     listener: (ids: ReadonlySet<string>) => void,
   ): (() => void) => {
