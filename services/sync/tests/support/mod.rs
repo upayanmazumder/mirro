@@ -12,6 +12,7 @@ use std::{collections::HashMap, net::SocketAddr, time::Duration};
 use testcontainers_modules::{
     postgres::Postgres,
     testcontainers::{ContainerAsync, ImageExt, runners::AsyncRunner},
+    valkey::{VALKEY_PORT, Valkey},
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -34,9 +35,11 @@ pub type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub struct Database {
     pub pool: PgPool,
     pub url: String,
+    pub valkey_url: String,
     pub board: Uuid,
     pub user: Uuid,
     _container: ContainerAsync<Postgres>,
+    _valkey: ContainerAsync<Valkey>,
 }
 impl Database {
     pub async fn new() -> Result<Self> {
@@ -45,6 +48,12 @@ impl Database {
             "postgres://postgres:postgres@{}:{}/postgres",
             container.get_host().await?,
             container.get_host_port_ipv4(5432).await?
+        );
+        let valkey = Valkey::default().with_tag("8.1.13-alpine").start().await?;
+        let valkey_url = format!(
+            "redis://{}:{}",
+            valkey.get_host().await?,
+            valkey.get_host_port_ipv4(VALKEY_PORT).await?
         );
         let pool = PgPool::connect(&url).await?;
         let dir = std::env::var_os("MIRRO_TEST_MIGRATIONS_DIR").map_or_else(
@@ -84,9 +93,11 @@ impl Database {
         Ok(Self {
             pool,
             url,
+            valkey_url,
             board,
             user,
             _container: container,
+            _valkey: valkey,
         })
     }
 }
@@ -102,11 +113,19 @@ fn free_addr() -> Result<SocketAddr> {
 }
 impl Service {
     pub async fn start(db: &Database, instance: &str) -> Result<Self> {
+        Self::start_with_valkey(db, instance, &db.valkey_url).await
+    }
+    pub async fn start_with_valkey(
+        db: &Database,
+        instance: &str,
+        valkey_url: &str,
+    ) -> Result<Self> {
         let ws = free_addr()?;
         let grpc = free_addr()?;
         let metrics = free_addr()?;
         let values: HashMap<_, _> = [
             ("MIRRO_DATABASE_URL", db.url.clone()),
+            ("MIRRO_VALKEY_URL", valkey_url.to_owned()),
             ("MIRRO_REALTIME_TICKET_SECRET", SECRET.into()),
             ("MIRRO_ALLOWED_ORIGINS", "http://localhost:5173".into()),
             ("MIRRO_INSTANCE_ID", instance.into()),
@@ -191,6 +210,23 @@ impl Service {
         request
             .headers_mut()
             .insert("origin", HeaderValue::from_str(origin)?);
+        Ok(tokio_tungstenite::connect_async(request).await?.0)
+    }
+    pub async fn connect_notifications(&self, user: Uuid) -> Result<Socket> {
+        let exp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_secs()
+            + 60;
+        let token = jsonwebtoken::encode(
+            &jsonwebtoken::Header::default(),
+            &json!({"sub":user,"sid":Uuid::new_v4(),"bid":null,"caps":[],"name":"Test","color":"#3355ff","scope":"notifications","exp":exp,"jti":Uuid::new_v4()}),
+            &jsonwebtoken::EncodingKey::from_secret(SECRET.as_bytes())?,
+        )?;
+        let mut request =
+            format!("ws://{}/v1/notifications?ticket={token}", self.ws).into_client_request()?;
+        request
+            .headers_mut()
+            .insert("origin", HeaderValue::from_str("http://localhost:5173")?);
         Ok(tokio_tungstenite::connect_async(request).await?.0)
     }
     pub async fn http(&self, addr: SocketAddr, path: &str) -> Result<String> {

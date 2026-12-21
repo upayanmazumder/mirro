@@ -74,9 +74,7 @@ impl BoardActor {
                         Message::Awareness(update.clone()).encode_v1().into();
                     self.awareness.apply_update_with(update, "local")?;
                     self.broadcast(&bytes);
-                    if let Err(error) = self.fanout.publish(self.id, true, &bytes).await {
-                        tracing::warn!(%error,"awareness publish failed");
-                    }
+                    self.publish(true, &bytes).await;
                 }
                 Message::Sync(SyncMessage::SyncStep1(sv)) => {
                     self.flush().await?;

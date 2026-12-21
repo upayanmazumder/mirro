@@ -40,15 +40,33 @@ Service shutdown prevents new loads and flushes existing actors before closing s
 
 ## Cross-instance recovery
 
-Each actor reads durable updates every two seconds.
+Sync publishes local document and awareness frames through Valkey pub/sub.
+The document channel is `mirro:board:{id}:doc` and the awareness channel is `mirro:board:{id}:awareness`.
+Each payload starts with a 16-byte instance UUID.
+The UUID is derived from `MIRRO_INSTANCE_ID`, so a restarted instance still drops its own echoes.
+The events channel is `mirro:board:{id}:events` and carries JSON from the API outbox.
+The notifications socket subscribes to `mirro:user:{id}:notifications` and forwards JSON events as tag 100 frames.
+
+The registry subscribes to the board channels before it loads the board.
+Messages received during the load stay buffered in the subscription queue.
+After the load, the actor applies each buffered message in order.
+Remote document updates use origin `remote` and broadcast to local sockets only.
+The origin instance commits the row first, so a remote instance does not persist the update again.
+Remote awareness updates use origin `remote` and broadcast to local sockets only.
+Board events become tag 100 frames for every local connection.
+A publish failure logs a warning and increments `mirro_sync_redis_publish_errors_total`.
+Local sockets keep working while Valkey is down.
+
+A subscription reconnects with exponential backoff from 500 ms up to 15 s.
+After a reconnect, the actor runs catch-up immediately instead of waiting for the poll.
+Each actor still reads durable updates every two seconds.
 It skips updates from its own instance and applies remote updates without persisting them again.
 It tracks all observed sequence numbers, including its own rows.
 When a newer snapshot passes that watermark, the actor applies the snapshot first.
 Yjs makes duplicate delivery idempotent.
 
 The store and fan-out boundaries are injected traits.
-I13 uses local fan-out and Postgres catch-up.
-I14 adds Valkey subscriptions before board loading and sends document, awareness, and event frames.
+Tests replace the store and fan-out with in-memory implementations or testcontainers Postgres and Valkey.
 Readiness depends on Postgres, not Valkey.
 
 ## Mutations and changesets
