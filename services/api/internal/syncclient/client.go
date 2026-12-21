@@ -21,7 +21,8 @@ type Client struct {
 
 func New(addr string) *Client {
 	protocols := new(http.Protocols)
-	protocols.SetHTTP1(true)
+	// Tonic listens for h2c only, so http:// URLs must not negotiate HTTP/1.1.
+	protocols.SetHTTP1(false)
 	protocols.SetHTTP2(true)
 	protocols.SetUnencryptedHTTP2(true)
 	httpClient := &http.Client{Transport: &http.Transport{Protocols: protocols}, Timeout: 15 * time.Second}
