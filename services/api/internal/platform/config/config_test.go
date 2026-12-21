@@ -25,6 +25,7 @@ func TestParse(t *testing.T) {
 		{"valid-regex", "MIRRO_ALLOWED_ORIGIN_PATTERN", "^https://preview[.]example$", false},
 		{"origin", "MIRRO_ALLOWED_ORIGINS", "https://example.com/path", true},
 		{"sync-url", "MIRRO_SYNC_PUBLIC_URL", "file:///tmp/sync", true},
+		{"api-url", "MIRRO_API_PUBLIC_URL", "file:///tmp/api", true},
 		{"sync-grpc", "MIRRO_SYNC_GRPC_ADDR", "sync", true},
 		{"token", "MIRRO_INTERNAL_TOKEN", "", true},
 		{"github", "MIRRO_GITHUB_CLIENT_ID", "client", true},
