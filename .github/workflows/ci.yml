@@ -19,6 +19,7 @@ jobs:
       pull-requests: read
     outputs:
       web: ${{ steps.present.outputs.web }}
+      packages: ${{ steps.present.outputs.packages }}
       api: ${{ steps.present.outputs.api }}
       sync: ${{ steps.present.outputs.sync }}
       worker: ${{ steps.present.outputs.worker }}
@@ -40,6 +41,15 @@ jobs:
         id: filter
         with:
           filters: |
+            packages:
+              - 'packages/**'
+              - 'testdata/**'
+              - 'api/public/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.mise.toml'
+              - '.github/workflows/ci.yml'
             web:
               - 'apps/web/**'
               - 'packages/**'
@@ -130,6 +140,7 @@ jobs:
           changed() { jq -e --arg area "$1" '.[$area] == "true"' <<< "$FILTERS" >/dev/null; }
           emit() { printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; }
           emit web "$([ -f apps/web/src/app/router.tsx ] && changed web && echo true || echo false)"
+          emit packages "$([ -f packages/board-model/package.json ] && changed packages && echo true || echo false)"
           emit api "$([ -f services/api/cmd/mirro-api/main.go ] && changed api && echo true || echo false)"
           emit sync "$([ -f services/sync/Cargo.toml ] && changed sync && echo true || echo false)"
           emit worker "$([ -f services/ai-worker/src/mirro_worker/app.py ] && changed worker && echo true || echo false)"
@@ -166,6 +177,24 @@ jobs:
       - run: pnpm --filter web exec knip
       - run: pnpm --filter web exec depcruise src
       - run: pnpm --filter web exec vite build
+
+  packages:
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/**" --if-present run lint
+      - run: pnpm --filter "./packages/**" --if-present run typecheck
+      - run: pnpm --filter "./packages/**" --if-present run test --coverage
 
   api:
     needs: changes
@@ -445,6 +474,7 @@ jobs:
       [
         changes,
         web,
+        packages,
         api,
         sync,
         worker,
