@@ -20,7 +20,7 @@ export function AppHeader() {
   return (
     <header className="border-line bg-surface flex min-h-14 items-center justify-between gap-4 border-b px-4 sm:px-6">
       <nav aria-label="Main" className="flex items-center gap-4">
-        <Link to="/" className="rounded-control">
+        <Link to="/" className="rounded-control flex items-center">
           <Logo size={28} wordmark />
         </Link>
       </nav>

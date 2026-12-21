@@ -19,6 +19,7 @@ import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { SelectField } from "../../ui/SelectField";
+import { inputClass } from "../../ui/TextField";
 import { boardsQuery, type BoardListSearch } from "./queries";
 
 const sorts = [
@@ -52,10 +53,10 @@ export function BoardList({
           maxLength={100}
           onSubmit={(q) => onSearchChange({ ...search, q: q || undefined })}
           onClear={() => onSearchChange({ ...search, q: undefined })}
-          className="flex flex-col gap-1"
+          className="flex flex-col gap-1.5"
         >
           <Label className="font-bold">Search boards</Label>
-          <Input className="rounded-control border-line bg-surface min-h-9 border px-2" />
+          <Input className={`${inputClass} min-h-11`} />
         </SearchField>
         <SelectField
           label="Sort by"

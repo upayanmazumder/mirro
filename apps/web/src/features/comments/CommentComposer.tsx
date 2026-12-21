@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FieldError, Label, TextArea, TextField } from "react-aria-components";
 import { zCommentInput } from "../../api/gen/zod.gen";
 import { Button } from "../../ui/Button";
+import { inputClass } from "../../ui/TextField";
 import { insertMention, mentionToken } from "./mentions";
 import { MentionPicker } from "./MentionPicker";
 
@@ -49,18 +50,14 @@ export function CommentComposer({
       }}
     >
       <TextField
-        className="flex flex-col gap-1"
+        className="flex flex-col gap-1.5"
         value={body}
         onChange={setBody}
         isInvalid={error !== null}
         validationBehavior="aria"
       >
         <Label className="text-sm font-bold">{label}</Label>
-        <TextArea
-          ref={area}
-          rows={3}
-          className="rounded-control border-line bg-surface text-ink invalid:border-danger border p-2"
-        />
+        <TextArea ref={area} rows={3} className={`${inputClass} py-2`} />
         <FieldError className="text-danger text-sm">{error}</FieldError>
       </TextField>
       <MentionPicker
