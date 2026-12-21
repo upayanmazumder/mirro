@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+# hey-api pins vulnerable versions, so apply fixes only to its dependency edges.
+overrides:
+  "@hey-api/shared>cross-spawn": "7.1.1"
+  "@hey-api/shared>semver": "7.8.6"
+  "@hey-api/json-schema-ref-parser>js-yaml": "4.3.3"
