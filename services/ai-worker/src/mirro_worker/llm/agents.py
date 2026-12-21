@@ -56,11 +56,19 @@ class DiagramEdge(StrictModel):
 
 
 class DiagramGraph(StrictModel):
-    nodes: list[DiagramNode] = Field(min_length=1, max_length=40)
-    edges: list[DiagramEdge] = Field(max_length=80)
+    # Gemini expands bounded object arrays into too many schema states.
+    # Enforce graph size after parsing instead of in the provider schema.
+    nodes: list[DiagramNode]
+    edges: list[DiagramEdge]
 
     @model_validator(mode="after")
     def check_references(self) -> DiagramGraph:
+        if not self.nodes:
+            raise ValueError("diagram must have at least 1 node")
+        if len(self.nodes) > 40:
+            raise ValueError("diagram must have at most 40 nodes")
+        if len(self.edges) > 80:
+            raise ValueError("diagram must have at most 80 edges")
         ids = {node.id for node in self.nodes}
         if len(ids) != len(self.nodes):
             raise ValueError("node ids must be unique")

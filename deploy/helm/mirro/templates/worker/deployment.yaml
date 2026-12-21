@@ -1,3 +1,5 @@
+{{- $config := include "mirro.config" . | fromYaml -}}
+{{- $cacheDir := $config.MIRRO_MODEL_CACHE_DIR -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,6 +29,7 @@ spec:
       {{- include "mirro.affinity" (dict "root" . "component" "ai-worker") | nindent 6 }}
       securityContext:
         {{- include "mirro.podSecurityContext" . | nindent 8 }}
+        fsGroup: 10001
       containers:
         - name: ai-worker
           image: {{ include "mirro.image" .Values.images.worker }}
@@ -40,6 +43,10 @@ spec:
             {{- include "mirro.envFrom" . | nindent 12 }}
           env:
             {{- include "mirro.instanceEnv" . | nindent 12 }}
+            - name: HF_HOME
+              value: {{ printf "%s/huggingface" $cacheDir | quote }}
+            - name: XDG_CACHE_HOME
+              value: {{ printf "%s/cache" $cacheDir | quote }}
           securityContext:
             {{- include "mirro.containerSecurityContext" . | nindent 12 }}
           resources:
@@ -65,7 +72,7 @@ spec:
             timeoutSeconds: 3
           volumeMounts:
             - name: models
-              mountPath: /models
+              mountPath: {{ $cacheDir | quote }}
             - name: tmp
               mountPath: /tmp
       volumes:

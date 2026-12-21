@@ -102,6 +102,74 @@ async def test_fixture_agents_produce_structured_output() -> None:
     assert empty_notes.notes == ["No speech was detected."]
 
 
+def test_diagram_schema_avoids_gemini_array_state_expansion() -> None:
+    schema = DiagramGraph.model_json_schema()
+    for field in ("nodes", "edges"):
+        array_schema = schema["properties"][field]
+        assert array_schema["type"] == "array"
+        assert "$ref" in array_schema["items"]
+        assert "maxItems" not in array_schema
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"nodes": []},
+        {"nodes": [{"id": "", "label": "A", "kind": "service"}]},
+        {"nodes": [{"id": "a" * 41, "label": "A", "kind": "service"}]},
+        {"nodes": [{"id": "a", "label": "A" * 81, "kind": "service"}]},
+        {"nodes": [{"id": "a", "label": "A", "kind": "shell"}]},
+        {"nodes": [{"id": "a", "label": "A", "kind": "service", "group": "g" * 61}]},
+        {"nodes": [{"id": "a", "label": "A", "kind": "service", "command": "run"}]},
+        {"edges": [{"source": "a", "target": "a", "label": "e" * 81}]},
+    ],
+)
+def test_diagram_runtime_rejects_unsafe_output(changes: dict[str, object]) -> None:
+    data: dict[str, object] = {
+        "nodes": [{"id": "a", "label": "A", "kind": "service"}],
+        "edges": [],
+    }
+    data.update(changes)
+    with pytest.raises(ValueError):
+        DiagramGraph.model_validate(data)
+
+
+async def test_diagram_agent_rejects_oversized_graph() -> None:
+    agents = build_agent_set(build_model(make_config()))
+
+    def oversized(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        graph = {
+            "nodes": [
+                {"id": str(index), "label": "Node", "kind": "service"}
+                for index in range(41)
+            ],
+            "edges": [],
+        }
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, graph)])
+
+    with agents.diagram_graph.override(model=FunctionModel(oversized)):
+        with pytest.raises(WorkerError) as error:
+            await AgentRunner(agents).diagram_graph("draw the architecture")
+    assert error.value.code == "ai_output_invalid"
+
+
+@pytest.mark.parametrize(("field", "limit"), [("nodes", 40), ("edges", 80)])
+def test_diagram_runtime_keeps_graph_limits(field: str, limit: int) -> None:
+    data = {
+        "nodes": [{"id": "a", "label": "A", "kind": "service"}],
+        "edges": [],
+    }
+    if field == "nodes":
+        data[field] = [
+            {"id": str(index), "label": "Node", "kind": "service"}
+            for index in range(limit + 1)
+        ]
+    else:
+        data[field] = [{"source": "a", "target": "a"}] * (limit + 1)
+    with pytest.raises(ValueError, match="at most"):
+        DiagramGraph.model_validate(data)
+
+
 def test_output_schema_validation() -> None:
     with pytest.raises(ValueError, match="1 to 40"):
         ClusterLabels(labels=["x" * 41])
