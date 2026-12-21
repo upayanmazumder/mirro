@@ -1,0 +1,65 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { addSticky, canvas, openBoard, person } from "./support";
+
+async function seriousIssues(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).analyze();
+  return results.violations
+    .filter(({ impact }) => impact === "serious" || impact === "critical")
+    .map(({ id, help }) => `${id}: ${help}`);
+}
+
+test("the login page, the board list, and a board have no serious axe issues", async ({
+  browser,
+  page,
+  request,
+}) => {
+  await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await seriousIssues(page)).toEqual([]);
+
+  const owner = await person(browser, request, "Owner");
+  const workspaceId = await owner.api.workspace();
+  const boardId = await owner.api.board(workspaceId);
+  await owner.page.goto(`/w/${workspaceId}`);
+  await expect(owner.page.getByLabel("Board name")).toBeVisible();
+  expect(await seriousIssues(owner.page)).toEqual([]);
+
+  await openBoard(owner.page, boardId);
+  expect(await seriousIssues(owner.page)).toEqual([]);
+});
+
+test("the keyboard alone can add, select, move, and undo a sticky note", async ({
+  browser,
+  request,
+}) => {
+  const owner = await person(browser, request, "Owner");
+  const boardId = await owner.api.board(await owner.api.workspace());
+  const { page } = owner;
+  await openBoard(page, boardId);
+
+  await addSticky(page, "Typed");
+  const objects = page.getByRole("grid", { name: "Objects" });
+  const row = objects.getByRole("row", { name: "Sticky note: Typed" });
+  await expect(row).toBeVisible();
+
+  await canvas(page).focus();
+  await page.keyboard.press("Escape");
+  await row.focus();
+  await page.keyboard.press("Space");
+  await expect(row).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(canvas(page)).toBeFocused();
+
+  const x = async () =>
+    (
+      await owner.api.get<{ objects: { x: number }[] }>(
+        `/api/boards/${boardId}/objects`,
+      )
+    ).objects[0]?.x;
+  const before = await x();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(x).toBe((before ?? 0) + 8);
+  await page.keyboard.press("Control+z");
+  await expect.poll(x).toBe(before);
+});

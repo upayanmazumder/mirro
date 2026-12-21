@@ -1,6 +1,12 @@
-import { deleteObjects } from "@mirro/board-model";
+import {
+  createObject,
+  deleteObjects,
+  type Point,
+  type ShapeType,
+} from "@mirro/board-model";
 import type * as Y from "yjs";
-import { duplicate, nudge, restack } from "./commands";
+import { adoptInto, duplicate, nudge, reparent, restack } from "./commands";
+import { shapeRect } from "./create-tool";
 import type { Scene } from "./scene";
 import type { CanvasStore } from "./store";
 import { toolForKey } from "./tools";
@@ -16,6 +22,47 @@ export interface ShortcutContext {
   announce: (message: string) => void;
   /** True when focus is on the page body, the canvas, or the tool rail. Other controls keep their own keys. */
   inCanvas: boolean;
+  /** The middle of the visible canvas, in canvas units. Enter places a new shape there. */
+  center: Point;
+}
+
+const SHAPE_TOOLS: ReadonlySet<string> = new Set<ShapeType>([
+  "sticky",
+  "rect",
+  "ellipse",
+  "text",
+  "frame",
+]);
+
+/** Enter with a shape tool and no selection places the shape at the middle of the view, so the keyboard can create. */
+function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
+  const state = ctx.store.getState();
+  if (
+    event.key !== "Enter" ||
+    !ctx.canEdit ||
+    state.selection.length > 0 ||
+    !SHAPE_TOOLS.has(state.tool)
+  )
+    return false;
+  const type = state.tool as ShapeType;
+  const rect = shapeRect(
+    type,
+    ctx.center,
+    ctx.center,
+    false,
+    state.camera.zoom,
+  );
+  const id = createObject(
+    ctx.doc,
+    { type, ...rect },
+    { createdBy: ctx.userId },
+  );
+  if (type === "frame") adoptInto(ctx.doc, ctx.scene, id);
+  else reparent(ctx.doc, ctx.scene, [id], new Set([id]));
+  state.select([id]);
+  state.setTool("select");
+  if (type === "sticky" || type === "text") state.edit(id);
+  return true;
 }
 
 /** Arrow keys move the selection this far in canvas units. With Shift, they move 1 unit. */
@@ -86,7 +133,7 @@ export function runShortcut(event: KeyboardEvent, ctx: ShortcutContext): void {
     return;
   }
   if (!ctx.inCanvas) return;
-  if (edits(event, ctx)) {
+  if (edits(event, ctx) || place(event, ctx)) {
     event.preventDefault();
     return;
   }

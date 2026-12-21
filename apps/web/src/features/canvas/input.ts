@@ -180,6 +180,10 @@ export function attachInput(options: InputOptions): () => void {
       undo,
       announce,
       inCanvas: inCanvas(event.target),
+      center: toCanvas(store.getState().camera, {
+        x: surface.clientWidth / 2,
+        y: surface.clientHeight / 2,
+      }),
     });
     renderer.invalidate();
   };

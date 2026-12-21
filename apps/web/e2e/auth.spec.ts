@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+import { person } from "./support";
+
+/** The e2e stack issues access tokens for 5 s. */
+const PAST_TOKEN_LIFE_MS = 6_000;
+
+test("a request after the access token expires refreshes in place", async ({
+  browser,
+  request,
+}) => {
+  const { page } = await person(browser, request, "Ada");
+  await page.goto("/");
+  await expect(page.getByLabel("Workspace name")).toBeVisible();
+  await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
+  await page.getByLabel("Workspace name").fill("After expiry");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page).toHaveURL(/\/w\//);
+  await expect(page).not.toHaveURL(/\/login/);
+});
+
+test("two tabs refresh at the same time and both stay signed in", async ({
+  browser,
+  request,
+}) => {
+  const { context, page } = await person(browser, request, "Bea");
+  const other = await context.newPage();
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
+  await Promise.all([page.reload(), other.reload()]);
+  for (const tab of [page, other]) {
+    await expect(tab.getByLabel("Workspace name")).toBeVisible();
+    await expect(tab).not.toHaveURL(/\/login/);
+  }
+});
+
+test("signing out in one tab signs out the other tab and closes its socket", async ({
+  browser,
+  request,
+}) => {
+  const { api, context, page } = await person(browser, request, "Cy");
+  const boardId = await api.board(await api.workspace());
+  const board = await context.newPage();
+  const socket = board.waitForEvent("websocket", (ws) =>
+    ws.url().includes(`/v1/boards/${boardId}`),
+  );
+  await board.goto(`/b/${boardId}`);
+  const ws = await socket;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(board).toHaveURL(/\/login/);
+  await expect.poll(() => ws.isClosed()).toBe(true);
+});
