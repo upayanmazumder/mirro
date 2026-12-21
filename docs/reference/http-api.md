@@ -93,7 +93,7 @@ Object creation returns 201 with `{id}` and a `Location` header.
 The object GET returns `{objects: [...]}`.
 Create and patch ignore unknown fields and validate the supported finite coordinates and text limits.
 Object changes must use the same CRDT as browser changes.
-No templates route exists because templates are generated from the catalog.
+The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions.
 
 ## Related
 

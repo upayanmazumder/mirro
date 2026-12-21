@@ -16,14 +16,11 @@ import { NameField } from "../../ui/NameField";
 import { CommentsPanel } from "../comments/CommentsPanel";
 import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
-import { NotificationBell } from "../notifications/NotificationBell";
 import { useHistoryEvents } from "../history/useHistoryEvents";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { PeopleList } from "../presence/PeopleList";
 import { ConnectionStatus } from "../realtime/ConnectionStatus";
-import {
-  useBoardRealtime,
-  type BoardRealtime,
-} from "../realtime/useBoardRealtime";
+import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
@@ -40,12 +37,21 @@ interface BoardShellProps {
     canComment: boolean;
     realtime: BoardRealtime;
   }) => ReactNode;
+  /** The realtime doc, which the route opens. It is null until the doc opens. */
+  realtime: BoardRealtime | null;
+  /** The content of the Objects tab, which the route also passes. */
+  objects: ReactNode;
 }
 
-export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
+export function BoardShell({
+  boardId,
+  user,
+  canvas,
+  objects,
+  realtime,
+}: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
-  const realtime = useBoardRealtime(boardId);
   useHistoryEvents(boardId, realtime?.provider ?? null);
   useCommentEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -138,6 +144,7 @@ export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
               canRestore={can("version.restore")}
             />
           }
+          objects={objects}
         />
       </div>
     </div>

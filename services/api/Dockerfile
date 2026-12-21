@@ -18,5 +18,6 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 COPY --from=build /out/mirro-api /mirro-api
 USER 65532:65532
 EXPOSE 8080 8081 9090
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=10 CMD ["/mirro-api", "healthcheck"]
 ENTRYPOINT ["/mirro-api"]
 CMD ["serve"]

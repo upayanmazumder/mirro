@@ -1,0 +1,218 @@
+suite: workload hardening
+templates:
+  - templates/api/deployment.yaml
+  - templates/api/service.yaml
+  - templates/api/hpa.yaml
+  - templates/api/pdb.yaml
+  - templates/api/ingress.yaml
+  - templates/sync/deployment.yaml
+  - templates/sync/service.yaml
+  - templates/sync/hpa.yaml
+  - templates/sync/pdb.yaml
+  - templates/sync/ingress.yaml
+  - templates/worker/deployment.yaml
+  - templates/worker/scaledobject.yaml
+  - templates/postgres/statefulset.yaml
+  - templates/valkey/statefulset.yaml
+  - templates/jobs/seed.yaml
+  - templates/configmap.yaml
+  - templates/networkpolicies.yaml
+tests:
+  - it: hardens the API deployment and migration init container
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/api/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 2
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: migrate
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.initContainers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.initContainers[0].resources.requests
+      - exists:
+          path: spec.template.spec.initContainers[0].resources.limits
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.containers[0].resources.requests
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/scrape"]
+          value: "true"
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/port"]
+          value: "9090"
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.fieldRef.fieldPath
+          value: metadata.name
+  - it: hardens the sync deployment
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/sync/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 2
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/port"]
+          value: "9090"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MIRRO_WS_ADDR
+            value: 0.0.0.0:8080
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MIRRO_GRPC_ADDR
+            value: 0.0.0.0:50051
+  - it: hardens the worker deployment with a Recreate strategy and models volume
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/worker/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 2
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.containers[0].resources.requests
+      - equal:
+          path: spec.template.spec.volumes[0].name
+          value: models
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/scrape"]
+          value: "true"
+  - it: hardens the postgres statefulset
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/postgres/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 2
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+      - exists:
+          path: spec.template.spec.containers[0].resources.limits
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+  - it: hardens the valkey statefulset
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    template: templates/valkey/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--maxmemory-policy"
+      - exists:
+          path: spec.template.spec.containers[0].resources.requests
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+  - it: renders no Secret objects with production values
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    asserts:
+      - notEqual:
+          path: kind
+          value: Secret

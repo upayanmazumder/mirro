@@ -131,7 +131,7 @@ def test_create_mutation_encodes_connector_endpoints() -> None:
     assert (endpoint.x, endpoint.y) == (0.0, 0.0)
 
 
-def test_build_features_registers_three_features() -> None:
+def test_build_features_registers_facilitator_features() -> None:
     agents = AgentRunner(build_agent_set(build_model(make_config())))
     internal = FakeInternalApi()
     board = FakeBoardSync()
@@ -142,7 +142,7 @@ def test_build_features_registers_three_features() -> None:
         embedder=FakeEmbedder({}),
         dot_runner=FakeDotRunner({"objects": []}),
     )
-    assert set(features) == {"cluster", "diagram", "summary"}
+    assert set(features) == {"cluster", "diagram", "summary", "critique", "voice"}
 
 
 async def test_malicious_sticky_cannot_touch_unselected() -> None:

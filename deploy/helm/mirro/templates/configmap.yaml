@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mirro-config
+  labels:
+    {{- include "mirro.labels" . | nindent 4 }}
+data:
+  {{- include "mirro.config" . | nindent 2 }}

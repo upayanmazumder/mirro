@@ -1,10 +1,8 @@
 import {
   bounds,
   connectorPath,
-  LOCAL_ORIGIN,
   unionBounds,
   updateObject,
-  type BoardObject,
   type ConnectorObject,
   type Point,
   type Rect,
@@ -12,7 +10,7 @@ import {
 } from "@mirro/board-model";
 import { throttleRaf } from "../../lib/timing";
 import { endpointAt } from "./anchors";
-import { reparent } from "./commands";
+import { moveObjects, movingSet, reparent } from "./commands";
 import {
   HIT_PIXELS,
   idle,
@@ -51,33 +49,12 @@ function snapTargets(
     .map(bounds);
 }
 
-/** The selected objects plus the children of selected frames. */
-function movingSet(
-  ctx: ToolContext,
-  ids: readonly string[],
-): Map<string, BoardObject> {
-  const moving = new Map(
-    ids.flatMap((id) => {
-      const object = ctx.scene.get(id);
-      return object === undefined ? [] : [[id, object] as const];
-    }),
-  );
-  for (const object of ctx.scene.all())
-    if (object.parent !== null && moving.get(object.parent)?.type === "frame")
-      moving.set(object.id, object);
-  return moving;
-}
-
-function moveEnd(end: ConnectorObject["from"], dx: number, dy: number) {
-  return end.objectId === null ? { ...end, x: end.x + dx, y: end.y + dy } : end;
-}
-
 function moveGesture(
   ctx: ToolContext,
   start: Point,
   ids: readonly string[],
 ): Gesture {
-  const moving = movingSet(ctx, ids);
+  const moving = movingSet(ctx.scene, ids);
   const skip = new Set(moving.keys());
   const box = unionBounds([...moving.values()].map(bounds)) ?? {
     ...start,
@@ -85,22 +62,9 @@ function moveGesture(
     h: 0,
   };
   const targets = snapTargets(ctx, box, skip);
-  const write = throttleRaf((dx: number, dy: number) => {
-    ctx.doc.transact(() => {
-      for (const object of moving.values()) {
-        if (object.type === "connector")
-          updateObject(ctx.doc, object.id, {
-            from: moveEnd(object.from, dx, dy),
-            to: moveEnd(object.to, dx, dy),
-          });
-        else
-          updateObject(ctx.doc, object.id, {
-            x: object.x + dx,
-            y: object.y + dy,
-          });
-      }
-    }, LOCAL_ORIGIN);
-  });
+  const write = throttleRaf((dx: number, dy: number) =>
+    moveObjects(ctx.doc, moving.values(), dx, dy),
+  );
   const move = (pointer: Pointer) => {
     let dx = pointer.point.x - start.x;
     let dy = pointer.point.y - start.y;

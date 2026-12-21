@@ -810,6 +810,24 @@ func (e SummaryInput1Scope) Valid() bool {
 	}
 }
 
+// Defines values for TemplateId.
+const (
+	TemplateIdRetro       TemplateId = "retro"
+	TemplateIdUserJourney TemplateId = "user-journey"
+)
+
+// Valid indicates whether the value is a known member of the TemplateId enum.
+func (e TemplateId) Valid() bool {
+	switch e {
+	case TemplateIdRetro:
+		return true
+	case TemplateIdUserJourney:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ThreadUpdatedEventType.
 const (
 	ThreadUpdated ThreadUpdatedEventType = "thread.updated"
@@ -1733,6 +1751,22 @@ type SummaryInput1 struct {
 
 // SummaryInput1Scope defines model for SummaryInput.1.Scope.
 type SummaryInput1Scope string
+
+// Template defines model for Template.
+type Template struct {
+	Id      TemplateId    `json:"id"`
+	Name    string        `json:"name"`
+	Objects []BoardObject `json:"objects"`
+}
+
+// TemplateId defines model for Template.Id.
+type TemplateId string
+
+// TemplateList defines model for TemplateList.
+type TemplateList struct {
+	Items      []Template `json:"items"`
+	NextCursor *string    `json:"next_cursor"`
+}
 
 // Thread defines model for Thread.
 type Thread struct {
@@ -3552,6 +3586,9 @@ type ServerInterface interface {
 	// AcceptShareLink Accept a board share link
 	// (POST /api/share-links/{token}/accept)
 	AcceptShareLink(w http.ResponseWriter, r *http.Request, token string)
+	// ListTemplates List board templates
+	// (GET /api/templates)
+	ListTemplates(w http.ResponseWriter, r *http.Request)
 	// UpdateThread Change a comment thread state
 	// (PATCH /api/threads/{thread_id})
 	UpdateThread(w http.ResponseWriter, r *http.Request, threadId openapi_types.UUID)
@@ -5089,6 +5126,20 @@ func (siw *ServerInterfaceWrapper) AcceptShareLink(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListTemplates operation middleware
+func (siw *ServerInterfaceWrapper) ListTemplates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTemplates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateThread operation middleware
 func (siw *ServerInterfaceWrapper) UpdateThread(w http.ResponseWriter, r *http.Request) {
 
@@ -5774,6 +5825,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/health/live", wrapper.GetLiveness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/health/ready", wrapper.GetReadiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/config", wrapper.GetConfig)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/templates", wrapper.ListTemplates)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/signup", wrapper.Signup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/login", wrapper.Login)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/refresh", wrapper.Refresh)
@@ -9714,6 +9766,55 @@ func (response AcceptShareLink500JSONResponse) VisitAcceptShareLinkResponse(w ht
 	return err
 }
 
+type ListTemplatesRequestObject struct {
+}
+
+type ListTemplatesResponseObject interface {
+	VisitListTemplatesResponse(w http.ResponseWriter) error
+}
+
+type ListTemplates200JSONResponse TemplateList
+
+func (response ListTemplates200JSONResponse) VisitListTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTemplates401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListTemplates401JSONResponse) VisitListTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTemplates500JSONResponse struct{ InternalJSONResponse }
+
+func (response ListTemplates500JSONResponse) VisitListTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UpdateThreadRequestObject struct {
 	ThreadId openapi_types.UUID `json:"thread_id"`
 	Body     *UpdateThreadJSONRequestBody
@@ -11130,6 +11231,9 @@ type StrictServerInterface interface {
 	// AcceptShareLink Accept a board share link
 	// (POST /api/share-links/{token}/accept)
 	AcceptShareLink(ctx context.Context, request AcceptShareLinkRequestObject) (AcceptShareLinkResponseObject, error)
+	// ListTemplates List board templates
+	// (GET /api/templates)
+	ListTemplates(ctx context.Context, request ListTemplatesRequestObject) (ListTemplatesResponseObject, error)
 	// UpdateThread Change a comment thread state
 	// (PATCH /api/threads/{thread_id})
 	UpdateThread(ctx context.Context, request UpdateThreadRequestObject) (UpdateThreadResponseObject, error)
@@ -12358,6 +12462,30 @@ func (sh *strictHandler) AcceptShareLink(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AcceptShareLinkResponseObject); ok {
 		if err := validResponse.VisitAcceptShareLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTemplates operation middleware
+func (sh *strictHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
+	var request ListTemplatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTemplates(ctx, request.(ListTemplatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTemplates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTemplatesResponseObject); ok {
+		if err := validResponse.VisitListTemplatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

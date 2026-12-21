@@ -53,7 +53,13 @@ func TestInvalidQuery(t *testing.T) {
 
 func TestInternalUnknownRoute(t *testing.T) {
 	response := httptest.NewRecorder()
-	Internal(slog.New(slog.DiscardHandler)).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/internal/missing", nil))
+	handler, err := Internal(slog.New(slog.DiscardHandler), "internal-test-token", InternalDependencies{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodGet, "/internal/missing", nil)
+	request.Header.Set("X-Mirro-Internal-Token", "internal-test-token")
+	handler.ServeHTTP(response, request)
 	if response.Code != 404 || !strings.Contains(response.Body.String(), `"code":"not_found"`) {
 		t.Fatal(response.Body)
 	}

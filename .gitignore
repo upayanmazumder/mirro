@@ -5,7 +5,9 @@ node_modules/
 dist/
 coverage/
 target/
-.venv/
+.venv
+.coverage
+.coverage.*
 __pycache__/
 *.pyc
 .pytest_cache/

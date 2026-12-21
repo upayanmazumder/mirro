@@ -17,6 +17,64 @@ import { keysOnTop, lower, raise } from "./stacking";
 /** Copies land this far below and to the right of the originals, in canvas units. */
 export const DUPLICATE_OFFSET = 16;
 
+/** The selected objects plus the children of selected frames. */
+export function movingSet(
+  scene: Scene,
+  ids: readonly string[],
+): Map<string, BoardObject> {
+  const moving = new Map(
+    ids.flatMap((id) => {
+      const object = scene.get(id);
+      return object === undefined ? [] : [[id, object] as const];
+    }),
+  );
+  for (const object of scene.all())
+    if (object.parent !== null && moving.get(object.parent)?.type === "frame")
+      moving.set(object.id, object);
+  return moving;
+}
+
+function moveEnd(end: Endpoint, dx: number, dy: number): Endpoint {
+  return end.objectId === null ? { ...end, x: end.x + dx, y: end.y + dy } : end;
+}
+
+/** Moves the objects from their given positions by (dx, dy) in one transaction. */
+export function moveObjects(
+  doc: Y.Doc,
+  objects: Iterable<BoardObject>,
+  dx: number,
+  dy: number,
+): void {
+  doc.transact(() => {
+    for (const object of objects) {
+      if (object.type === "connector")
+        updateObject(doc, object.id, {
+          from: moveEnd(object.from, dx, dy),
+          to: moveEnd(object.to, dx, dy),
+        });
+      else
+        updateObject(doc, object.id, {
+          x: object.x + dx,
+          y: object.y + dy,
+        });
+    }
+  }, LOCAL_ORIGIN);
+}
+
+/** Moves the selection by a keyboard step, then updates frame membership as a drag does. */
+export function nudge(
+  doc: Y.Doc,
+  scene: Scene,
+  ids: readonly string[],
+  dx: number,
+  dy: number,
+): void {
+  const moving = movingSet(scene, ids);
+  if (moving.size === 0) return;
+  moveObjects(doc, moving.values(), dx, dy);
+  reparent(doc, scene, ids, new Set(moving.keys()));
+}
+
 export function restack(
   doc: Y.Doc,
   scene: Scene,

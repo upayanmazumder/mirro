@@ -8,230 +8,230 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as AuthIndexRouteImport } from './routes/_auth.index'
-import { Route as AuthNotificationsRouteImport } from './routes/_auth.notifications'
-import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
-import { Route as AuthBBoardIdRouteImport } from './routes/_auth.b.$boardId'
-import { Route as AuthSTokenRouteImport } from './routes/_auth.s.$token'
-import { Route as AuthWWorkspaceIdRouteImport } from './routes/_auth.w.$workspaceId'
-import { Route as AuthWWorkspaceIdSettingsRouteImport } from './routes/_auth.w.$workspaceId_.settings'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as AuthRouteImport } from "./routes/_auth";
+import { Route as LoginRouteImport } from "./routes/login";
+import { Route as SignupRouteImport } from "./routes/signup";
+import { Route as AuthIndexRouteImport } from "./routes/_auth.index";
+import { Route as AuthNotificationsRouteImport } from "./routes/_auth.notifications";
+import { Route as AuthCallbackRouteImport } from "./routes/auth.callback";
+import { Route as AuthBBoardIdRouteImport } from "./routes/_auth.b.$boardId";
+import { Route as AuthSTokenRouteImport } from "./routes/_auth.s.$token";
+import { Route as AuthWWorkspaceIdRouteImport } from "./routes/_auth.w.$workspaceId";
+import { Route as AuthWWorkspaceIdSettingsRouteImport } from "./routes/_auth.w.$workspaceId_.settings";
 
 const AuthRoute = AuthRouteImport.update({
-  id: '/_auth',
+  id: "/_auth",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+  id: "/login",
+  path: "/login",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
+  id: "/signup",
+  path: "/signup",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthIndexRoute = AuthIndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => AuthRoute,
-} as any)
+} as any);
 const AuthNotificationsRoute = AuthNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
+  id: "/notifications",
+  path: "/notifications",
   getParentRoute: () => AuthRoute,
-} as any)
+} as any);
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/auth/callback',
-  path: '/auth/callback',
+  id: "/auth/callback",
+  path: "/auth/callback",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthBBoardIdRoute = AuthBBoardIdRouteImport.update({
-  id: '/b/$boardId',
-  path: '/b/$boardId',
+  id: "/b/$boardId",
+  path: "/b/$boardId",
   getParentRoute: () => AuthRoute,
-} as any)
+} as any);
 const AuthSTokenRoute = AuthSTokenRouteImport.update({
-  id: '/s/$token',
-  path: '/s/$token',
+  id: "/s/$token",
+  path: "/s/$token",
   getParentRoute: () => AuthRoute,
-} as any)
+} as any);
 const AuthWWorkspaceIdRoute = AuthWWorkspaceIdRouteImport.update({
-  id: '/w/$workspaceId',
-  path: '/w/$workspaceId',
+  id: "/w/$workspaceId",
+  path: "/w/$workspaceId",
   getParentRoute: () => AuthRoute,
-} as any)
+} as any);
 const AuthWWorkspaceIdSettingsRoute =
   AuthWWorkspaceIdSettingsRouteImport.update({
-    id: '/w/$workspaceId_/settings',
-    path: '/w/$workspaceId/settings',
+    id: "/w/$workspaceId_/settings",
+    path: "/w/$workspaceId/settings",
     getParentRoute: () => AuthRoute,
-  } as any)
+  } as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthIndexRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/notifications': typeof AuthNotificationsRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/b/$boardId': typeof AuthBBoardIdRoute
-  '/s/$token': typeof AuthSTokenRoute
-  '/w/$workspaceId': typeof AuthWWorkspaceIdRoute
-  '/w/$workspaceId/settings': typeof AuthWWorkspaceIdSettingsRoute
+  "/": typeof AuthIndexRoute;
+  "/login": typeof LoginRoute;
+  "/signup": typeof SignupRoute;
+  "/notifications": typeof AuthNotificationsRoute;
+  "/auth/callback": typeof AuthCallbackRoute;
+  "/b/$boardId": typeof AuthBBoardIdRoute;
+  "/s/$token": typeof AuthSTokenRoute;
+  "/w/$workspaceId": typeof AuthWWorkspaceIdRoute;
+  "/w/$workspaceId/settings": typeof AuthWWorkspaceIdSettingsRoute;
 }
 export interface FileRoutesByTo {
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/notifications': typeof AuthNotificationsRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/': typeof AuthIndexRoute
-  '/b/$boardId': typeof AuthBBoardIdRoute
-  '/s/$token': typeof AuthSTokenRoute
-  '/w/$workspaceId': typeof AuthWWorkspaceIdRoute
-  '/w/$workspaceId/settings': typeof AuthWWorkspaceIdSettingsRoute
+  "/login": typeof LoginRoute;
+  "/signup": typeof SignupRoute;
+  "/notifications": typeof AuthNotificationsRoute;
+  "/auth/callback": typeof AuthCallbackRoute;
+  "/": typeof AuthIndexRoute;
+  "/b/$boardId": typeof AuthBBoardIdRoute;
+  "/s/$token": typeof AuthSTokenRoute;
+  "/w/$workspaceId": typeof AuthWWorkspaceIdRoute;
+  "/w/$workspaceId/settings": typeof AuthWWorkspaceIdSettingsRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/_auth': typeof AuthRouteWithChildren
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/_auth/notifications': typeof AuthNotificationsRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/_auth/': typeof AuthIndexRoute
-  '/_auth/b/$boardId': typeof AuthBBoardIdRoute
-  '/_auth/s/$token': typeof AuthSTokenRoute
-  '/_auth/w/$workspaceId': typeof AuthWWorkspaceIdRoute
-  '/_auth/w/$workspaceId_/settings': typeof AuthWWorkspaceIdSettingsRoute
+  __root__: typeof rootRouteImport;
+  "/_auth": typeof AuthRouteWithChildren;
+  "/login": typeof LoginRoute;
+  "/signup": typeof SignupRoute;
+  "/_auth/notifications": typeof AuthNotificationsRoute;
+  "/auth/callback": typeof AuthCallbackRoute;
+  "/_auth/": typeof AuthIndexRoute;
+  "/_auth/b/$boardId": typeof AuthBBoardIdRoute;
+  "/_auth/s/$token": typeof AuthSTokenRoute;
+  "/_auth/w/$workspaceId": typeof AuthWWorkspaceIdRoute;
+  "/_auth/w/$workspaceId_/settings": typeof AuthWWorkspaceIdSettingsRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    | '/'
-    | '/login'
-    | '/signup'
-    | '/notifications'
-    | '/auth/callback'
-    | '/b/$boardId'
-    | '/s/$token'
-    | '/w/$workspaceId'
-    | '/w/$workspaceId/settings'
-  fileRoutesByTo: FileRoutesByTo
+    | "/"
+    | "/login"
+    | "/signup"
+    | "/notifications"
+    | "/auth/callback"
+    | "/b/$boardId"
+    | "/s/$token"
+    | "/w/$workspaceId"
+    | "/w/$workspaceId/settings";
+  fileRoutesByTo: FileRoutesByTo;
   to:
-    | '/login'
-    | '/signup'
-    | '/notifications'
-    | '/auth/callback'
-    | '/'
-    | '/b/$boardId'
-    | '/s/$token'
-    | '/w/$workspaceId'
-    | '/w/$workspaceId/settings'
+    | "/login"
+    | "/signup"
+    | "/notifications"
+    | "/auth/callback"
+    | "/"
+    | "/b/$boardId"
+    | "/s/$token"
+    | "/w/$workspaceId"
+    | "/w/$workspaceId/settings";
   id:
-    | '__root__'
-    | '/_auth'
-    | '/login'
-    | '/signup'
-    | '/_auth/notifications'
-    | '/auth/callback'
-    | '/_auth/'
-    | '/_auth/b/$boardId'
-    | '/_auth/s/$token'
-    | '/_auth/w/$workspaceId'
-    | '/_auth/w/$workspaceId_/settings'
-  fileRoutesById: FileRoutesById
+    | "__root__"
+    | "/_auth"
+    | "/login"
+    | "/signup"
+    | "/_auth/notifications"
+    | "/auth/callback"
+    | "/_auth/"
+    | "/_auth/b/$boardId"
+    | "/_auth/s/$token"
+    | "/_auth/w/$workspaceId"
+    | "/_auth/w/$workspaceId_/settings";
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  AuthRoute: typeof AuthRouteWithChildren
-  LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
-  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthRoute: typeof AuthRouteWithChildren;
+  LoginRoute: typeof LoginRoute;
+  SignupRoute: typeof SignupRoute;
+  AuthCallbackRoute: typeof AuthCallbackRoute;
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    '/_auth': {
-      id: '/_auth'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_auth/': {
-      id: '/_auth/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthIndexRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/notifications': {
-      id: '/_auth/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof AuthNotificationsRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/auth/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_auth/b/$boardId': {
-      id: '/_auth/b/$boardId'
-      path: '/b/$boardId'
-      fullPath: '/b/$boardId'
-      preLoaderRoute: typeof AuthBBoardIdRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/s/$token': {
-      id: '/_auth/s/$token'
-      path: '/s/$token'
-      fullPath: '/s/$token'
-      preLoaderRoute: typeof AuthSTokenRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/w/$workspaceId': {
-      id: '/_auth/w/$workspaceId'
-      path: '/w/$workspaceId'
-      fullPath: '/w/$workspaceId'
-      preLoaderRoute: typeof AuthWWorkspaceIdRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/w/$workspaceId_/settings': {
-      id: '/_auth/w/$workspaceId_/settings'
-      path: '/w/$workspaceId/settings'
-      fullPath: '/w/$workspaceId/settings'
-      preLoaderRoute: typeof AuthWWorkspaceIdSettingsRouteImport
-      parentRoute: typeof AuthRoute
-    }
+    "/_auth": {
+      id: "/_auth";
+      path: "";
+      fullPath: "/";
+      preLoaderRoute: typeof AuthRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/login": {
+      id: "/login";
+      path: "/login";
+      fullPath: "/login";
+      preLoaderRoute: typeof LoginRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/signup": {
+      id: "/signup";
+      path: "/signup";
+      fullPath: "/signup";
+      preLoaderRoute: typeof SignupRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/_auth/": {
+      id: "/_auth/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof AuthIndexRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/notifications": {
+      id: "/_auth/notifications";
+      path: "/notifications";
+      fullPath: "/notifications";
+      preLoaderRoute: typeof AuthNotificationsRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/auth/callback": {
+      id: "/auth/callback";
+      path: "/auth/callback";
+      fullPath: "/auth/callback";
+      preLoaderRoute: typeof AuthCallbackRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/_auth/b/$boardId": {
+      id: "/_auth/b/$boardId";
+      path: "/b/$boardId";
+      fullPath: "/b/$boardId";
+      preLoaderRoute: typeof AuthBBoardIdRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/s/$token": {
+      id: "/_auth/s/$token";
+      path: "/s/$token";
+      fullPath: "/s/$token";
+      preLoaderRoute: typeof AuthSTokenRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/w/$workspaceId": {
+      id: "/_auth/w/$workspaceId";
+      path: "/w/$workspaceId";
+      fullPath: "/w/$workspaceId";
+      preLoaderRoute: typeof AuthWWorkspaceIdRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/w/$workspaceId_/settings": {
+      id: "/_auth/w/$workspaceId_/settings";
+      path: "/w/$workspaceId/settings";
+      fullPath: "/w/$workspaceId/settings";
+      preLoaderRoute: typeof AuthWWorkspaceIdSettingsRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
   }
 }
 
 interface AuthRouteChildren {
-  AuthNotificationsRoute: typeof AuthNotificationsRoute
-  AuthIndexRoute: typeof AuthIndexRoute
-  AuthBBoardIdRoute: typeof AuthBBoardIdRoute
-  AuthSTokenRoute: typeof AuthSTokenRoute
-  AuthWWorkspaceIdRoute: typeof AuthWWorkspaceIdRoute
-  AuthWWorkspaceIdSettingsRoute: typeof AuthWWorkspaceIdSettingsRoute
+  AuthNotificationsRoute: typeof AuthNotificationsRoute;
+  AuthIndexRoute: typeof AuthIndexRoute;
+  AuthBBoardIdRoute: typeof AuthBBoardIdRoute;
+  AuthSTokenRoute: typeof AuthSTokenRoute;
+  AuthWWorkspaceIdRoute: typeof AuthWWorkspaceIdRoute;
+  AuthWWorkspaceIdSettingsRoute: typeof AuthWWorkspaceIdSettingsRoute;
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -241,16 +241,16 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSTokenRoute: AuthSTokenRoute,
   AuthWWorkspaceIdRoute: AuthWWorkspaceIdRoute,
   AuthWWorkspaceIdSettingsRoute: AuthWWorkspaceIdSettingsRoute,
-}
+};
 
-const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
   AuthCallbackRoute: AuthCallbackRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();
