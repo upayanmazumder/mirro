@@ -6,6 +6,7 @@ pub(crate) mod fractional_index;
 pub(crate) mod ids;
 pub(crate) mod mutate;
 pub(crate) mod registry;
+pub(crate) mod restore;
 pub(crate) mod revert;
 pub(crate) mod schema;
 #[cfg(test)]

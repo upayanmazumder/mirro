@@ -131,6 +131,25 @@ paths:
             board.deleted: "#/components/schemas/BoardDeletedEvent"
             error: "#/components/schemas/ErrorEvent"
             notification.created: "#/components/schemas/NotificationCreatedEvent"
+  /api/templates:
+    get:
+      operationId: listTemplates
+      summary: List board templates
+      tags:
+        - board
+      x-consumers:
+        - evaluator
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
   /api/auth/signup:
     post:
       operationId: signup
@@ -2176,6 +2195,152 @@ components:
         - api_url
         - sync_url
         - github_enabled
+    Style:
+      type: object
+      properties:
+        fill:
+          type: string
+          maxLength: 100
+        stroke:
+          type: string
+          maxLength: 100
+        fontSize:
+          type: number
+          minimum: 1
+          maximum: 1000
+        align:
+          type: string
+          enum:
+            - left
+            - center
+            - right
+      required: []
+    Endpoint:
+      type: object
+      properties:
+        objectId:
+          type:
+            - string
+            - "null"
+        anchor:
+          type: string
+          enum:
+            - top
+            - right
+            - bottom
+            - left
+            - center
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+      required:
+        - objectId
+        - anchor
+        - x
+        - "y"
+    BoardObject:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - sticky
+            - rect
+            - ellipse
+            - text
+            - connector
+            - frame
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        w:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        h:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        text:
+          type: string
+          maxLength: 10000
+        rotation:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        parent:
+          type:
+            - string
+            - "null"
+        style:
+          $ref: "#/components/schemas/Style"
+        from:
+          $ref: "#/components/schemas/Endpoint"
+        to:
+          $ref: "#/components/schemas/Endpoint"
+        z:
+          type: string
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: integer
+          format: int64
+        updatedAt:
+          type: integer
+          format: int64
+      required:
+        - id
+        - type
+        - x
+        - "y"
+        - w
+        - h
+        - text
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+            - retro
+            - user-journey
+        name:
+          type: string
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardObject"
+      required:
+        - id
+        - name
+        - objects
+    TemplateList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Template"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
     SignupInput:
       type: object
       properties:
@@ -2554,120 +2719,6 @@ components:
       required:
         - ticket
         - expires_at
-    Style:
-      type: object
-      properties:
-        fill:
-          type: string
-          maxLength: 100
-        stroke:
-          type: string
-          maxLength: 100
-        fontSize:
-          type: number
-          minimum: 1
-          maximum: 1000
-        align:
-          type: string
-          enum:
-            - left
-            - center
-            - right
-      required: []
-    Endpoint:
-      type: object
-      properties:
-        objectId:
-          type:
-            - string
-            - "null"
-        anchor:
-          type: string
-          enum:
-            - top
-            - right
-            - bottom
-            - left
-            - center
-        x:
-          type: number
-          minimum: -10000000
-          maximum: 10000000
-        "y":
-          type: number
-          minimum: -10000000
-          maximum: 10000000
-      required:
-        - objectId
-        - anchor
-        - x
-        - "y"
-    BoardObject:
-      type: object
-      properties:
-        id:
-          type: string
-        type:
-          type: string
-          enum:
-            - sticky
-            - rect
-            - ellipse
-            - text
-            - connector
-            - frame
-        x:
-          type: number
-          minimum: -10000000
-          maximum: 10000000
-        "y":
-          type: number
-          minimum: -10000000
-          maximum: 10000000
-        w:
-          type: number
-          minimum: 0
-          maximum: 10000000
-        h:
-          type: number
-          minimum: 0
-          maximum: 10000000
-        text:
-          type: string
-          maxLength: 10000
-        rotation:
-          type: number
-          minimum: -10000000
-          maximum: 10000000
-        parent:
-          type:
-            - string
-            - "null"
-        style:
-          $ref: "#/components/schemas/Style"
-        from:
-          $ref: "#/components/schemas/Endpoint"
-        to:
-          $ref: "#/components/schemas/Endpoint"
-        z:
-          type: string
-        createdBy:
-          type: string
-          format: uuid
-        createdAt:
-          type: integer
-          format: int64
-        updatedAt:
-          type: integer
-          format: int64
-      required:
-        - id
-        - type
-        - x
-        - "y"
-        - w
-        - h
-        - text
     Objects:
       type: object
       properties:
@@ -3552,6 +3603,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: HTTP 401. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     Conflict:
       description: HTTP 409. See the error catalog.
       content:
@@ -3588,12 +3645,6 @@ components:
           schema:
             type: integer
             minimum: 1
-    Unauthorized:
-      description: HTTP 401. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     Forbidden:
       description: HTTP 403. See the error catalog.
       content:

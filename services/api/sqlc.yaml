@@ -2,6 +2,15 @@ version: "2"
 sql:
   - engine: postgresql
     schema: migrations/00001_initial.sql
+    queries: internal/aijob/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/aijob/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
     queries: internal/auth/queries.sql
     gen:
       go:
@@ -56,6 +65,15 @@ sql:
         emit_empty_slices: true
   - engine: postgresql
     schema: migrations/00001_initial.sql
+    queries: internal/version/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/version/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
     queries: internal/realtime/queries.sql
     gen:
       go:
@@ -70,5 +88,23 @@ sql:
       go:
         package: db
         out: internal/eval/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/comment/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/comment/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/notification/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/notification/db
         sql_package: pgx/v5
         emit_empty_slices: true

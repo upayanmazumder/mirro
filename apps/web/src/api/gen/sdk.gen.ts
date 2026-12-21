@@ -100,6 +100,9 @@ import type {
   ListShareLinksData,
   ListShareLinksErrors,
   ListShareLinksResponses,
+  ListTemplatesData,
+  ListTemplatesErrors,
+  ListTemplatesResponses,
   ListThreadsData,
   ListThreadsErrors,
   ListThreadsResponses,
@@ -241,6 +244,7 @@ import {
   zListShareLinksPath,
   zListShareLinksQuery,
   zListShareLinksResponse,
+  zListTemplatesResponse,
   zListThreadsPath,
   zListThreadsQuery,
   zListThreadsResponse,
@@ -388,6 +392,32 @@ export const getConfig = <ThrowOnError extends boolean = false>(
     responseValidator: async (data) =>
       await zGetConfigResponse.parseAsync(data),
     url: "/api/config",
+    ...options,
+  });
+
+/**
+ * List board templates
+ */
+export const listTemplates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTemplatesData, ThrowOnError>,
+): RequestResult<ListTemplatesResponses, ListTemplatesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTemplatesResponses,
+    ListTemplatesErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          path: z.never().optional(),
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zListTemplatesResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/templates",
     ...options,
   });
 

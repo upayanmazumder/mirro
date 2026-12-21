@@ -17,6 +17,7 @@ FROM base AS dev
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen
 EXPOSE 8082 9090
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=10 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health/live')"]
 CMD ["uv", "run", "watchfiles", "python -m mirro_worker", "src"]
 
 FROM base AS runtime
@@ -29,4 +30,5 @@ RUN apt-get update \
 ENV MIRRO_MODEL_CACHE_DIR=/models
 USER 10001:10001
 EXPOSE 8082 9090
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=10 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health/live')"]
 CMD ["python", "-m", "mirro_worker"]

@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    {{- include "mirro.componentLabels" (dict "root" . "component" "api") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.api }}
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "mirro.selectorLabels" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mirro.componentLabels" (dict "root" . "component" "api") | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      {{- include "mirro.affinity" (dict "root" . "component" "api") | nindent 6 }}
+      securityContext:
+        {{- include "mirro.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        - name: migrate
+          image: {{ include "mirro.image" .Values.images.api }}
+          imagePullPolicy: IfNotPresent
+          args: ["migrate"]
+          envFrom:
+            {{- include "mirro.envFrom" . | nindent 12 }}
+          securityContext:
+            {{- include "mirro.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+      containers:
+        - name: api
+          image: {{ include "mirro.image" .Values.images.api }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: internal
+              containerPort: 8081
+            - name: metrics
+              containerPort: 9090
+          envFrom:
+            {{- include "mirro.envFrom" . | nindent 12 }}
+          env:
+            {{- include "mirro.instanceEnv" . | nindent 12 }}
+          securityContext:
+            {{- include "mirro.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi

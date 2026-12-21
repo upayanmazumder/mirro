@@ -1,0 +1,38 @@
+{{- $config := include "mirro.config" . | fromYaml }}
+{{- if eq (index $config "MIRRO_SEED_DEMO") "true" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    {{- include "mirro.componentLabels" (dict "root" . "component" "seed") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        {{- include "mirro.componentLabels" (dict "root" . "component" "seed") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- include "mirro.affinity" (dict "root" . "component" "seed") | nindent 6 }}
+      securityContext:
+        {{- include "mirro.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: seed
+          image: {{ include "mirro.image" .Values.images.api }}
+          imagePullPolicy: IfNotPresent
+          args: ["seed"]
+          envFrom:
+            {{- include "mirro.envFrom" . | nindent 12 }}
+          env:
+            {{- include "mirro.instanceEnv" . | nindent 12 }}
+          securityContext:
+            {{- include "mirro.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+{{- end }}

@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "fastembed>=0.7.0",
+    "faster-whisper>=1.2.1",
     "grpcio>=1.86.1",
     "httpx>=0.29.0",
     "numpy>=2.3.0",

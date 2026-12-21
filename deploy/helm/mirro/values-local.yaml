@@ -1,0 +1,44 @@
+images:
+  api:
+    repository: mirro/api
+    tag: dev
+  sync:
+    repository: mirro/sync
+    tag: dev
+  worker:
+    repository: mirro/ai-worker
+    tag: dev
+
+replicas:
+  api: 1
+  sync: 2
+  worker: 1
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: false
+
+keda:
+  enabled: false
+
+ingress:
+  hosts:
+    api: api.mirro.localhost
+    sync: sync.mirro.localhost
+
+postgres:
+  persistence:
+    storageClass: local-path
+    volumeName: ""
+
+config:
+  MIRRO_ENV: development
+  MIRRO_PUBLIC_URL: http://mirro.localhost
+  MIRRO_SYNC_PUBLIC_URL: ws://sync.mirro.localhost
+  MIRRO_API_PUBLIC_URL: http://api.mirro.localhost
+  MIRRO_ALLOWED_ORIGINS: http://mirro.localhost
+  MIRRO_LLM_PROVIDER: fixture
+  MIRRO_LLM_MODEL: fixture
+  MIRRO_EVAL_HOOKS_ENABLED: "true"

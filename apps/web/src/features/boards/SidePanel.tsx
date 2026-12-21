@@ -1,15 +1,12 @@
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import type { ReactNode } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { Button } from "../../ui/Button";
 
 export type PanelTab = "objects" | "comments" | "ai" | "history";
 
 const tabs: { id: PanelTab; name: string; empty: string }[] = [
-  {
-    id: "objects",
-    name: "Objects",
-    empty: "The objects on this board show here.",
-  },
+  { id: "objects", name: "Objects", empty: "" },
   { id: "comments", name: "Comments", empty: "Comment threads show here." },
   { id: "ai", name: "AI", empty: "The AI facilitator shows here." },
   { id: "history", name: "History", empty: "Saved versions show here." },
@@ -20,6 +17,8 @@ type SidePanelProps = {
   onOpenChange: (isOpen: boolean) => void;
   tab: PanelTab;
   onTabChange: (tab: PanelTab) => void;
+  /** The content of the Objects tab. */
+  objects: ReactNode;
 };
 
 export function SidePanel({
@@ -27,6 +26,7 @@ export function SidePanel({
   onOpenChange,
   tab,
   onTabChange,
+  objects,
 }: SidePanelProps) {
   if (!isOpen) {
     return (
@@ -73,7 +73,7 @@ export function SidePanel({
         </div>
         {tabs.map(({ id, empty }) => (
           <TabPanel key={id} id={id} className="flex-1 overflow-auto p-3">
-            <p>{empty}</p>
+            {id === "objects" ? objects : <p>{empty}</p>}
           </TabPanel>
         ))}
       </Tabs>
