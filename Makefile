@@ -2,7 +2,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 MISE := mise exec --
-COMPOSE := docker compose -f deploy/compose/compose.yaml
+COMPOSE := docker compose --env-file .env -f deploy/compose/compose.yaml
 COMPOSE_DEV := $(COMPOSE) -f deploy/compose/compose.dev.yaml
 COMPOSE_ALL := $(COMPOSE) --profile tracing --profile ollama
 HELM_CHART := deploy/helm/mirro
@@ -136,7 +136,7 @@ lint-api:
 	cd services/api && $(MISE) go mod tidy -diff
 	cd services/api && dead="$$($(MISE) deadcode -test ./...)" && { [ -z "$$dead" ] || { echo "$$dead"; exit 1; }; }
 test-api:
-	cd services/api && $(MISE) go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./...
+	$(MISE) scripts/go-coverage.sh
 api-check: lint-api test-api ## Lint and test the API service
 
 .PHONY: lint-sync test-sync sync-check

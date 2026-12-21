@@ -180,18 +180,6 @@ jobs:
         with:
           install_args: go golangci-lint go:golang.org/x/tools/cmd/deadcode
       - run: make api-check
-      - name: Require 80 percent internal coverage
-        working-directory: services/api
-        run: |
-          awk 'NR > 1 && /\/internal\// && !/\/(apigen|internalapigen|syncpb|db)\// && !/\.gen\.go:/ {
-            total += $2
-            if ($3 > 0) covered += $2
-          }
-          END {
-            if (total == 0) { print "No handwritten internal coverage found"; exit 1 }
-            printf "Internal coverage: %.2f%%\n", 100 * covered / total
-            if (covered / total < 0.8) exit 1
-          }' coverage.out
 
   sync:
     needs: changes
