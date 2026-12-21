@@ -33,6 +33,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/realtime"
 	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
+	"github.com/upayanmazumder/mirro/services/api/internal/version"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
 )
@@ -136,6 +137,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	shareLinkService := sharelink.NewService(pool, codec)
 	commentService := comment.NewService(pool, codec)
 	notificationService := notification.NewService(pool, codec)
+	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
@@ -146,6 +148,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Workspace:    workspace.NewHandler(workspaceService, memberService, authorizer),
 		Board:        board.NewHandler(boardService, memberService, authorizer),
 		ShareLink:    sharelink.NewHandler(shareLinkService, authorizer),
+		Version:      version.NewHandler(versionService, authorizer),
 		Object:       object.NewHandler(authorizer, syncClient),
 		Realtime:     realtime.NewHandler(pool, authorizer, cfg.RealtimeTicketSecret),
 		Eval:         eval.NewHandler(evalService),

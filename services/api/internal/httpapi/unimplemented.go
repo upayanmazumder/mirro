@@ -27,15 +27,3 @@ func (unimplemented) ListAiJobs(context.Context, apigen.ListAiJobsRequestObject)
 func (unimplemented) CreateAiJob(context.Context, apigen.CreateAiJobRequestObject) (apigen.CreateAiJobResponseObject, error) {
 	return nil, pendingFeature{}
 }
-
-func (unimplemented) ListVersions(context.Context, apigen.ListVersionsRequestObject) (apigen.ListVersionsResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) SaveVersion(context.Context, apigen.SaveVersionRequestObject) (apigen.SaveVersionResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) RestoreVersion(context.Context, apigen.RestoreVersionRequestObject) (apigen.RestoreVersionResponseObject, error) {
-	return nil, pendingFeature{}
-}

@@ -27,6 +27,17 @@ func NewHandler(service *Service, members *member.Service, authorizer Authorizer
 	return &Handler{service: service, members: members, authz: authorizer}
 }
 
+func (h *Handler) ListTemplates(ctx context.Context, _ apigen.ListTemplatesRequestObject) (apigen.ListTemplatesResponseObject, error) {
+	if _, err := auth.RequireIdentity(ctx); err != nil {
+		return nil, err
+	}
+	list, err := h.service.ListTemplates()
+	if err != nil {
+		return nil, err
+	}
+	return apigen.ListTemplates200JSONResponse(list), nil
+}
+
 func (h *Handler) ListBoards(ctx context.Context, request apigen.ListBoardsRequestObject) (apigen.ListBoardsResponseObject, error) {
 	identity, err := auth.RequireIdentity(ctx)
 	if err != nil {

@@ -25,6 +25,10 @@ fn status(error: StoreError) -> Status {
         StoreError::ObjectNotFound => Status::not_found(errors::OBJECT_NOT_FOUND.code),
         StoreError::Validation => invalid(),
         StoreError::BoardFull => Status::failed_precondition(errors::BOARD_FULL.code),
+        StoreError::VersionNotFound => Status::not_found(errors::VERSION_NOT_FOUND.code),
+        StoreError::VersionConflict => {
+            Status::failed_precondition(errors::VERSION_RESTORE_CONFLICT.code)
+        }
         StoreError::Other(error) => {
             tracing::error!(%error,"BoardSync request failed");
             Status::internal(errors::INTERNAL_ERROR.code)
@@ -117,8 +121,19 @@ impl BoardSync for Service {
     }
     async fn restore_version(
         &self,
-        _: Request<sync::RestoreVersionRequest>,
+        request: Request<sync::RestoreVersionRequest>,
     ) -> Result<Response<sync::RestoreVersionResponse>, Status> {
-        Err(Status::unimplemented("RestoreVersion is added by I23"))
+        let input = request.into_inner();
+        let version = Uuid::parse_str(&input.version_id).map_err(|_| invalid())?;
+        let actor = Uuid::parse_str(&input.actor_user_id).map_err(|_| invalid())?;
+        let handle = self
+            .registry
+            .get(board(&input.board_id)?)
+            .await
+            .map_err(status)?;
+        let pre_restore = handle.restore(version, actor).await.map_err(status)?;
+        Ok(Response::new(sync::RestoreVersionResponse {
+            pre_restore_version_id: pre_restore.to_string(),
+        }))
     }
 }
