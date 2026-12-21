@@ -1,0 +1,86 @@
+replicas:
+  api: 2
+  sync: 2
+  worker: 1
+
+resources:
+  api:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  sync:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+  worker:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 1500m
+      memory: 1536Mi
+  postgres:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  valkey:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+hpa:
+  enabled: true
+  min: 2
+  max: 4
+  cpu: 70
+
+pdb:
+  enabled: true
+
+keda:
+  enabled: true
+  min: 1
+  max: 2
+  lagCount: "5"
+
+ingress:
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  hosts:
+    api: api-mirro.upayan.dev
+    sync: sync-mirro.upayan.dev
+
+postgres:
+  persistence:
+    storageClass: ""
+    size: 2Gi
+    volumeName: mirro-postgres-vps
+
+secrets:
+  existingSecret: mirro-secrets
+
+nodeAffinityHost: vps
+
+config:
+  MIRRO_ENV: production
+  MIRRO_PUBLIC_URL: https://mirro.upayan.dev
+  MIRRO_SYNC_PUBLIC_URL: wss://sync-mirro.upayan.dev
+  MIRRO_API_PUBLIC_URL: https://api-mirro.upayan.dev
+  MIRRO_ALLOWED_ORIGINS: https://mirro.upayan.dev
+  MIRRO_EVAL_HOOKS_ENABLED: "true"
+  MIRRO_SEED_DEMO: "true"
+  MIRRO_LLM_PROVIDER: google
+  MIRRO_LLM_MODEL: gemini-2.5-flash

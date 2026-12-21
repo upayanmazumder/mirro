@@ -1,0 +1,143 @@
+suite: network policies
+templates:
+  - templates/networkpolicies.yaml
+tests:
+  - it: denies all ingress and egress by default
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: default-deny
+    asserts:
+      - equal:
+          path: spec.podSelector
+          value: {}
+      - contains:
+          path: spec.policyTypes
+          content: Ingress
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+  - it: allows DNS only to kube-dns
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: allow-dns
+    asserts:
+      - equal:
+          path: spec.egress[0].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: kube-system
+      - equal:
+          path: spec.egress[0].to[0].podSelector.matchLabels.k8s-app
+          value: kube-dns
+      - contains:
+          path: spec.egress[0].ports
+          content:
+            protocol: UDP
+            port: 53
+  - it: allows API internet egress only on TCP 443
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: api-egress-internet
+    asserts:
+      - equal:
+          path: spec.egress[0].to[0].ipBlock.cidr
+          value: 0.0.0.0/0
+      - contains:
+          path: spec.egress[0].ports
+          content:
+            protocol: TCP
+            port: 443
+      - notContains:
+          path: spec.egress[0].ports
+          content:
+            protocol: TCP
+            port: 80
+  - it: allows worker internet egress only on TCP 443
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: worker-egress-internet
+    asserts:
+      - equal:
+          path: spec.egress[0].to[0].ipBlock.cidr
+          value: 0.0.0.0/0
+      - contains:
+          path: spec.egress[0].ports
+          content:
+            protocol: TCP
+            port: 443
+      - notContains:
+          path: spec.egress[0].ports
+          content:
+            protocol: TCP
+            port: 80
+  - it: keeps sync egress limited to datastores
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: sync-egress-datastores
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+      - equal:
+          path: spec.egress[0].to[0].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: postgres
+      - equal:
+          path: spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: valkey
+      - notExists:
+          path: spec.egress[0].to[0].ipBlock
+  - it: allows only the worker to reach the internal API port
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: api-internal-from-worker
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: ai-worker
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 8081
+  - it: allows monitoring to scrape port 9090
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: metrics-from-monitoring
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: monitoring
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 9090
+  - it: allows KEDA to reach valkey
+    values:
+      - ../values-prod.yaml
+      - ../values-prod-images.yaml
+    documentSelector:
+      path: metadata.name
+      value: datastore-ingress
+    asserts:
+      - equal:
+          path: spec.ingress[1].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: keda
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 6379

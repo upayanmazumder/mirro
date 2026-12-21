@@ -36,6 +36,7 @@ setup: ## Install the pinned toolchains, dependencies, and git hooks
 	rustup show
 	$(MISE) pnpm install --frozen-lockfile
 	$(MISE) uv sync --directory services/ai-worker
+	mise run helm-plugins
 	$(MISE) lefthook install
 
 .env:
@@ -186,7 +187,10 @@ contracts-check: lint-contracts ## Lint the contracts and check that generated f
 	$(MAKE) gen
 	git diff --exit-code
 
-.PHONY: lint-helm test-helm helm-check
+.PHONY: helm-plugins lint-helm test-helm helm-check
+helm-plugins:
+	@mise run helm-plugins
+
 lint-helm:
 	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml
 	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml
@@ -197,7 +201,7 @@ lint-helm:
 	    $(MISE) kubeconform -strict -summary -kubernetes-version $(KUBE_VERSION) -schema-location default -schema-location '$(CRD_SCHEMAS)' "$$f" && \
 	    $(MISE) kube-linter lint "$$f" || exit 1; \
 	  done
-test-helm:
+test-helm: helm-plugins
 	$(MISE) helm unittest $(HELM_CHART)
 helm-check: lint-helm test-helm ## Lint, validate, and test the Helm chart
 
