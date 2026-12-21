@@ -1376,6 +1376,7 @@ type CommentUpdatedEventType string
 
 // Config defines model for Config.
 type Config struct {
+	ApiUrl        string `json:"api_url"`
 	GithubEnabled bool   `json:"github_enabled"`
 	SyncUrl       string `json:"sync_url"`
 }

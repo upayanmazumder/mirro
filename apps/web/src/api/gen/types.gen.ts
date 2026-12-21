@@ -132,6 +132,7 @@ export type Readiness = {
 };
 
 export type Config = {
+  api_url: string;
   sync_url: string;
   github_enabled: boolean;
 };

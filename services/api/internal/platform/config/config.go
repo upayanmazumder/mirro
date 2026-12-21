@@ -16,20 +16,20 @@ import (
 )
 
 type Config struct {
-	Environment                                    string
-	LogLevel                                       slog.Level
-	DatabaseURL, ValkeyURL                         string
-	HTTPAddr, InternalAddr, MetricsAddr            string
-	PublicURL, SyncPublicURL, SyncGRPCAddr         string
-	AllowedOrigins                                 []string
-	AllowedOriginPattern                           *regexp.Regexp
-	InternalToken, RealtimeTicketSecret, CursorKey string
-	GithubClientID, GithubClientSecret             string
-	EvalHooksEnabled, SeedDemo                     bool
-	OTLPEndpoint                                   string
-	AccessTokenKey                                 ed25519.PrivateKey
-	AccessTokenPreviousPublicKey                   ed25519.PublicKey
-	AccessTokenTTL, RefreshTokenTTL                time.Duration
+	Environment                                          string
+	LogLevel                                             slog.Level
+	DatabaseURL, ValkeyURL                               string
+	HTTPAddr, InternalAddr, MetricsAddr                  string
+	PublicURL, APIPublicURL, SyncPublicURL, SyncGRPCAddr string
+	AllowedOrigins                                       []string
+	AllowedOriginPattern                                 *regexp.Regexp
+	InternalToken, RealtimeTicketSecret, CursorKey       string
+	GithubClientID, GithubClientSecret                   string
+	EvalHooksEnabled, SeedDemo                           bool
+	OTLPEndpoint                                         string
+	AccessTokenKey                                       ed25519.PrivateKey
+	AccessTokenPreviousPublicKey                         ed25519.PublicKey
+	AccessTokenTTL, RefreshTokenTTL                      time.Duration
 }
 
 func Load(get func(string) string) (Config, error) {
@@ -69,9 +69,10 @@ func Load(get func(string) string) (Config, error) {
 		}
 	}
 	c.PublicURL = value("MIRRO_PUBLIC_URL", "http://localhost:5173")
+	c.APIPublicURL = value("MIRRO_API_PUBLIC_URL", "http://localhost:5173")
 	c.SyncPublicURL = value("MIRRO_SYNC_PUBLIC_URL", "ws://localhost:8090")
 	c.SyncGRPCAddr = value("MIRRO_SYNC_GRPC_ADDR", "sync:50051")
-	for _, raw := range []string{c.PublicURL, c.SyncPublicURL} {
+	for _, raw := range []string{c.PublicURL, c.APIPublicURL, c.SyncPublicURL} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "ws" && u.Scheme != "wss") {
 			return c, fmt.Errorf("invalid public URL")

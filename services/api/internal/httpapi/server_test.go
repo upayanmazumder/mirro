@@ -69,7 +69,7 @@ func testHandler(t *testing.T, down int) http.Handler {
 	if down >= 0 {
 		checks[down] = pingFunc(func(context.Context) error { return errors.New("private dependency failure") })
 	}
-	handler, err := New(config.Config{SyncPublicURL: "ws://localhost:8090", AllowedOrigins: []string{"https://mirro.example"}}, Dependencies{Postgres: checks[0], Valkey: checks[1], Sync: checks[2], Auth: stubAuth{}}, slog.New(slog.DiscardHandler))
+	handler, err := New(config.Config{APIPublicURL: "https://api.mirro.example", SyncPublicURL: "ws://localhost:8090", AllowedOrigins: []string{"https://mirro.example"}}, Dependencies{Postgres: checks[0], Valkey: checks[1], Sync: checks[2], Auth: stubAuth{}}, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,6 +161,26 @@ func TestValidationAndFallback(t *testing.T) {
 				t.Fatal("missing request id")
 			}
 		})
+	}
+}
+
+func TestConfig(t *testing.T) {
+	handler := testHandler(t, -1)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/config", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", response.Code, response.Body)
+	}
+	var body struct {
+		APIURL        string `json:"api_url"`
+		SyncURL       string `json:"sync_url"`
+		GithubEnabled bool   `json:"github_enabled"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.APIURL != "https://api.mirro.example" || body.SyncURL != "ws://localhost:8090" || body.GithubEnabled {
+		t.Fatalf("config: %+v", body)
 	}
 }
 
