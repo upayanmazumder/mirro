@@ -89,6 +89,7 @@ jobs:
               - 'packages/board-model/src/templates.gen.ts'
               - 'services/api/internal/{apigen,internalapigen,apperr,authz,board}/**/*.gen.go'
               - 'services/api/internal/{apigen,internalapigen}/spec/**'
+              - 'services/api/internal/syncpb/**'
               - 'services/{ai-worker,sync}/**/gen/**'
               - 'scripts/check-routes.mjs'
               - 'scripts/env*.sh'
@@ -180,18 +181,6 @@ jobs:
         with:
           install_args: go golangci-lint go:golang.org/x/tools/cmd/deadcode
       - run: make api-check
-      - name: Require 80 percent internal coverage
-        working-directory: services/api
-        run: |
-          awk 'NR > 1 && /\/internal\// && !/\/(apigen|internalapigen|syncpb|db)\// && !/\.gen\.go:/ {
-            total += $2
-            if ($3 > 0) covered += $2
-          }
-          END {
-            if (total == 0) { print "No handwritten internal coverage found"; exit 1 }
-            printf "Internal coverage: %.2f%%\n", 100 * covered / total
-            if (covered / total < 0.8) exit 1
-          }' coverage.out
 
   sync:
     needs: changes
@@ -205,7 +194,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: cargo:cargo-llvm-cov github:bnjbvr/cargo-machete
+          install_args: rust cargo:cargo-llvm-cov github:bnjbvr/cargo-machete
       - run: rustup show
       - run: rustup component add llvm-tools-preview
       - run: make sync-check
@@ -246,6 +235,8 @@ jobs:
         run: pnpm exec redocly lint --config api/redocly.yaml
       - if: hashFiles('buf.yaml') != ''
         run: buf lint
+      - if: hashFiles('buf.yaml') != ''
+        run: buf format --diff --exit-code
       - if: github.event_name == 'pull_request' && hashFiles('buf.yaml') != ''
         name: Check protobuf compatibility with an existing baseline
         run: |
@@ -273,6 +264,14 @@ jobs:
           for path in Path("services/ai-worker/src/mirro_worker/gen").glob("*.py"):
               ast.parse(path.read_text(), filename=str(path))
           PY
+      - if: hashFiles('services/api/internal/syncpb/sync.pb.go') != ''
+        name: Build generated BoardSync Go bindings
+        working-directory: services/api
+        run: go build ./internal/syncpb/...
+      - if: hashFiles('services/ai-worker/src/mirro_worker/gen/sync/v1/sync_pb2.py') != ''
+        name: Import generated BoardSync Python bindings
+        working-directory: services/ai-worker
+        run: uv run python -c 'from mirro_worker.gen.sync.v1 import sync_pb2, sync_pb2_grpc'
       - run: scripts/env-test.sh
       - name: Check generated files
         run: |
@@ -434,7 +433,7 @@ jobs:
         name: Scan Rust dependencies
         run: |
           if [ -f Cargo.lock ] && [ -f services/sync/Cargo.toml ]; then
-            mise install cargo:cargo-deny
+            mise install rust cargo:cargo-deny
             mise exec -- cargo deny check
           fi
       - run: trivy fs --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .

@@ -1,0 +1,241 @@
+use super::*;
+use crate::{
+    fanout::LocalFanout,
+    persist::store::{Loaded, UpdateRow},
+};
+use async_trait::async_trait;
+use std::sync::{
+    Mutex,
+    atomic::{AtomicBool, Ordering},
+};
+use yrs::{Map, MapPrelim};
+
+#[derive(Default)]
+struct MemoryStore {
+    rows: Mutex<Vec<(Vec<u8>, String)>>,
+    snapshot: Mutex<Option<Vec<u8>>>,
+    versions: Mutex<Vec<Vec<u8>>>,
+    fail: AtomicBool,
+    saved: tokio::sync::Notify,
+}
+#[async_trait]
+impl BoardStore for MemoryStore {
+    async fn load(&self, _: Uuid, after: i64) -> Result<Loaded, StoreError> {
+        let rows = self
+            .rows
+            .lock()
+            .map_err(|e| StoreError::Other(anyhow::anyhow!(e.to_string())))?;
+        let updates = rows
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (data, instance_id))| {
+                let seq = i64::try_from(i + 1).ok()?;
+                (seq > after).then(|| UpdateRow {
+                    seq,
+                    data: data.clone(),
+                    instance_id: instance_id.clone(),
+                })
+            })
+            .collect();
+        let snapshot = self
+            .snapshot
+            .lock()
+            .map_err(|e| StoreError::Other(anyhow::anyhow!(e.to_string())))?
+            .clone();
+        Ok(Loaded {
+            snapshot,
+            upto: after,
+            updates,
+        })
+    }
+    async fn append(&self, _: Uuid, data: &[u8], instance: &str) -> Result<(), StoreError> {
+        if self.fail.load(Ordering::SeqCst) {
+            return Err(StoreError::Other(anyhow::anyhow!("database unavailable")));
+        }
+        self.rows
+            .lock()
+            .map_err(|e| StoreError::Other(anyhow::anyhow!(e.to_string())))?
+            .push((data.to_vec(), instance.into()));
+        Ok(())
+    }
+    async fn compact(&self, _: Uuid) -> Result<(), StoreError> {
+        Ok(())
+    }
+    async fn save_version(&self, _: Uuid, version: Version<'_>) -> Result<Uuid, StoreError> {
+        self.versions
+            .lock()
+            .map_err(|e| StoreError::Other(anyhow::anyhow!(e.to_string())))?
+            .push(version.state.to_vec());
+        self.saved.notify_one();
+        Ok(Uuid::new_v4())
+    }
+    async fn ready(&self) -> bool {
+        !self.fail.load(Ordering::SeqCst)
+    }
+}
+async fn command<T>(
+    tx: &mpsc::Sender<Command>,
+    build: impl FnOnce(Reply<T>) -> Command,
+) -> anyhow::Result<T> {
+    let (reply, receive) = oneshot::channel();
+    tx.send(build(reply)).await?;
+    Ok(receive.await??)
+}
+fn update(id: &str, text: &str) -> Vec<u8> {
+    let doc = Doc::new();
+    let objects = doc.get_or_insert_map("objects");
+    let mut txn = doc.transact_mut();
+    let object = objects.insert(&mut txn, id, MapPrelim::default());
+    object.insert(&mut txn, "id", id);
+    object.insert(&mut txn, "type", "sticky");
+    object.insert(&mut txn, "text", yrs::TextPrelim::new(text));
+    txn.encode_update_v1()
+}
+async fn start(
+    store: Arc<MemoryStore>,
+) -> anyhow::Result<(
+    mpsc::Sender<Command>,
+    mpsc::Receiver<Output>,
+    tokio::task::JoinHandle<()>,
+    Uuid,
+)> {
+    let id = Uuid::new_v4();
+    let actor = BoardActor::load(
+        id,
+        store.load(id, 0).await?,
+        store,
+        Arc::new(LocalFanout),
+        Arc::new(Metrics::new()?),
+        "test".into(),
+    )?;
+    let (tx, rx) = mpsc::channel(1024);
+    let task = tokio::spawn(actor.run(rx));
+    let conn = Uuid::new_v4();
+    let (output, mut receive) = mpsc::channel(16);
+    let claims = Claims {
+        sub: Uuid::new_v4().to_string(),
+        sid: Uuid::new_v4().to_string(),
+        bid: Some(id.to_string()),
+        caps: vec!["board.read".into(), "board.edit".into()],
+        scope: "board".into(),
+        name: "Test".into(),
+        color: "#3355ff".into(),
+        jti: Uuid::new_v4().to_string(),
+        exp: 1,
+    };
+    command(&tx, |reply| Command::Join {
+        id: conn,
+        claims,
+        output,
+        reply,
+    })
+    .await?;
+    receive
+        .recv()
+        .await
+        .ok_or_else(|| anyhow::anyhow!("initial sync"))?;
+    Ok((tx, receive, task, conn))
+}
+#[tokio::test(start_paused = true)]
+async fn failed_flush_is_not_echoed_and_retries_the_same_buffer() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    store.fail.store(true, Ordering::SeqCst);
+    let (tx, mut output, task, conn) = start(store.clone()).await?;
+    tx.send(Command::Frame(
+        conn,
+        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
+            update("pending", "retain me"),
+        ))],
+    ))
+    .await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert_eq!(objects[0].text, "retain me");
+    tokio::time::advance(Duration::from_secs(1)).await;
+    tokio::task::yield_now().await;
+    assert!(output.try_recv().is_err());
+    assert!(
+        store
+            .rows
+            .lock()
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?
+            .is_empty()
+    );
+    store.fail.store(false, Ordering::SeqCst);
+    tokio::time::advance(Duration::from_millis(100)).await;
+    assert!(matches!(output.recv().await, Some(Output::Binary(_))));
+    assert_eq!(
+        store
+            .rows
+            .lock()
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?
+            .len(),
+        1
+    );
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn size_flush_auto_version_and_idle_unload_preserve_edits() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store.clone()).await?;
+    let text = "x".repeat(256 * 1024);
+    tx.send(Command::Frame(
+        conn,
+        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
+            update("large", &text),
+        ))],
+    ))
+    .await?;
+    assert!(matches!(output.recv().await, Some(Output::Binary(_))));
+    assert_eq!(
+        store
+            .rows
+            .lock()
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?
+            .len(),
+        1
+    );
+    tokio::time::advance(Duration::from_mins(10)).await;
+    store.saved.notified().await;
+    let state = store
+        .versions
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))?[0]
+        .clone();
+    let doc = Doc::new();
+    doc.transact_mut()
+        .apply_update(Update::decode_v1(&state)?)?;
+    assert_eq!(schema::objects(&doc)?[0].text, text);
+    tx.send(Command::Leave(conn)).await?;
+    command(&tx, Command::Objects).await?;
+    tokio::time::advance(Duration::from_secs(61)).await;
+    task.await?;
+    assert!(tx.is_closed());
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn catchup_applies_remote_snapshot_without_repersisting_it() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, _) = start(store.clone()).await?;
+    let state = update("remote", "snapshot recovered");
+    *store
+        .snapshot
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))? =
+        Some(zstd::encode_all(state.as_slice(), 3)?);
+    tokio::time::advance(Duration::from_secs(2)).await;
+    assert!(matches!(output.recv().await, Some(Output::Binary(_))));
+    let objects = command(&tx, Command::Objects).await?;
+    assert_eq!(objects[0].text, "snapshot recovered");
+    assert!(
+        store
+            .rows
+            .lock()
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?
+            .is_empty()
+    );
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
