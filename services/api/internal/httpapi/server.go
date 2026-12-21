@@ -36,6 +36,7 @@ type (
 		Auth                   Auth
 		Workspace              Workspace
 		Board                  Board
+		ShareLink              ShareLink
 		Database               idempotency.Queryer
 	}
 	Server struct {
@@ -43,6 +44,7 @@ type (
 		Auth
 		Workspace
 		Board
+		ShareLink
 		dependencies Dependencies
 		config       config.Config
 	}
@@ -66,7 +68,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}

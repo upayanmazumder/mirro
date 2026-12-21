@@ -26,6 +26,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
+	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
@@ -126,6 +127,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	memberService := member.NewService(pool, codec)
 	workspaceService := workspace.NewService(pool, codec)
 	boardService := board.NewService(pool, codec, syncclient.New(cfg.SyncGRPCAddr))
+	shareLinkService := sharelink.NewService(pool, codec)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:  pool,
@@ -134,6 +136,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Auth:      auth.NewHandler(authService),
 		Workspace: workspace.NewHandler(workspaceService, memberService, authorizer),
 		Board:     board.NewHandler(boardService, memberService, authorizer),
+		ShareLink: sharelink.NewHandler(shareLinkService, authorizer),
 		Database:  pool,
 	}, telemetry.Logger)
 	if err != nil {

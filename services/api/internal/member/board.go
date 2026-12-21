@@ -100,7 +100,7 @@ func (s *Service) SetBoardMember(ctx context.Context, boardID, userID uuid.UUID,
 		if err = q.UpsertBoardMember(ctx, db.UpsertBoardMemberParams{BoardID: pgUUID(boardID), UserID: user.ID, Role: string(role)}); err != nil {
 			return err
 		}
-		if err = publishMembershipChanged(ctx, tx, pgUUID(boardID), user.ID, &role); err != nil {
+		if err = PublishMembershipChanged(ctx, tx, pgUUID(boardID), user.ID, &role); err != nil {
 			return err
 		}
 		result = apigen.Member{User: userResponse(user), Role: rawRole}
@@ -127,6 +127,6 @@ func (s *Service) RemoveBoardMember(ctx context.Context, boardID, userID uuid.UU
 		} else if !isNoRows(err) {
 			return err
 		}
-		return publishMembershipChanged(ctx, tx, pgUUID(boardID), pgUUID(userID), role)
+		return PublishMembershipChanged(ctx, tx, pgUUID(boardID), pgUUID(userID), role)
 	})
 }
