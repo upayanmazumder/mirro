@@ -1,0 +1,188 @@
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+GRID_GAP = 24.0
+FRAME_GAP = 120.0
+FRAME_PADDING = 24.0
+SUMMARY_FRAME_WIDTH = 480.0
+SUMMARY_STICKY_WIDTH = 204.0
+SUMMARY_STICKY_HEIGHT = 120.0
+SUMMARY_MIN_TEXT_HEIGHT = 120.0
+SUMMARY_CHARS_PER_LINE = 60
+SUMMARY_LINE_HEIGHT = 24.0
+SUMMARY_STICKY_COLUMNS = 2
+
+
+@dataclass(frozen=True, slots=True)
+class Box:
+    x: float
+    y: float
+    w: float
+    h: float
+
+    @property
+    def max_x(self) -> float:
+        return self.x + self.w
+
+    @property
+    def max_y(self) -> float:
+        return self.y + self.h
+
+
+@dataclass(frozen=True, slots=True)
+class GridNote:
+    id: str
+    w: float
+    h: float
+
+
+@dataclass(frozen=True, slots=True)
+class FrameSlot:
+    index: int
+    label: str
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True, slots=True)
+class NoteSlot:
+    object_id: str
+    frame_index: int
+    x: float
+    y: float
+
+
+@dataclass(frozen=True, slots=True)
+class ClusterLayout:
+    frames: tuple[FrameSlot, ...]
+    notes: tuple[NoteSlot, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryLayout:
+    frame: Box
+    text: Box
+    actions: tuple[Box, ...]
+
+
+def grid_columns(count: int) -> int:
+    return max(1, math.ceil(math.sqrt(count)))
+
+
+def grid_positions(
+    count: int,
+    origin_x: float,
+    origin_y: float,
+    cell_w: float,
+    cell_h: float,
+    *,
+    columns: int | None = None,
+) -> list[tuple[float, float]]:
+    cols = columns if columns is not None and columns > 0 else grid_columns(count)
+    positions: list[tuple[float, float]] = []
+    for index in range(count):
+        row, col = divmod(index, cols)
+        x = origin_x + col * (cell_w + GRID_GAP)
+        y = origin_y + row * (cell_h + GRID_GAP)
+        positions.append((x, y))
+    return positions
+
+
+def layout_cluster(
+    selection: Box,
+    clusters: Sequence[Sequence[GridNote]],
+    labels: Sequence[str],
+) -> ClusterLayout:
+    frames: list[FrameSlot] = []
+    notes: list[NoteSlot] = []
+    cursor_x = selection.max_x + FRAME_GAP
+    for index, (cluster, label) in enumerate(zip(clusters, labels, strict=True)):
+        if not cluster:
+            continue
+        max_w = max(note.w for note in cluster)
+        max_h = max(note.h for note in cluster)
+        cols = grid_columns(len(cluster))
+        rows = math.ceil(len(cluster) / cols)
+        width = FRAME_PADDING * 2 + cols * max_w + (cols - 1) * GRID_GAP
+        height = FRAME_PADDING * 2 + rows * max_h + (rows - 1) * GRID_GAP
+        frames.append(
+            FrameSlot(
+                index=index,
+                label=label,
+                x=cursor_x,
+                y=selection.y,
+                w=width,
+                h=height,
+            )
+        )
+        positions = grid_positions(
+            len(cluster),
+            cursor_x + FRAME_PADDING,
+            selection.y + FRAME_PADDING,
+            max_w,
+            max_h,
+            columns=cols,
+        )
+        for note, (x, y) in zip(cluster, positions, strict=True):
+            notes.append(
+                NoteSlot(
+                    object_id=note.id,
+                    frame_index=index,
+                    x=x,
+                    y=y,
+                )
+            )
+        cursor_x += width + FRAME_GAP
+    return ClusterLayout(frames=tuple(frames), notes=tuple(notes))
+
+
+def summary_text_height(summary: str) -> float:
+    lines = max(1, math.ceil(len(summary) / SUMMARY_CHARS_PER_LINE))
+    return max(
+        SUMMARY_MIN_TEXT_HEIGHT,
+        FRAME_PADDING * 2 + lines * SUMMARY_LINE_HEIGHT,
+    )
+
+
+def layout_summary(
+    bounds: Box | None,
+    summary: str,
+    action_items: Sequence[str],
+) -> SummaryLayout:
+    anchor = bounds if bounds is not None else Box(0.0, 0.0, 0.0, 0.0)
+    frame_x = anchor.max_x + FRAME_GAP
+    frame_y = anchor.y
+    inner_width = SUMMARY_FRAME_WIDTH - FRAME_PADDING * 2
+    text_height = summary_text_height(summary)
+    rows = math.ceil(len(action_items) / SUMMARY_STICKY_COLUMNS)
+    action_height = (
+        GRID_GAP + rows * SUMMARY_STICKY_HEIGHT + (rows - 1) * GRID_GAP
+        if action_items
+        else 0.0
+    )
+    frame_height = FRAME_PADDING * 2 + text_height + action_height
+    frame = Box(frame_x, frame_y, SUMMARY_FRAME_WIDTH, frame_height)
+    text = Box(
+        frame_x + FRAME_PADDING,
+        frame_y + FRAME_PADDING,
+        inner_width,
+        text_height,
+    )
+    actions: list[Box] = []
+    actions_y = text.y + text_height + GRID_GAP
+    for index in range(len(action_items)):
+        row, col = divmod(index, SUMMARY_STICKY_COLUMNS)
+        actions.append(
+            Box(
+                frame_x + FRAME_PADDING + col * (SUMMARY_STICKY_WIDTH + GRID_GAP),
+                actions_y + row * (SUMMARY_STICKY_HEIGHT + GRID_GAP),
+                SUMMARY_STICKY_WIDTH,
+                SUMMARY_STICKY_HEIGHT,
+            )
+        )
+    return SummaryLayout(frame=frame, text=text, actions=tuple(actions))
