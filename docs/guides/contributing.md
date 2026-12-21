@@ -29,7 +29,7 @@ This page covers these topics:
 12. The supervisor reviews and squash-merges the pull request. Do not merge or enable auto-merge without authorization.
 
 Use the configured Git identity. Do not add attribution footers or Co-Authored-By trailers.
-Keep the repository and GHCR packages private until the planned launch.
+Keep the repository and GHCR packages private until the author explicitly authorizes submission.
 
 ## CI checks
 

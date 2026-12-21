@@ -12,7 +12,7 @@ The browser calls two cluster endpoints directly:
 - `wss://sync-mirro.upayan.dev` for WebSockets.
 
 Both hosts are proxied through Cloudflare to Traefik on the k3s cluster.
-The Vercel host uses a CNAME to `cname.vercel-dns.com` with DNS only.
+The Vercel host uses the assigned CNAME `28639589be2f4d95.vercel-dns-017.com` with DNS only.
 Because the API and sync hosts are same-site with the web host, the `SameSite=Strict` refresh cookie still flows.
 
 `apps/web/vercel.json` sets these rules:
@@ -35,17 +35,17 @@ A reload in a preview asks the user to sign in again.
 Set `MIRRO_ALLOWED_ORIGIN_PATTERN` in `deploy/helm/mirro/values-prod.yaml` to the anchored preview origin regex for the project and team:
 
 ```text
-^https://mirro-(git-[a-z0-9-]+|[a-z0-9]+)-<team-slug>\.vercel\.app$
+^https://mirro-(git-[a-z0-9-]+|[a-z0-9]+)-upayan\.vercel\.app$
 ```
 
-Replace `<team-slug>` with the Vercel team slug when the project is linked.
-The API and sync services both read the pattern and match it after the exact allowlist.
-The pattern value stays empty until the launch issue records the real slug.
+The Vercel project is `mirro` in team `upayan`.
+Production values contain this pattern.
+The API and sync services match it after the exact allowlist.
 
 ## Images and the deploy chain
 
 A merge to `main` triggers `.github/workflows/images.yml` unless the change only touches docs, Markdown, `.agents`, or `values-prod-images.yaml`.
-The workflow builds a matrix of `api`, `sync`, and `ai-worker` images for `linux/amd64` and `linux/arm64` from each `runtime` target.
+The workflow builds `api`, `sync`, and `ai-worker` images for `linux/amd64` from each `runtime` target.
 Each image is pushed to GHCR as `ghcr.io/upayanmazumder/mirro/<service>:main` and `:sha-<7>`, scanned with Trivy at CRITICAL severity, and signed with cosign keyless signing.
 
 The rest of the chain runs in the cluster repository:
@@ -54,29 +54,33 @@ The rest of the chain runs in the cluster repository:
 2. It commits the new digest to `deploy/helm/mirro/values-prod-images.yaml` in this repository as `noodle-cluster`.
 3. Argo CD detects that change and syncs Application `mirro` from `deploy/helm/mirro` with `values-prod.yaml` and `values-prod-images.yaml`.
 4. The api Deployment runs its `migrate` init container. The goose Postgres session lock makes parallel replicas safe.
-5. The seed Job runs after install and upgrade when `MIRRO_SEED_DEMO` is true. Helm hook annotations are on the Job, and Argo CD maps the hook to PostSync.
+5. The seed Job runs when `MIRRO_SEED_DEMO` is true. Argo CD maps its Helm annotations to PostSync.
+   Its init container probes PostgreSQL up to 60 times, with two-second intervals.
+   Release-scoped NetworkPolicies permit seed traffic to PostgreSQL on TCP 5432.
 
 A digest commit changes only `values-prod-images.yaml`.
 `images.yml` ignores that path, so the chain does not loop.
 CI still runs the Helm and chart checks on that commit.
 
 The cluster repository holds the Argo CD Application, AppProject, the SOPS-encrypted `mirro-secrets` Secret, and the static Postgres volume.
-Mirro issue #35 adds those cluster resources.
-Mirro issue #36 runs the launch steps.
-It makes the repository and GHCR packages public, applies rulesets, and invites `noodle-cluster`.
-It also adds DNS records, links the Vercel project, and adds the OAuth and Gemini credentials to SOPS.
-The values in this repository name the production hosts and values files.
-The live launch state stays tracked in those issues until they close.
+Production uses the configured Application, private chart credentials, image pull Secret, DNS records, and Vercel domain.
+The GitHub OAuth start route redirects to GitHub with the production client ID and callback.
+Argo CD completed the seed hook and reported `mirro` Synced and Healthy.
+Both production evaluator smoke runs passed through their respective hosts.
+See [production checks](../project/submission.md) for the evidence and remaining feature checks.
+
+The repository and all three GHCR packages stay private until the author explicitly authorizes submission.
+Do not change visibility as a deployment step.
 
 ## Values files
 
-| File                      | Purpose                                                                                                                                                                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `values.yaml`             | Defaults: image names, resources, replica counts, autoscaling switches, ingress class, secret name, and an empty `config:` override map.                                                                                                                        |
-| `values-local.yaml`       | Local k3d: dev images, one api, two sync, one worker, autoscaling off, `*.mirro.localhost` hosts, `fixture` provider, eval hooks on.                                                                                                                            |
-| `values-prod.yaml`        | Production: two api and sync replicas. HPA 2 to 4, PDBs, and worker KEDA 1 to 2. Production hosts, Traefik `websecure`, resources, node affinity `vps`, and the `mirro-postgres-vps` volume. Eval hooks and seed on. `google` provider with `gemini-2.5-flash`. |
-| `values-prod-images.yaml` | Only `images.{api,sync,worker}.{repository,tag}`. Only `noodle-cluster` writes it.                                                                                                                                                                              |
-| `values.schema.json`      | Checks every values file and rejects unknown top-level keys.                                                                                                                                                                                                    |
+| File                      | Purpose                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `values.yaml`             | Defaults: image names, resources, replica counts, autoscaling switches, ingress class, secret name, and an empty `config:` override map.                                                                                                                                                                    |
+| `values-local.yaml`       | Local k3d: dev images, one api, two sync, one worker, autoscaling off, `*.mirro.localhost` hosts, `fixture` provider, eval hooks on.                                                                                                                                                                        |
+| `values-prod.yaml`        | Production: two api and sync replicas. HPA 2 to 4, PDBs, and worker KEDA 1 to 2. Production hosts, Traefik `websecure`, resources, node affinity `vps`, and the `mirro-postgres-vps` volume. Eval hooks and seed on. `google` provider with the verified stable Flash model in the configuration reference. |
+| `values-prod-images.yaml` | Only `images.{api,sync,worker}.{repository,tag}`. Only `noodle-cluster` writes it.                                                                                                                                                                                                                          |
+| `values.schema.json`      | Checks every values file and rejects unknown top-level keys.                                                                                                                                                                                                                                                |
 
 The chart reads secrets from the existing Secret named by `secrets.existingSecret`, default `mirro-secrets`.
 It never renders a Secret.

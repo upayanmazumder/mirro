@@ -11,7 +11,7 @@ The work followed the issue plan in [roadmap](roadmap.md). Each issue became one
 - A Claude Code supervisor agent coordinated issues, reviewed pull requests, checked CI results, and merged passing changes.
 - The web app in `apps/web` and shared parts of `packages/board-model` were built through a Claude Duet channel.
 - Local omp task agents built the Go API, Rust sync service, Python worker, contracts, Helm chart, and CI workflows.
-  They used mostly DeepSeek models with some GPT models.
+  The production checks and launch fixes used GPT-based agents.
 - AI helped write unit and integration tests and called the pinned contract generators for client code.
   It also drafted the architecture and guide pages from the code.
 
@@ -26,14 +26,15 @@ Deterministic tools ran without a model in the loop: `golangci-lint`, `clippy`, 
 - The GitHub OAuth app values and the Gemini API key live in local files with mode 0600.
   The production values also live in SOPS in the cluster repository, never in this repository.
 - The author reviewed the pull request record and CI status for each merged issue and owns the final state of the repository.
-- The author runs the production smoke test and the submission steps in issue #39 and records the result in [submission](submission.md).
+- The author authorized an agent to run production smoke checks. The [submission record](submission.md) distinguishes those checks from manual author review.
+- The author controls the final visibility change and submission.
 - The author runs the live walkthrough with camera and microphone on.
 
 ## Where AI was not used
 
 - Contest registration, account setup, and submission form entries are manual author steps.
-- Secret generation, storage, and rotation on the cluster are manual operations through SOPS in the cluster repository.
-- The final production smoke test, submission, and walkthrough are run by the author.
+- Deterministic tools generate secrets and encrypt them with SOPS in the cluster repository.
+- Agents ran the authorized production smoke checks. The author retains responsibility for submission and the walkthrough.
 - The human decisions about scope cuts, the public demo password, hosting, and provider selection were made by the author, not by an agent.
 
 ## Related
