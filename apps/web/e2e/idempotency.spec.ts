@@ -1,11 +1,10 @@
-import { expect, test } from "@playwright/test";
-import { person } from "./support";
+import { expect } from "@playwright/test";
+import { person, test } from "./support";
 
 test("a double click with a dropped first response creates one board", async ({
   browser,
-  request,
 }) => {
-  const { api, page } = await person(browser, request, "Dee");
+  const { api, page } = await person(browser, "Dee");
   const workspaceId = await api.workspace();
   let dropped = false;
   await page.route(`**/api/workspaces/${workspaceId}/boards`, async (route) => {

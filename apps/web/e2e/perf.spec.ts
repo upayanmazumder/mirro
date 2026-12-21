@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { BOARD_READY, canvas, person } from "./support";
+import { expect } from "@playwright/test";
+import { BOARD_READY, canvas, person, test } from "./support";
 
 const OBJECTS = 2_000;
 const COLUMNS = 50;
@@ -8,10 +8,9 @@ const PAN_MS = 3_000;
 
 test("a 2,000-object board is ready in 2 s and pans at 20 ms frames", async ({
   browser,
-  request,
 }) => {
   test.setTimeout(300_000);
-  const owner = await person(browser, request, "Owner");
+  const owner = await person(browser, "Owner");
   const boardId = await owner.api.board(await owner.api.workspace());
   for (let start = 0; start < OBJECTS; start += SEED_BATCH)
     await Promise.all(

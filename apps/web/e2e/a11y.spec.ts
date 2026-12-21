@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { addSticky, canvas, openBoard, person } from "./support";
+import { expect, type Page } from "@playwright/test";
+import { addSticky, canvas, openBoard, person, test } from "./support";
 
 async function seriousIssues(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).analyze();
@@ -12,13 +12,12 @@ async function seriousIssues(page: Page): Promise<string[]> {
 test("the login page, the board list, and a board have no serious axe issues", async ({
   browser,
   page,
-  request,
 }) => {
   await page.goto("/login");
   await expect(page.getByLabel("Email")).toBeVisible();
   expect(await seriousIssues(page)).toEqual([]);
 
-  const owner = await person(browser, request, "Owner");
+  const owner = await person(browser, "Owner");
   const workspaceId = await owner.api.workspace();
   const boardId = await owner.api.board(workspaceId);
   await owner.page.goto(`/w/${workspaceId}`);
@@ -31,9 +30,8 @@ test("the login page, the board list, and a board have no serious axe issues", a
 
 test("the keyboard alone can add, select, move, and undo a sticky note", async ({
   browser,
-  request,
 }) => {
-  const owner = await person(browser, request, "Owner");
+  const owner = await person(browser, "Owner");
   const boardId = await owner.api.board(await owner.api.workspace());
   const { page } = owner;
   await openBoard(page, boardId);

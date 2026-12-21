@@ -1,12 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { addSticky, objectRows, openBoard, person } from "./support";
+import { expect } from "@playwright/test";
+import { addSticky, objectRows, openBoard, person, test } from "./support";
 
 test("restoring a version brings both people back to it", async ({
   browser,
-  request,
 }) => {
-  const owner = await person(browser, request, "Owner");
-  const editor = await person(browser, request, "Editor");
+  const owner = await person(browser, "Owner");
+  const editor = await person(browser, "Editor");
   const boardId = await owner.api.board(await owner.api.workspace());
   await owner.api.share(boardId, editor.api, "editor");
   await owner.api.sticky(boardId, 0, 0, "First");

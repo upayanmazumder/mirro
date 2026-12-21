@@ -1,14 +1,13 @@
-import { expect, test } from "@playwright/test";
-import { person } from "./support";
+import { expect } from "@playwright/test";
+import { person, test } from "./support";
 
 /** The e2e stack issues access tokens for 5 s. */
 const PAST_TOKEN_LIFE_MS = 6_000;
 
 test("a request after the access token expires refreshes in place", async ({
   browser,
-  request,
 }) => {
-  const { page } = await person(browser, request, "Ada");
+  const { page } = await person(browser, "Ada");
   await page.goto("/");
   await expect(page.getByLabel("Workspace name")).toBeVisible();
   await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
@@ -20,9 +19,8 @@ test("a request after the access token expires refreshes in place", async ({
 
 test("two tabs refresh at the same time and both stay signed in", async ({
   browser,
-  request,
 }) => {
-  const { context, page } = await person(browser, request, "Bea");
+  const { context, page } = await person(browser, "Bea");
   const other = await context.newPage();
   await Promise.all([page.goto("/"), other.goto("/")]);
   await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
@@ -35,9 +33,8 @@ test("two tabs refresh at the same time and both stay signed in", async ({
 
 test("signing out in one tab signs out the other tab and closes its socket", async ({
   browser,
-  request,
 }) => {
-  const { api, context, page } = await person(browser, request, "Cy");
+  const { api, context, page } = await person(browser, "Cy");
   const boardId = await api.board(await api.workspace());
   const board = await context.newPage();
   const socket = board.waitForEvent("websocket", (ws) =>

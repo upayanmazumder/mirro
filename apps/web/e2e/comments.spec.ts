@@ -1,12 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { openBoard, person } from "./support";
+import { expect } from "@playwright/test";
+import { openBoard, person, test } from "./support";
 
 test("a mention gives the other person one unread notification", async ({
   browser,
-  request,
 }) => {
-  const owner = await person(browser, request, "Owner");
-  const mentioned = await person(browser, request, "Mira");
+  const owner = await person(browser, "Owner");
+  const mentioned = await person(browser, "Mira");
   const boardId = await owner.api.board(await owner.api.workspace());
   await owner.api.share(boardId, mentioned.api, "commenter");
   await mentioned.page.goto("/");

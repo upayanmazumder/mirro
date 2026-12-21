@@ -1,12 +1,9 @@
-import { expect, test } from "@playwright/test";
-import { canvas, moveRight, openBoard, person } from "./support";
+import { expect } from "@playwright/test";
+import { canvas, moveRight, openBoard, person, test } from "./support";
 
-test("edits made offline merge with edits made online", async ({
-  browser,
-  request,
-}) => {
-  const a = await person(browser, request, "Ana");
-  const b = await person(browser, request, "Ben");
+test("edits made offline merge with edits made online", async ({ browser }) => {
+  const a = await person(browser, "Ana");
+  const b = await person(browser, "Ben");
   const boardId = await a.api.board(await a.api.workspace());
   await a.api.share(boardId, b.api, "editor");
   for (let index = 0; index < 10; index++)

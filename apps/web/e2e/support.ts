@@ -1,5 +1,7 @@
 import {
+  test as base,
   expect,
+  request as requests,
   type APIRequestContext,
   type Browser,
   type BrowserContext,
@@ -7,7 +9,7 @@ import {
 } from "@playwright/test";
 
 export const PASSWORD = "e2e-password-1234";
-/** Access tokens live for 5 s in the e2e stack, so API helpers sign in again after this time. */
+/** Access tokens live for 5 s in the e2e stack, so API helpers refresh after this time. */
 const TOKEN_MS = 3_000;
 
 export interface Account {
@@ -38,7 +40,10 @@ async function body<T>(
   return (await response.json()) as T;
 }
 
-/** Calls the public API as one account. It keeps a short-lived token and signs in again when it ages. */
+/**
+ * Calls the public API as one account. It has its own cookie jar and session, so its token refresh
+ * never rotates the cookie of the browser context. It signs in once, because sign-in is rate limited.
+ */
 export class Api {
   private token = "";
   private issued = 0;
@@ -51,9 +56,11 @@ export class Api {
   private async headers(): Promise<Record<string, string>> {
     if (Date.now() - this.issued > TOKEN_MS) {
       const session = await body<Session>(
-        await this.request.post("/api/auth/login", {
-          data: { email: this.account.email, password: PASSWORD },
-        }),
+        this.issued === 0
+          ? await this.request.post("/api/auth/login", {
+              data: { email: this.account.email, password: PASSWORD },
+            })
+          : await this.request.post("/api/auth/refresh"),
       );
       this.token = session.access_token;
       this.issued = Date.now();
@@ -128,11 +135,8 @@ export interface Person {
 }
 
 /** Signs up a new account in its own browser context. The context keeps the refresh cookie. */
-export async function person(
-  browser: Browser,
-  request: APIRequestContext,
-  name: string,
-): Promise<Person> {
+export async function person(browser: Browser, name: string): Promise<Person> {
+  const baseURL = base.info().project.use.baseURL;
   const context = await browser.newContext();
   const account = { name, email: email(name), id: "" };
   const session = await body<Session>(
@@ -142,12 +146,31 @@ export async function person(
     }),
   );
   account.id = session.user.id;
-  return {
-    api: new Api(request, account),
-    context,
-    page: await context.newPage(),
-  };
+  const api = new Api(await requests.newContext({ baseURL }), account);
+  return { api, context, page: await context.newPage() };
 }
+
+/**
+ * The e2e tests import `test` from here. On a failure it prints what each open page shows,
+ * because the CI log is the only place where the run can be read.
+ */
+export const test = base.extend<{ report: undefined }>({
+  report: [
+    async ({ browser }, use, info) => {
+      await use(undefined);
+      if (info.status === info.expectedStatus) return;
+      for (const context of browser.contexts())
+        for (const page of context.pages()) {
+          const snapshot = await page
+            .locator("body")
+            .ariaSnapshot({ timeout: 2_000 })
+            .catch(() => "(no snapshot)");
+          console.log(`--- ${page.url()}\n${snapshot.slice(0, 6_000)}`);
+        }
+    },
+    { auto: true },
+  ],
+});
 
 export const BOARD_READY = "mirro:board-ready";
 

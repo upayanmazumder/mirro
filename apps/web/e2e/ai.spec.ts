@@ -1,12 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { objectRows, openBoard, person } from "./support";
+import { expect } from "@playwright/test";
+import { objectRows, openBoard, person, test } from "./support";
 
 test("a cluster job shows for everyone, and undo for everyone removes it", async ({
   browser,
-  request,
 }) => {
-  const owner = await person(browser, request, "Owner");
-  const other = await person(browser, request, "Other");
+  const owner = await person(browser, "Owner");
+  const other = await person(browser, "Other");
   const boardId = await owner.api.board(await owner.api.workspace());
   await owner.api.share(boardId, other.api, "editor");
   const notes = [
