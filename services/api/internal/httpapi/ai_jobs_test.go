@@ -20,6 +20,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
+	"github.com/upayanmazumder/mirro/services/api/internal/comment"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/pagination"
@@ -115,13 +116,16 @@ func newFixture(t *testing.T) *fixture {
 		}
 	}
 	sync := &reverter{}
-	service := aijob.NewService(pool, pagination.NewCodec("test-cursor"), ratelimit.New(cache.Client), sync)
+	codec := pagination.NewCodec("test-cursor")
+	threads := comment.NewService(pool, codec)
+	service := aijob.NewService(pool, codec, ratelimit.New(cache.Client), sync, threads)
 	logger := slog.New(slog.DiscardHandler)
 	handler, err := httpapi.New(config.Config{}, httpapi.Dependencies{Auth: resolver{users: users}, AIJob: aijob.NewHandler(service, authz.New(pool)), Database: pool}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	internal, err := httpapi.Internal(logger, "test-internal-token", httpapi.InternalDependencies{AIWorker: aijob.NewWorkerHandler(service)})
+	worker := aijob.NewWorkerHandler(service)
+	internal, err := httpapi.Internal(logger, "test-internal-token", httpapi.InternalDependencies{AIWorker: worker, Threads: worker})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -59,6 +59,21 @@ func (q *Queries) DeleteJobAudio(ctx context.Context, jobID pgtype.UUID) error {
 	return err
 }
 
+const ensureSystemAuthor = `-- name: EnsureSystemAuthor :one
+INSERT INTO users(email,name,is_system)
+VALUES('mirro-ai@mirro.local','Mirro AI',true)
+ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name
+WHERE users.is_system
+RETURNING id
+`
+
+func (q *Queries) EnsureSystemAuthor(ctx context.Context) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, ensureSystemAuthor)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getJob = `-- name: GetJob :one
 SELECT id, board_id, kind, status, progress, stage, input, result, changeset, error, attempts, requested_by, created_at, started_at, finished_at FROM ai_jobs WHERE id=$1
 `

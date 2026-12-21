@@ -31,3 +31,10 @@ SELECT content_type,data FROM ai_job_blobs WHERE job_id=$1;
 
 -- name: StoreJobAudio :exec
 INSERT INTO ai_job_blobs(job_id,content_type,data) VALUES($1,$2,$3);
+
+-- name: EnsureSystemAuthor :one
+INSERT INTO users(email,name,is_system)
+VALUES('mirro-ai@mirro.local','Mirro AI',true)
+ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name
+WHERE users.is_system
+RETURNING id;
