@@ -33,7 +33,7 @@ setup: ## Install the pinned toolchains, dependencies, and git hooks
 	@docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is missing. Install it from https://docs.docker.com/compose/install/"; exit 1; }
 	mise trust --yes
 	mise install
-	rustup toolchain install
+	rustup show
 	$(MISE) pnpm install --frozen-lockfile
 	$(MISE) uv sync --directory services/ai-worker
 	$(MISE) lefthook install
@@ -47,7 +47,7 @@ env: .env ## Create .env from .env.example once (never overwrites)
 .PHONY: gen
 gen: ## Regenerate code from the catalogs, OpenAPI specs, and protobuf
 ifneq ($(wildcard tools/codegen),)
-	$(MISE) go run ./tools/codegen
+	cd tools/codegen && $(MISE) go run .
 endif
 ifneq ($(wildcard api/public/openapi.yaml),)
 	$(MISE) pnpm exec redocly bundle api/public/openapi.yaml -o api/.bundled/public.yaml
@@ -89,7 +89,8 @@ logs: ## Follow the stack logs
 	$(COMPOSE_ALL) logs -f --tail=200
 
 .PHONY: ollama-pull
-ollama-pull: ## Pull a model into the ollama profile (MODEL=qwen2.5:3b)
+ollama-pull: .env ## Pull a model into the ollama profile (MODEL=qwen2.5:3b)
+	$(COMPOSE) --profile ollama up -d --wait ollama
 	$(COMPOSE) --profile ollama exec ollama ollama pull $(MODEL)
 
 .PHONY: migrate
@@ -104,7 +105,11 @@ seed: ## Seed the demo data
 lint: $(addprefix lint-,$(PRESENT)) ## Lint every area that exists
 
 .PHONY: test
-test: $(addprefix test-,$(filter-out contracts,$(PRESENT))) ## Test every area that exists
+test: test-env $(addprefix test-,$(filter-out contracts,$(PRESENT))) ## Test every area that exists
+
+.PHONY: test-env
+test-env: ## Check local environment generation and file preservation
+	scripts/env-test.sh
 
 .PHONY: lint-web test-web web-check
 lint-web:
@@ -190,9 +195,9 @@ k8s-local: .env ## Deploy the chart to a local k3d cluster
 	$(MISE) k3d cluster get mirro >/dev/null 2>&1 || $(MISE) k3d cluster create mirro -p "80:80@loadbalancer" --wait
 	$(MAKE) images
 	$(MISE) k3d image import -c mirro mirro/api:dev mirro/sync:dev mirro/ai-worker:dev
-	$(MISE) kubectl create namespace mirro --dry-run=client -o yaml | $(MISE) kubectl apply -f -
-	$(MISE) kubectl -n mirro create secret generic mirro-secrets --from-env-file=.env --dry-run=client -o yaml | $(MISE) kubectl apply -f -
-	$(MISE) helm upgrade --install mirro $(HELM_CHART) -n mirro --create-namespace -f $(HELM_CHART)/values-local.yaml --wait
+	$(MISE) kubectl --context k3d-mirro create namespace mirro --dry-run=client -o yaml | $(MISE) kubectl --context k3d-mirro apply -f -
+	$(MISE) kubectl --context k3d-mirro -n mirro create secret generic mirro-secrets --from-env-file=.env --dry-run=client -o yaml | $(MISE) kubectl --context k3d-mirro apply -f -
+	$(MISE) helm upgrade --install mirro $(HELM_CHART) --kube-context k3d-mirro -n mirro --create-namespace -f $(HELM_CHART)/values-local.yaml --wait
 
 .PHONY: k8s-local-down
 k8s-local-down: ## Delete the local k3d cluster
