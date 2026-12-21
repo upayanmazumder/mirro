@@ -1,37 +1,14 @@
 package httpapi_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
-	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 )
-
-type threadStore struct {
-	items   map[uuid.UUID]apigen.Thread
-	deleted []uuid.UUID
-}
-
-func (s *threadStore) CreateInternalThread(_ context.Context, boardID, authorID uuid.UUID, input apigen.ThreadInput) (apigen.Thread, error) {
-	thread := apigen.Thread{Id: uuid.New(), BoardId: boardID, CreatedBy: authorID, CreatedAt: time.Now(), AnchorX: input.AnchorX, AnchorY: input.AnchorY, ObjectId: input.ObjectId, Comments: []apigen.Comment{{Id: uuid.New(), AuthorId: authorID, Body: input.Body, Mentions: []uuid.UUID{}, CreatedAt: time.Now()}}}
-	s.items[thread.Id] = thread
-	return thread, nil
-}
-
-func (s *threadStore) DeleteInternalThread(_ context.Context, id uuid.UUID) error {
-	if _, ok := s.items[id]; !ok {
-		return apperr.ThreadNotFound()
-	}
-	delete(s.items, id)
-	s.deleted = append(s.deleted, id)
-	return nil
-}
 
 func TestCritiqueThreadAuthorAndSharedUndo(t *testing.T) {
 	f := newFixture(t)
@@ -84,7 +61,11 @@ func TestCritiqueThreadAuthorAndSharedUndo(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Reverted != 1 || result.SkippedConflicts != 1 || len(f.threads.items) != 0 || f.sync.calls != 0 {
-		t.Fatalf("result=%+v threads=%d sync=%d", result, len(f.threads.items), f.sync.calls)
+	var remaining int
+	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM comment_threads WHERE board_id=$1", f.board).Scan(&remaining); err != nil {
+		t.Fatal(err)
+	}
+	if result.Reverted != 1 || result.SkippedConflicts != 1 || remaining != 0 || f.sync.calls != 0 {
+		t.Fatalf("result=%+v threads=%d sync=%d", result, remaining, f.sync.calls)
 	}
 }

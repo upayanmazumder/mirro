@@ -20,6 +20,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
+	"github.com/upayanmazumder/mirro/services/api/internal/comment"
 	"github.com/upayanmazumder/mirro/services/api/internal/httpapi"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/pagination"
@@ -80,7 +81,6 @@ type fixture struct {
 	public, internal http.Handler
 	board            uuid.UUID
 	sync             *reverter
-	threads          *threadStore
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -116,8 +116,9 @@ func newFixture(t *testing.T) *fixture {
 		}
 	}
 	sync := &reverter{}
-	threads := &threadStore{items: map[uuid.UUID]apigen.Thread{}}
-	service := aijob.NewService(pool, pagination.NewCodec("test-cursor"), ratelimit.New(cache.Client), sync, threads)
+	codec := pagination.NewCodec("test-cursor")
+	threads := comment.NewService(pool, codec)
+	service := aijob.NewService(pool, codec, ratelimit.New(cache.Client), sync, threads)
 	logger := slog.New(slog.DiscardHandler)
 	handler, err := httpapi.New(config.Config{}, httpapi.Dependencies{Auth: resolver{users: users}, AIJob: aijob.NewHandler(service, authz.New(pool)), Database: pool}, logger)
 	if err != nil {
@@ -128,7 +129,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{pool: pool, public: handler, internal: internal, board: board, sync: sync, threads: threads}
+	return &fixture{pool: pool, public: handler, internal: internal, board: board, sync: sync}
 }
 
 func request(t *testing.T, handler http.Handler, method, path, token, body string) *httptest.ResponseRecorder {

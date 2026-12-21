@@ -140,7 +140,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	notificationService := notification.NewService(pool, codec)
 	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
-	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient)
+	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient, commentService)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
@@ -164,7 +164,8 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	}
 	metrics := http.NewServeMux()
 	metrics.Handle("GET /metrics", telemetry.Metrics)
-	internal, err := httpapi.Internal(telemetry.Logger, cfg.InternalToken, httpapi.InternalDependencies{AIWorker: aijob.NewWorkerHandler(aiService)})
+	workerHandler := aijob.NewWorkerHandler(aiService)
+	internal, err := httpapi.Internal(telemetry.Logger, cfg.InternalToken, httpapi.InternalDependencies{AIWorker: workerHandler, Threads: workerHandler})
 	if err != nil {
 		return err
 	}
