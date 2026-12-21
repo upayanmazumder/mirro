@@ -1,6 +1,7 @@
 import { useMemo, type RefObject } from "react";
 import * as Y from "yjs";
 import { revertAiJob } from "../../api/gen";
+import { ArrangeMotion } from "./motion";
 import { loadCamera } from "./persist";
 import { Scene } from "./scene";
 import { createCanvasStore, type CanvasStore } from "./store";
@@ -12,6 +13,8 @@ export interface CanvasSession {
   scene: Scene;
   store: CanvasStore;
   undo: AppUndoStack;
+  /** The move that shows where an AI job put the objects. */
+  motion: ArrangeMotion;
   /** The canvas element. The Objects panel moves focus to it after it selects an object. */
   host: RefObject<HTMLElement | null>;
 }
@@ -29,6 +32,7 @@ export function createCanvasSession(
     scene: new Scene(doc),
     store: createCanvasStore(loadCamera(boardId)),
     undo: new AppUndoStack(doc, revert),
+    motion: new ArrangeMotion(),
     host: { current: null },
   };
 }

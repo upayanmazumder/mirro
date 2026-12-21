@@ -41,6 +41,8 @@ interface BoardShellProps {
   realtime: BoardRealtime | null;
   /** The content of the Objects tab, which the route also passes. */
   objects: ReactNode;
+  /** The content of the AI tab. */
+  ai: ReactNode;
 }
 
 export function BoardShell({
@@ -49,6 +51,7 @@ export function BoardShell({
   canvas,
   objects,
   realtime,
+  ai,
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
@@ -145,6 +148,7 @@ export function BoardShell({
             />
           }
           objects={objects}
+          ai={ai}
         />
       </div>
     </div>

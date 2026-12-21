@@ -1,11 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useStore } from "zustand";
+import { AiPanel } from "../features/ai/AiPanel";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardQuery } from "../features/boards/queries";
+import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
-import { useCanvasSession } from "../features/canvas/session";
+import {
+  useCanvasSession,
+  type CanvasSession,
+} from "../features/canvas/session";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
 
@@ -59,6 +65,29 @@ function BoardPage() {
         />
       )}
       objects={<ObjectsPanel session={session} />}
+      ai={<BoardAi boardId={boardId} userId={user.id} session={session} />}
+    />
+  );
+}
+
+interface BoardAiProps {
+  boardId: string;
+  userId: string;
+  session: CanvasSession;
+}
+
+function BoardAi({ boardId, userId, session }: BoardAiProps) {
+  const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  const selection = useStore(session.store, (state) => state.selection);
+  return (
+    <AiPanel
+      boardId={boardId}
+      userId={userId}
+      canRun={board.capabilities.includes("ai.run")}
+      canRevert={board.capabilities.includes("ai.revert")}
+      selection={selection}
+      origin={() => visibleCenter(session)}
+      onApplied={(job) => applyAiJob(session, job.id, job.changeset)}
     />
   );
 }

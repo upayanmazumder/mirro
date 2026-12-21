@@ -5,6 +5,8 @@ import type {
 import {
   acceptShareLinkMutation,
   addWorkspaceMemberMutation,
+  cancelAiJobMutation,
+  createAiJobMutation,
   createBoardMutation,
   createCommentMutation,
   createShareLinkMutation,
@@ -17,6 +19,7 @@ import {
   removeBoardMemberMutation,
   removeWorkspaceMemberMutation,
   restoreVersionMutation,
+  revertAiJobMutation,
   revokeShareLinkMutation,
   saveVersionMutation,
   setBoardMemberMutation,
@@ -90,4 +93,7 @@ export const mutations = {
   createComment: () => idempotent(createCommentMutation()),
   updateComment: () => normalized(updateCommentMutation()),
   deleteComment: () => normalized(deleteCommentMutation()),
+  createAiJob: () => idempotent(createAiJobMutation()),
+  cancelAiJob: () => normalized(cancelAiJobMutation()),
+  revertAiJob: () => normalized(revertAiJobMutation()),
 };

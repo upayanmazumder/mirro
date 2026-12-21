@@ -8,7 +8,7 @@ export type PanelTab = "objects" | "comments" | "ai" | "history";
 const tabs: { id: PanelTab; name: string; empty: string }[] = [
   { id: "objects", name: "Objects", empty: "" },
   { id: "comments", name: "Comments", empty: "" },
-  { id: "ai", name: "AI", empty: "The AI facilitator shows here." },
+  { id: "ai", name: "AI", empty: "" },
   { id: "history", name: "History", empty: "" },
 ];
 
@@ -23,6 +23,8 @@ type SidePanelProps = {
   comments: ReactNode;
   /** The content of the History tab. */
   history: ReactNode;
+  /** The content of the AI tab. */
+  ai: ReactNode;
 };
 
 export function SidePanel({
@@ -33,10 +35,12 @@ export function SidePanel({
   objects,
   comments,
   history,
+  ai,
 }: SidePanelProps) {
   const content: Partial<Record<PanelTab, ReactNode>> = {
     objects,
     comments,
+    ai,
     history,
   };
   if (!isOpen) {
