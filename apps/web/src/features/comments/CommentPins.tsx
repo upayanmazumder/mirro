@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { Dialog, DialogTrigger, Popover } from "react-aria-components";
 import type * as Y from "yjs";
 import { Button } from "../../ui/Button";
-import type { OverlayCamera } from "../presence/camera";
+import { toScreen, type OverlayCamera } from "../presence/camera";
 import { useBoardObjects, useMemberNames } from "./hooks";
 import { threadsQuery } from "./queries";
 import { groupThreads } from "./threads";
@@ -39,7 +39,7 @@ export function CommentPins({
       className="pointer-events-none absolute inset-0"
     >
       {[...onObjects, ...onBoard].map((thread) => {
-        const point = camera.toScreen({
+        const point = toScreen(camera, {
           x: thread.anchor_x,
           y: thread.anchor_y,
         });

@@ -19,11 +19,7 @@ const self = {
   avatar_url: null,
 } as unknown as User;
 
-const camera: OverlayCamera = {
-  zoom: 2,
-  toScreen: (point) => ({ x: point.x * 2 + 10, y: point.y * 2 + 10 }),
-  toWorld: (point) => ({ x: (point.x - 10) / 2, y: (point.y - 10) / 2 }),
-};
+const camera: OverlayCamera = { x: -5, y: -5, zoom: 2 };
 
 function addPeer(awareness: Awareness, state: Record<string, unknown>) {
   const peer = new Awareness(new Y.Doc());
@@ -78,7 +74,7 @@ describe("PresenceOverlay", () => {
     vi.useFakeTimers();
     const doc = new Y.Doc();
     const awareness = new Awareness(doc);
-    const { container } = render(
+    render(
       <div>
         <PresenceOverlay
           awareness={awareness}
@@ -89,8 +85,10 @@ describe("PresenceOverlay", () => {
         />
       </div>,
     );
-    const surface = container.firstElementChild as HTMLElement;
-    fireEvent.pointerMove(surface, { clientX: 30, clientY: 50 });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 400, height: 300 }),
+    );
+    fireEvent.pointerMove(window, { clientX: 30, clientY: 50 });
     act(() => {
       vi.advanceTimersByTime(33);
     });
