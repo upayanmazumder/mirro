@@ -2,6 +2,7 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toApiError } from "../api/errors";
+import { useTitle } from "../lib/useTitle";
 import { Button } from "../ui/Button";
 import { Link } from "../ui/Link";
 
@@ -14,7 +15,7 @@ function StatePage({
 }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-      <h1 tabIndex={-1} className="text-2xl font-bold outline-none">
+      <h1 tabIndex={-1} className="text-2xl outline-none">
         {title}
       </h1>
       {children}
@@ -34,6 +35,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const queryReset = useQueryErrorResetBoundary();
   const apiError = toApiError(error);
+  useTitle("Mirro cannot show this page");
 
   useEffect(() => {
     queryReset.reset();
@@ -43,7 +45,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
     <StatePage title="Mirro cannot show this page">
       <p role="alert">{apiError.message}</p>
       {apiError.requestId ? (
-        <p className="text-sm">Request ID: {apiError.requestId}</p>
+        <p className="text-muted text-sm">Request ID: {apiError.requestId}</p>
       ) : null}
       <div className="flex gap-2">
         <Button
@@ -55,7 +57,10 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
         >
           Try again
         </Button>
-        <Link to="/" className="inline-flex min-h-9 items-center px-3">
+        <Link
+          to="/"
+          className="rounded-control text-accent inline-flex min-h-10 items-center px-3 font-bold underline"
+        >
           Go to your workspaces
         </Link>
       </div>
@@ -64,6 +69,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
 }
 
 export function NotFoundPage() {
+  useTitle("Page not found");
   return (
     <StatePage title="Page not found">
       <p>Mirro cannot find this page.</p>

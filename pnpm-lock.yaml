@@ -38,6 +38,9 @@ importers:
       '@fontsource-variable/atkinson-hyperlegible-next':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource-variable/newsreader':
+        specifier: 5.3.1
+        version: 5.3.1
       '@mirro/board-model':
         specifier: workspace:*
         version: link:../../packages/board-model
@@ -967,6 +970,9 @@ packages:
 
   '@fontsource-variable/atkinson-hyperlegible-next@5.3.1':
     resolution: {integrity: sha512-5WrRLGrLfPmNgLWayN2e5PF7VUk6UE9D1FhQ0QVWZJ4vvCyet5+4n0egqBYTtituEr6JGl/L3DUk2Rd11sl3uA==}
+
+  '@fontsource-variable/newsreader@5.3.1':
+    resolution: {integrity: sha512-4Q0C5ZKVhL2s6H89ZGsbqdSkA7mc4mcbjw1281TLggSU5ukNrCmF4Ut+4FQmirV/uXzqJ8bw68oe6xRs+tDf3A==}
 
   '@hey-api/codegen-core@0.9.1':
     resolution: {integrity: sha512-s97jL1dgTMuiMHv2BZ1X4Tgd99Mf9GOvGdNqNcGwIMmnR+PgYNoraj4Zvp134MKsNCap/m7k0r0vKKnl56pj4w==}
@@ -5404,6 +5410,8 @@ snapshots:
   '@exodus/bytes@1.16.0': {}
 
   '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
+
+  '@fontsource-variable/newsreader@5.3.1': {}
 
   '@hey-api/codegen-core@0.9.1(magicast@0.5.5)':
     dependencies:

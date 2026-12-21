@@ -101,7 +101,7 @@ function CommentItem({
   const error = updateComment.error ?? deleteComment.error;
 
   return (
-    <li className="rounded-control border-grid flex flex-col gap-1 border p-2">
+    <li className="rounded-control border-line flex flex-col gap-1 border p-2">
       <span className="flex items-center gap-2 text-sm">
         <Avatar user={comment.author} />
         <span className="font-bold">{comment.author.name}</span> ·{" "}

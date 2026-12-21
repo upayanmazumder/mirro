@@ -3,9 +3,15 @@ import type { Point, ShapeObject, TextAlign } from "@mirro/board-model";
 /** Colors from the app theme. Object fills stay the same in light and dark mode. */
 export interface Theme {
   ink: string;
+  /** The board background. */
   paper: string;
+  /** Cards on the board, such as selection handles. */
+  surface: string;
   accent: string;
-  grid: string;
+  /** Frame borders. */
+  line: string;
+  /** The dot grid behind the objects. */
+  dot: string;
 }
 
 export const FONT_FAMILY = '"Atkinson Hyperlegible Next Variable", sans-serif';
@@ -19,7 +25,7 @@ const FILLS: Record<ShapeObject["type"], string | null> = {
   frame: null,
 };
 
-const SHAPE_INK = "#17212b";
+const SHAPE_INK = "#1f1b16";
 
 interface TextLayout {
   size: number;
@@ -151,7 +157,7 @@ export function shapePaint(object: ShapeObject, theme: Theme): ShapePaint {
   const fill = object.style.fill ?? FILLS[object.type];
   const stroke =
     object.type === "frame"
-      ? (object.style.stroke ?? theme.grid)
+      ? (object.style.stroke ?? theme.line)
       : object.type === "rect" || object.type === "ellipse"
         ? (object.style.stroke ?? SHAPE_INK)
         : null;

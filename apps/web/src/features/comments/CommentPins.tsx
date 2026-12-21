@@ -58,7 +58,7 @@ export function CommentPins({
                 <MessageCircle aria-hidden size={16} />
                 {count}
               </Button>
-              <Popover className="rounded-control border-grid bg-rail text-ink w-80 border p-3 shadow-lg">
+              <Popover className="rounded-control border-line bg-surface text-ink shadow-float w-80 border p-3">
                 <Dialog aria-label="Comment thread" className="outline-none">
                   <ThreadView
                     boardId={boardId}

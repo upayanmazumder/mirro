@@ -4,25 +4,39 @@ import {
 } from "react-aria-components";
 
 type Variant = "primary" | "secondary" | "danger" | "quiet";
+type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent",
-  secondary: "border border-grid bg-rail text-ink",
-  danger: "bg-danger text-white",
-  quiet: "text-ink hover:bg-grid",
+  primary: "bg-accent text-on-accent hovered:bg-accent-hover",
+  secondary: "border border-line bg-surface text-ink hovered:bg-paper",
+  danger: "bg-danger text-on-accent hovered:opacity-90",
+  quiet: "text-ink hovered:bg-line/60",
 };
 
-export type ButtonProps = AriaButtonProps & { variant?: Variant };
+const sizes: Record<Size, { text: string; icon: string }> = {
+  md: { text: "min-h-10 px-4", icon: "size-10" },
+  sm: { text: "min-h-8 px-3 text-sm", icon: "size-8" },
+};
+
+export type ButtonProps = AriaButtonProps & {
+  variant?: Variant;
+  size?: Size;
+  /** A square button that holds only an icon. It still needs an aria-label. */
+  isIconOnly?: boolean;
+};
 
 export function Button({
   variant = "secondary",
+  size = "md",
+  isIconOnly = false,
   className,
   ...props
 }: ButtonProps) {
+  const shape = isIconOnly ? sizes[size].icon : sizes[size].text;
   return (
     <AriaButton
       {...props}
-      className={`rounded-control pending:opacity-70 inline-flex min-h-9 items-center justify-center gap-2 px-3 font-bold disabled:opacity-50 ${variants[variant]} ${typeof className === "string" ? className : ""}`}
+      className={`rounded-control pending:opacity-70 pressed:scale-[.98] inline-flex shrink-0 items-center justify-center gap-2 font-bold transition-[transform,background-color] duration-(--dur-fast) ease-out disabled:opacity-50 ${shape} ${variants[variant]} ${typeof className === "string" ? className : ""}`}
     />
   );
 }

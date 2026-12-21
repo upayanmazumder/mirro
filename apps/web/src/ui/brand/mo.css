@@ -1,10 +1,10 @@
 /* The crane is a paper object, so its faces stay light in every theme.
    The lines stay dark with them. */
 .mo {
-  --mo-line: var(--color-ink, #1f1b16);
+  --mo-line: var(--color-ink);
   --mo-paper: #fffdf8;
   --mo-shade: #eadfc8;
-  --mo-accent: var(--color-accent, #c93a1e);
+  --mo-accent: var(--color-accent);
   display: inline-block;
   flex: none;
   overflow: visible;
@@ -160,15 +160,15 @@
   }
 
   .mo-land .mo-all {
-    animation: mo-settle 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+    animation: mo-settle 420ms var(--ease-out);
   }
 
   .mo-land .mo-wing-l {
-    animation: mo-fold-l 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+    animation: mo-fold-l 420ms var(--ease-out);
   }
 
   .mo-land .mo-wing-r {
-    animation: mo-fold-r 420ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+    animation: mo-fold-r 420ms var(--ease-out);
   }
 
   .mo-land .mo-eye {
@@ -192,7 +192,7 @@
   }
 
   .mo-cheer .mo-all {
-    animation: mo-hop 500ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+    animation: mo-hop 500ms var(--ease-out);
   }
 }
 
@@ -332,7 +332,7 @@
 }
 
 .logo-tile {
-  fill: var(--color-accent, #c93a1e);
+  fill: var(--color-accent);
 }
 
 .mo-paper-flat {
@@ -349,7 +349,7 @@
 }
 
 .logo-word {
-  font-family: var(--font-heading, "Newsreader Variable", Georgia, serif);
+  font-family: var(--font-heading);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;

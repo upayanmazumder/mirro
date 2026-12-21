@@ -51,8 +51,8 @@ export function MentionPicker({ boardId, onPick }: MentionPickerProps) {
       allowsEmptyCollection
     >
       <Label className="text-sm font-bold">Mention a board member</Label>
-      <Input className="rounded-control border-grid bg-rail text-ink min-h-9 border px-2" />
-      <Popover className="rounded-control border-grid bg-rail w-(--trigger-width) border shadow-lg">
+      <Input className="rounded-control border-line bg-surface text-ink min-h-9 border px-2" />
+      <Popover className="rounded-control border-line bg-surface shadow-float w-(--trigger-width) border">
         <ListBox<Member>
           className="max-h-60 overflow-auto p-1 outline-none"
           renderEmptyState={() => (
@@ -65,7 +65,7 @@ export function MentionPicker({ boardId, onPick }: MentionPickerProps) {
             <ListBoxItem
               id={user.id}
               textValue={user.name}
-              className="rounded-control focused:bg-grid cursor-default p-2"
+              className="rounded-control focused:bg-paper cursor-default p-2"
             >
               {user.name}
             </ListBoxItem>

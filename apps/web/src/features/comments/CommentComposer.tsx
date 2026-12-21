@@ -59,7 +59,7 @@ export function CommentComposer({
         <TextArea
           ref={area}
           rows={3}
-          className="rounded-control border-grid bg-rail text-ink invalid:border-danger border p-2"
+          className="rounded-control border-line bg-surface text-ink invalid:border-danger border p-2"
         />
         <FieldError className="text-danger text-sm">{error}</FieldError>
       </TextField>

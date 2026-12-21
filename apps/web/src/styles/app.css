@@ -1,55 +1,137 @@
 @import "tailwindcss";
 @plugin "tailwindcss-react-aria-components";
 
-@theme {
+/* Static, so the canvas can read --color-dot and --color-line even when no class uses them. */
+@theme static {
   --color-*: initial;
-  --color-paper: #f3f5f7;
-  --color-ink: #17212b;
-  --color-grid: #dce2e8;
-  --color-rail: #ffffff;
-  --color-accent: #3355ff;
-  --color-danger: #c62f3b;
-  --color-butter: #ffe48a;
-  --color-coral: #ffb3a1;
-  --color-mint: #a8e6cf;
-  --color-sky: #a9d1ff;
-  --color-lilac: #d5c2ff;
-  --color-graphite: #cbd2d9;
+  --color-paper: #f6f3ec;
+  --color-surface: #fffdf8;
+  --color-raised: #ffffff;
+  --color-ink: #1f1b16;
+  --color-muted: #5e574d;
+  --color-line: #e4ded2;
+  --color-dot: #d9d2c4;
+  --color-accent: #c93a1e;
+  --color-accent-hover: #a92f17;
+  --color-accent-soft: #fbe3dc;
   --color-on-accent: #ffffff;
+  --color-danger: #b42318;
+  --color-success: #2e7d4f;
+  --color-guide: #e5487d;
+  /* Sticky fills are paper colors, so they stay the same in every theme. */
+  --color-butter: #ffe38a;
+  --color-tomato: #ffb4a2;
+  --color-mint: #b6e8c8;
+  --color-sky: #b8d8ff;
+  --color-lilac: #d9c9ff;
+  --color-sand: #eadfc8;
+  /* Text on the cursor colors, which keep white text at 4.5:1. */
+  --color-white: #ffffff;
 
   --font-*: initial;
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-heading: "Newsreader Variable", Georgia, serif;
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
   --font-weight-bold: 700;
 
-  /* Modular scale with ratio 1.2 from a 15 px base. */
   --text-*: initial;
-  --text-xs: 0.651rem;
-  --text-sm: 0.781rem;
-  --text-base: 0.9375rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
   --text-lg: 1.125rem;
-  --text-xl: 1.35rem;
-  --text-2xl: 1.62rem;
-  --text-3xl: 1.944rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-display: clamp(2.5rem, 5.5vw, 4.5rem);
 
   --radius-*: initial;
-  --radius-control: 6px;
-  --radius-sticky: 2px;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-sticky: 3px;
   --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-paper: 0 1px 0 rgb(31 27 22 / 0.06), 0 2px 6px rgb(31 27 22 / 0.06);
+  --shadow-float:
+    0 1px 2px rgb(31 27 22 / 0.08), 0 8px 24px rgb(31 27 22 / 0.12);
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+}
+
+/* Dark values. The same block repeats for the system choice, because a media query and
+   an attribute selector cannot share one rule. */
+:root[data-theme="dark"] {
+  --color-paper: #17140f;
+  --color-surface: #211d17;
+  --color-raised: #2a251e;
+  --color-ink: #f2ede4;
+  --color-muted: #b3aa9c;
+  --color-line: #3a342b;
+  --color-dot: #332e26;
+  --color-accent: #ff7a59;
+  --color-accent-hover: #ff936f;
+  --color-accent-soft: #3a231b;
+  --color-on-accent: #1f1b16;
+  --color-danger: #ff6b5e;
+  --color-success: #5bc98a;
+  --shadow-paper: 0 1px 0 rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+:root[data-contrast="more"] {
+  --color-ink: #000000;
+  --color-muted: #2b261f;
+  --color-line: #1f1b16;
+  --color-accent: #a3260f;
+}
+
+:root[data-theme="dark"][data-contrast="more"] {
+  --color-ink: #ffffff;
+  --color-muted: #e2dcd2;
+  --color-line: #f2ede4;
+  --color-accent: #ff9c80;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #12161b;
-    --color-ink: #e7ecf1;
-    --color-grid: #232b33;
-    --color-accent: #7c93ff;
-    /* The spec gives no dark rail, so the rail sits one step above the dark paper. */
-    --color-rail: #1a2027;
-    --color-on-accent: #12161b;
+  :root:not([data-theme="light"], [data-theme="dark"]) {
+    --color-paper: #17140f;
+    --color-surface: #211d17;
+    --color-raised: #2a251e;
+    --color-ink: #f2ede4;
+    --color-muted: #b3aa9c;
+    --color-line: #3a342b;
+    --color-dot: #332e26;
+    --color-accent: #ff7a59;
+    --color-accent-hover: #ff936f;
+    --color-accent-soft: #3a231b;
+    --color-on-accent: #1f1b16;
+    --color-danger: #ff6b5e;
+    --color-success: #5bc98a;
+    --shadow-paper: 0 1px 0 rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.4);
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
   }
+
+  :root:not([data-theme="light"], [data-theme="dark"])[data-contrast="more"] {
+    --color-ink: #ffffff;
+    --color-muted: #e2dcd2;
+    --color-line: #f2ede4;
+    --color-accent: #ff9c80;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @layer base {
@@ -61,6 +143,16 @@
   body {
     font-family: var(--font-sans);
     font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 450;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    text-wrap: balance;
   }
 
   :focus-visible,
@@ -76,7 +168,87 @@
   }
 
   .app-shell-name {
-    font-weight: var(--font-weight-bold);
+    font-family: var(--font-heading);
     font-size: var(--text-2xl);
+  }
+}
+
+/* React Aria sets data-entering and data-exiting, and waits for the exit animation to end. */
+@layer components {
+  .motion-fade[data-entering] {
+    animation: mirro-fade var(--dur) var(--ease-out);
+  }
+
+  .motion-fade[data-exiting] {
+    animation: mirro-fade var(--dur-fast) var(--ease-out) reverse;
+  }
+
+  .motion-pop[data-entering] {
+    animation: mirro-pop var(--dur) var(--ease-out);
+  }
+
+  .motion-pop[data-exiting] {
+    animation: mirro-pop var(--dur-fast) var(--ease-out) reverse;
+  }
+
+  /* Toasts have no entering state, so they rise when they mount. */
+  .motion-rise {
+    animation: mirro-rise var(--dur) var(--ease-out);
+  }
+
+  .skeleton {
+    background:
+      linear-gradient(
+          90deg,
+          transparent,
+          color-mix(in srgb, var(--color-surface) 70%, transparent),
+          transparent
+        )
+        0 0 / 200% 100% no-repeat,
+      var(--color-line);
+    animation: mirro-shimmer 1.4s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .motion-fade,
+    .motion-pop,
+    .motion-rise,
+    .skeleton {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes mirro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mirro-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes mirro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes mirro-shimmer {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      -100% 0,
+      0 0;
   }
 }

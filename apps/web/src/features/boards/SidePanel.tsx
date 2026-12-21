@@ -45,9 +45,10 @@ export function SidePanel({
   };
   if (!isOpen) {
     return (
-      <div className="border-grid bg-rail border-s p-1">
+      <div className="border-line bg-surface border-s p-1">
         <Button
           variant="quiet"
+          isIconOnly
           aria-label="Open the side panel"
           onPress={() => onOpenChange(true)}
         >
@@ -59,20 +60,20 @@ export function SidePanel({
   return (
     <aside
       aria-label="Side panel"
-      className="border-grid bg-rail flex w-80 flex-col border-s"
+      className="border-line bg-surface flex w-80 flex-col border-s"
     >
       <Tabs
         selectedKey={tab}
         onSelectionChange={(key) => onTabChange(key as PanelTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="border-grid flex items-center gap-1 border-b p-1">
+        <div className="border-line flex items-center gap-1 border-b p-1">
           <TabList aria-label="Panels" className="flex flex-1 gap-1">
             {tabs.map(({ id, name }) => (
               <Tab
                 key={id}
                 id={id}
-                className="rounded-control hover:bg-grid selected:font-bold selected:text-accent cursor-default px-2 py-1"
+                className="rounded-control hovered:bg-paper selected:bg-accent-soft selected:text-ink selected:font-bold flex min-h-9 cursor-default items-center px-2.5 text-sm transition-colors duration-(--dur-fast)"
               >
                 {name}
               </Tab>
@@ -80,6 +81,7 @@ export function SidePanel({
           </TabList>
           <Button
             variant="quiet"
+            isIconOnly
             aria-label="Close the side panel"
             onPress={() => onOpenChange(false)}
           >

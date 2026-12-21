@@ -16,7 +16,7 @@ export function WorkspaceList() {
       aria-labelledby="workspaces-heading"
       className="flex flex-col gap-3"
     >
-      <h2 id="workspaces-heading" className="text-xl font-bold">
+      <h2 id="workspaces-heading" className="text-xl">
         Your workspaces
       </h2>
       <ul className="flex flex-col gap-2">
@@ -25,7 +25,7 @@ export function WorkspaceList() {
             <Link
               to="/w/$workspaceId"
               params={{ workspaceId: workspace.id }}
-              className="rounded-control border-grid bg-rail flex justify-between border p-3"
+              className="rounded-control border-line bg-surface flex justify-between border p-3"
             >
               <span className="font-bold">{workspace.name}</span>
               <span className="capitalize">{workspace.role}</span>

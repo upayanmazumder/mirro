@@ -35,7 +35,7 @@ export function NotificationBell() {
     <Link
       to="/notifications"
       aria-label={label}
-      className="rounded-control hover:bg-grid relative inline-flex p-2"
+      className="rounded-control hover:bg-paper relative inline-flex p-2"
     >
       <Bell aria-hidden size={18} />
       {count > 0 ? (

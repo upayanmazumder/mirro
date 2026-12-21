@@ -1,4 +1,4 @@
-import { connectorPath, type ShapeObject } from "@mirro/board-model";
+import { connectorPath, type Rect, type ShapeObject } from "@mirro/board-model";
 import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
 import { viewport, zoomBucket, type Camera } from "./camera";
 import { paintConnector, paintShape, type Theme } from "./draw";
@@ -18,6 +18,10 @@ export interface RenderState {
 const PAD = 2;
 /** Larger bitmaps cost more memory than they save, so such shapes paint directly. */
 const MAX_BITMAP_SIDE = 4096;
+/** The dot grid spacing, in canvas units. */
+const DOT_SPACING = 24;
+/** Dots closer than this many screen px turn into noise, so the grid hides. */
+const MIN_DOT_GAP = 10;
 
 function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   return canvas.getContext("2d");
@@ -39,8 +43,15 @@ export class Renderer {
     private readonly top: HTMLCanvasElement,
     private readonly scene: Scene,
     private readonly state: () => RenderState,
-    private readonly theme: Theme,
+    private theme: Theme,
   ) {}
+
+  /** Repaints with new colors. Cached bitmaps hold frame and text colors, so they go too. */
+  setTheme(theme: Theme): void {
+    this.theme = theme;
+    this.cache.clear();
+    this.invalidate();
+  }
 
   get size(): { width: number; height: number } {
     return { width: this.width, height: this.height };
@@ -87,10 +98,10 @@ export class Renderer {
     const scale = camera.zoom * this.ratio;
     base.setTransform(1, 0, 0, 1, 0, 0);
     base.clearRect(0, 0, this.base.width, this.base.height);
+    const view = viewport(camera, this.width, this.height);
+    this.paintDots(base, view, camera, scale);
     base.setTransform(scale, 0, 0, scale, -camera.x * scale, -camera.y * scale);
-    for (const object of this.scene.inRect(
-      viewport(camera, this.width, this.height),
-    )) {
+    for (const object of this.scene.inRect(view)) {
       if (object.type === "connector")
         paintConnector(
           base,
@@ -119,6 +130,29 @@ export class Renderer {
       state.overlay,
       this.theme,
     );
+  }
+
+  /** Paints the dot grid in device pixels, so each dot stays 1 px in radius at any zoom. */
+  private paintDots(
+    ctx: CanvasRenderingContext2D,
+    view: Rect,
+    camera: Camera,
+    scale: number,
+  ): void {
+    if (DOT_SPACING * camera.zoom < MIN_DOT_GAP) return;
+    const radius = this.ratio;
+    ctx.fillStyle = this.theme.dot;
+    ctx.beginPath();
+    const startX = Math.ceil(view.x / DOT_SPACING) * DOT_SPACING;
+    const startY = Math.ceil(view.y / DOT_SPACING) * DOT_SPACING;
+    for (let y = startY; y <= view.y + view.h; y += DOT_SPACING) {
+      const py = (y - camera.y) * scale;
+      for (let x = startX; x <= view.x + view.w; x += DOT_SPACING) {
+        const px = (x - camera.x) * scale;
+        ctx.rect(px - radius, py - radius, radius * 2, radius * 2);
+      }
+    }
+    ctx.fill();
   }
 
   private bitmap(

@@ -28,7 +28,7 @@ function SettingsPage() {
   return (
     <PageLayout header={<AppHeader />} title="Workspace settings">
       <WorkspaceName workspaceId={workspaceId} />
-      <h2 className="text-xl font-bold">Members</h2>
+      <h2 className="text-xl">Members</h2>
       <WorkspaceMembers workspaceId={workspaceId} />
     </PageLayout>
   );

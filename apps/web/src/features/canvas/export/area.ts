@@ -10,10 +10,12 @@ import type { Theme } from "../draw";
 
 /** Exports always use the light colors, so a file looks the same in any app theme. */
 export const EXPORT_THEME: Theme = {
-  ink: "#17212b",
+  ink: "#1f1b16",
   paper: "#ffffff",
-  accent: "#3355ff",
-  grid: "#dce2e8",
+  surface: "#ffffff",
+  accent: "#c93a1e",
+  line: "#e4ded2",
+  dot: "#d9d2c4",
 };
 
 /** Room around the objects, in canvas units. It also holds strokes and arrowheads. */

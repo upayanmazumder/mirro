@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
+import { MenuTrigger } from "react-aria-components";
 import { Button } from "./Button";
+import { Menu, MenuItem } from "./Menu";
+import { Popover } from "./Popover";
 
 interface MenuButtonProps<K extends string> {
   /** The accessible name of the button. */
@@ -23,20 +25,9 @@ export function MenuButton<K extends string>({
       <Button aria-label={label} isPending={isPending}>
         {children}
       </Button>
-      <Popover className="rounded-control border-grid bg-rail min-w-40 border p-1 shadow-md">
-        <Menu
-          items={items}
-          onAction={(key) => onAction(String(key) as K)}
-          className="outline-none"
-        >
-          {(item) => (
-            <MenuItem
-              id={item.id}
-              className="rounded-control text-ink data-[focused]:bg-grid cursor-default px-3 py-2 outline-none"
-            >
-              {item.name}
-            </MenuItem>
-          )}
+      <Popover className="min-w-44">
+        <Menu items={items} onAction={(key) => onAction(String(key) as K)}>
+          {(item) => <MenuItem id={item.id}>{item.name}</MenuItem>}
         </Menu>
       </Popover>
     </MenuTrigger>

@@ -14,11 +14,11 @@ export type TextFieldProps = AriaTextFieldProps & {
 
 export function TextField({ label, description, ...props }: TextFieldProps) {
   return (
-    <AriaTextField {...props} className="flex flex-col gap-1">
+    <AriaTextField {...props} className="flex flex-col gap-1.5">
       <Label className="font-bold">{label}</Label>
-      <Input className="rounded-control border-grid bg-rail text-ink invalid:border-danger min-h-9 border px-2" />
+      <Input className="rounded-control border-line bg-raised text-ink placeholder:text-muted hovered:border-muted invalid:border-danger min-h-11 border px-3 transition-colors duration-(--dur-fast)" />
       {description ? (
-        <Text slot="description" className="text-sm">
+        <Text slot="description" className="text-muted text-sm">
           {description}
         </Text>
       ) : null}

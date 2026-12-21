@@ -69,7 +69,7 @@ export function BoardShell({
 
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-      <header className="border-grid bg-rail flex items-center gap-3 border-b px-3 py-2">
+      <header className="border-line bg-surface flex items-center gap-3 border-b px-3 py-2">
         <Link
           to="/w/$workspaceId"
           params={{ workspaceId: board.workspace_id }}

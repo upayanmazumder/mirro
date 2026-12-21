@@ -14,6 +14,7 @@ import {
 } from "../features/canvas/session";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
+import { useTitle } from "../lib/useTitle";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
   loader: ({ context, params }) =>
@@ -28,6 +29,7 @@ function BoardPage() {
   const { boardId } = Route.useParams();
   const { user } = Route.useRouteContext();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  useTitle(board.name);
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
   const session = useCanvasSession(boardId, realtime?.doc);

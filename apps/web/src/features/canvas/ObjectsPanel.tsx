@@ -116,7 +116,7 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
               key={object.id}
               id={object.id}
               textValue={objectLabel(object)}
-              className="rounded-control hover:bg-grid selected:bg-accent/15 cursor-default truncate px-2 py-1"
+              className="rounded-control hover:bg-paper selected:bg-accent/15 cursor-default truncate px-2 py-1"
             >
               {objectLabel(object)}
             </GridListItem>

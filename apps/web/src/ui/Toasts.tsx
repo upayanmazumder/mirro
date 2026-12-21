@@ -1,4 +1,10 @@
-import { X } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Button,
   Text,
@@ -8,13 +14,33 @@ import {
   UNSTABLE_ToastRegion as ToastRegion,
 } from "react-aria-components";
 
-type ToastMessage = { title: string; description?: string };
+type Tone = "neutral" | "success" | "danger";
+
+type ToastMessage = {
+  title: string;
+  description?: string;
+  tone?: Tone;
+  /** One button in the toast, such as Undo. Pressing it also closes the toast. */
+  action?: { label: string; onAction: () => void };
+};
+
+const tones: Record<Tone, { icon: LucideIcon; color: string }> = {
+  neutral: { icon: Info, color: "text-muted" },
+  success: { icon: CircleCheck, color: "text-success" },
+  danger: { icon: CircleAlert, color: "text-danger" },
+};
+
+/** Toasts with a button stay longer, so people have time to reach it. */
+const TIMEOUT = 6000;
+const ACTION_TIMEOUT = 10000;
 
 /** One queue for the app, so a feature shows a toast without a provider of its own. */
 export const toasts = new ToastQueue<ToastMessage>({ maxVisibleToasts: 3 });
 
 export function showToast(message: ToastMessage) {
-  toasts.add(message, { timeout: 6000 });
+  toasts.add(message, {
+    timeout: message.action ? ACTION_TIMEOUT : TIMEOUT,
+  });
 }
 
 export function Toasts() {
@@ -23,30 +49,50 @@ export function Toasts() {
       queue={toasts}
       className="fixed end-4 bottom-4 z-30 flex flex-col gap-2 outline-none"
     >
-      {({ toast }) => (
-        <Toast
-          toast={toast}
-          className="rounded-control border-grid bg-rail text-ink flex w-80 items-start gap-2 border p-3 shadow-lg"
-        >
-          <ToastContent className="flex flex-1 flex-col gap-1">
-            <Text slot="title" className="font-bold">
-              {toast.content.title}
-            </Text>
-            {toast.content.description ? (
-              <Text slot="description" className="text-sm">
-                {toast.content.description}
-              </Text>
-            ) : null}
-          </ToastContent>
-          <Button
-            slot="close"
-            aria-label="Close the message"
-            className="rounded-control hover:bg-grid p-1"
+      {({ toast }) => {
+        const { title, description, tone = "neutral", action } = toast.content;
+        const { icon: Icon, color } = tones[tone];
+        return (
+          <Toast
+            toast={toast}
+            className="rounded-card border-line bg-surface text-ink shadow-float motion-rise flex w-80 max-w-[calc(100vw-2rem)] items-start gap-3 border p-3"
           >
-            <X aria-hidden size={16} />
-          </Button>
-        </Toast>
-      )}
+            <Icon
+              aria-hidden
+              size={20}
+              className={`mt-0.5 shrink-0 ${color}`}
+            />
+            <ToastContent className="flex flex-1 flex-col gap-1">
+              <Text slot="title" className="font-bold">
+                {title}
+              </Text>
+              {description ? (
+                <Text slot="description" className="text-muted text-sm">
+                  {description}
+                </Text>
+              ) : null}
+            </ToastContent>
+            {action ? (
+              <Button
+                onPress={() => {
+                  action.onAction();
+                  toasts.close(toast.key);
+                }}
+                className="rounded-control text-accent hovered:bg-accent-soft min-h-8 px-2 font-bold"
+              >
+                {action.label}
+              </Button>
+            ) : null}
+            <Button
+              slot="close"
+              aria-label="Close the message"
+              className="rounded-control text-muted hovered:bg-line/60 grid size-8 shrink-0 place-items-center"
+            >
+              <X aria-hidden size={16} />
+            </Button>
+          </Toast>
+        );
+      }}
     </ToastRegion>
   );
 }

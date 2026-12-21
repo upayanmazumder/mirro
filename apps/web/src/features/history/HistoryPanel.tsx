@@ -19,6 +19,7 @@ import { Dialog } from "../../ui/Dialog";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
+import { SkeletonRows } from "../../ui/Skeleton";
 import { showToast } from "../../ui/Toasts";
 import { membersQuery, versionsQuery } from "./queries";
 import { localRestores, RESTORE_WARNING, restoredByYou } from "./restore";
@@ -31,7 +32,15 @@ type HistoryPanelProps = {
 
 export function HistoryPanel(props: HistoryPanelProps) {
   return (
-    <Suspense fallback={<p>Loading the saved versions.</p>}>
+    <Suspense
+      fallback={
+        <SkeletonRows
+          label="Loading the saved versions."
+          count={3}
+          rowClassName="rounded-card h-16"
+        />
+      }
+    >
       <Versions {...props} />
     </Suspense>
   );
@@ -68,7 +77,7 @@ function Versions({ boardId, canSave, canRestore }: HistoryPanelProps) {
           {items.map((version) => (
             <li
               key={version.id}
-              className="rounded-control border-grid flex flex-col gap-1 border p-2"
+              className="rounded-control border-line flex flex-col gap-1 border p-2"
             >
               <span className="font-bold">
                 {version.name ?? kinds[version.kind]}

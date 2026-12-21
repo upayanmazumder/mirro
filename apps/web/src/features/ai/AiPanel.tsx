@@ -79,7 +79,7 @@ export function AiPanel({
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby="ai-actions" className="flex flex-col gap-2">
-        <h2 id="ai-actions" className="font-bold">
+        <h2 id="ai-actions" className="text-lg">
           Ask the AI facilitator
         </h2>
         {canRun ? null : (
@@ -148,7 +148,7 @@ export function AiPanel({
         />
       </section>
       <section aria-labelledby="ai-jobs" className="flex flex-col gap-2">
-        <h2 id="ai-jobs" className="font-bold">
+        <h2 id="ai-jobs" className="text-lg">
           AI jobs
         </h2>
         {jobs.isError ? (
