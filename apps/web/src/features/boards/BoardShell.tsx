@@ -4,7 +4,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
 import { mutations } from "../../api/mutations";
@@ -16,10 +16,15 @@ import { NameField } from "../../ui/NameField";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
-import { ToolRail } from "./ToolRail";
-import { ZoomControls } from "./ZoomControls";
 
-export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
+interface BoardShellProps {
+  boardId: string;
+  user: User;
+  /** Renders the tool rail and the canvas. The route passes it, so boards does not import canvas internals. */
+  canvas: (canEdit: boolean) => ReactNode;
+}
+
+export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const [panelOpen, setPanelOpen] = useState(true);
@@ -75,13 +80,7 @@ export function BoardShell({ boardId, user }: { boardId: string; user: User }) {
         </div>
       </header>
       <div className="flex min-h-0">
-        <ToolRail canEdit={can("board.edit")} />
-        <section
-          aria-label="Canvas"
-          className="bg-paper relative min-w-0 flex-1"
-        >
-          <ZoomControls />
-        </section>
+        {canvas(can("board.edit"))}
         <SidePanel
           isOpen={panelOpen}
           onOpenChange={setPanelOpen}

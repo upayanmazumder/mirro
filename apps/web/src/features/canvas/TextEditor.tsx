@@ -1,0 +1,75 @@
+import { deleteObjects, updateObject } from "@mirro/board-model";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import type * as Y from "yjs";
+import { useStore } from "zustand";
+import { toScreen } from "./camera";
+import { FONT_FAMILY, LINE_HEIGHT, textLayout } from "./draw";
+import type { Scene } from "./scene";
+import type { CanvasStore } from "./store";
+
+interface TextEditorProps {
+  doc: Y.Doc;
+  scene: Scene;
+  store: CanvasStore;
+}
+
+/**
+ * Edits the text of one object in a textarea over the canvas.
+ * Each change goes through board-model, which applies a fast-diff to the Y.Text.
+ */
+export function TextEditor({ doc, scene, store }: TextEditorProps) {
+  const editing = useStore(store, (state) => state.editing);
+  const camera = useStore(store, (state) => state.camera);
+  const edit = useStore(store, (state) => state.edit);
+  useSyncExternalStore(scene.subscribe, scene.version);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const object = editing === null ? undefined : scene.get(editing);
+
+  useEffect(() => {
+    field.current?.focus();
+  }, [editing]);
+
+  if (object === undefined || object.type === "connector") return null;
+  const layout = textLayout(object);
+  const at = toScreen(camera, object);
+  const finish = () => {
+    if (object.type === "text" && scene.get(object.id)?.text.trim() === "")
+      deleteObjects(doc, [object.id]);
+    edit(null);
+  };
+
+  return (
+    <textarea
+      ref={field}
+      aria-label={object.type === "frame" ? "Frame title" : "Object text"}
+      value={object.text}
+      onChange={(event) =>
+        updateObject(doc, object.id, { text: event.target.value })
+      }
+      onBlur={finish}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.currentTarget.blur();
+      }}
+      spellCheck
+      className="text-ink absolute resize-none overflow-hidden border-0 bg-transparent outline-none"
+      style={{
+        left: at.x,
+        top: at.y,
+        width: object.w * camera.zoom,
+        height: object.h * camera.zoom,
+        padding: layout.padding * camera.zoom,
+        fontFamily: FONT_FAMILY,
+        fontSize: layout.size * camera.zoom,
+        fontWeight: object.type === "frame" ? 600 : undefined,
+        lineHeight: LINE_HEIGHT,
+        textAlign: layout.align,
+        color:
+          object.type === "text" || object.type === "frame"
+            ? undefined
+            : "#17212b",
+        transform:
+          object.rotation === 0 ? undefined : `rotate(${object.rotation}deg)`,
+      }}
+    />
+  );
+}
