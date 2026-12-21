@@ -7,6 +7,7 @@ import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { ExportMenu } from "./ExportMenu";
 import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
@@ -20,6 +21,8 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board name. Exported files take their name from it. */
+  name?: string;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
   /** The state that the canvas shares with the Objects panel. Without it the canvas makes its own. */
@@ -27,8 +30,12 @@ interface BoardCanvasProps {
   /**
    * Renders a DOM layer over the canvas, such as remote cursors and selections.
    * A canvas point (px, py) shows at ((px - x) * zoom, (py - y) * zoom) in the layer.
+   * The layer also gets the ids that this user has selected.
    */
-  layer?: (camera: { x: number; y: number; zoom: number }) => ReactNode;
+  layer?: (
+    camera: { x: number; y: number; zoom: number },
+    selection: readonly string[],
+  ) => ReactNode;
 }
 
 function readTheme(element: HTMLElement): Theme {
@@ -51,13 +58,14 @@ export function BoardCanvas({
   boardId,
   userId,
   canEdit,
+  name = "board",
   doc: shared,
   session: given,
   layer,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
-  const { doc, scene, store, undo } = session;
+  const { doc, scene, store, undo, motion } = session;
   const [overlay] = useState(emptyOverlay);
   const [message, setMessage] = useState("");
   const help = useId();
@@ -65,6 +73,7 @@ export function BoardCanvas({
   const base = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
+  const selection = useStore(store, (state) => state.selection);
 
   useEffect(() => {
     const element = host.current;
@@ -80,7 +89,7 @@ export function BoardCanvas({
       base.current,
       top.current,
       scene,
-      () => ({ ...store.getState(), overlay }),
+      () => ({ ...store.getState(), overlay, motion }),
       readTheme(element),
     );
     const observer = new ResizeObserver(([entry]) => {
@@ -93,6 +102,7 @@ export function BoardCanvas({
     });
     observer.observe(element);
     const stopScene = scene.subscribe((ids) => renderer.forget(ids));
+    const stopMotion = motion.subscribe(() => renderer.invalidate());
     const save = debounce(300, saveCamera);
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) save(boardId, state.camera);
@@ -115,12 +125,24 @@ export function BoardCanvas({
       disconnectUndo();
       stopStore();
       save.flush();
+      stopMotion();
       stopScene();
       observer.disconnect();
       renderer.dispose();
       disconnect();
     };
-  }, [boardId, canEdit, doc, host, overlay, scene, store, undo, userId]);
+  }, [
+    boardId,
+    canEdit,
+    doc,
+    host,
+    motion,
+    overlay,
+    scene,
+    store,
+    undo,
+    userId,
+  ]);
 
   const zoomBy = (factor: number) => {
     const { camera } = store.getState();
@@ -167,14 +189,13 @@ export function BoardCanvas({
         <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
         <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
         {layer === undefined ? null : (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-          >
-            {layer(camera)}
+          // Each layer hides its own decoration from assistive tech, because comment pins are buttons.
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {layer(camera, selection)}
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
+        <ExportMenu scene={scene} name={name} />
         <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>

@@ -33,6 +33,7 @@ spec:
         {{- include "mirro.componentLabels" (dict "root" . "component" "valkey") | nindent 8 }}
     spec:
       automountServiceAccountToken: false
+      {{- include "mirro.imagePullSecrets" . | nindent 6 }}
       terminationGracePeriodSeconds: 30
       {{- include "mirro.affinity" (dict "root" . "component" "valkey") | nindent 6 }}
       securityContext:

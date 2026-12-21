@@ -11,6 +11,7 @@ from mirro_worker.metrics import (
     JOBS_IN_PROGRESS,
     record_dead_letter,
     record_stream,
+    record_stream_lag,
 )
 from mirro_worker.queue.runner import JobProcessor
 
@@ -33,6 +34,7 @@ class StreamSpec:
     claim_idle_ms: int = 120_000
     dead_letter_after: int = 3
     maxlen: int = 10_000
+    lag_interval: float = 5.0
 
 
 STREAM_SPECS = (
@@ -64,6 +66,9 @@ class StreamBackend:
         raise NotImplementedError
 
     async def add_dead(self, stream: str, job_id: str, maxlen: int) -> None:
+        raise NotImplementedError
+
+    async def stream_lag(self, stream: str, group: str) -> int:
         raise NotImplementedError
 
     async def ping(self) -> bool:
@@ -157,6 +162,20 @@ class ValkeyBackend(StreamBackend):
             )
         )
 
+    async def stream_lag(self, stream: str, group: str) -> int:
+        groups = cast(
+            list[Any] | None, await self._call(self._client.xinfo_groups(stream))
+        )
+        for item in groups or []:
+            mapping = _str_keyed(item)
+            if _decode(mapping.get("name", "")) != group:
+                continue
+            lag = mapping.get("lag")
+            if lag is not None:
+                return int(lag)
+            return int(mapping.get("pending", 0))
+        return 0
+
     async def ping(self) -> bool:
         return bool(await self._call(self._client.ping()))
 
@@ -187,9 +206,11 @@ class StreamConsumer:
 
     async def start(self) -> None:
         await self._backend.ensure_group(self._spec.stream, self._spec.group)
+        await self.update_lag()
         self._loops = [
             asyncio.create_task(self._poll_loop()),
             asyncio.create_task(self._reclaim_loop()),
+            asyncio.create_task(self._lag_loop()),
         ]
 
     async def stop(self, grace: float = 20.0) -> None:
@@ -222,6 +243,28 @@ class StreamConsumer:
                 continue
             for entry_id, fields in entries:
                 await self._dispatch(entry_id, fields, dead_letter=False)
+
+    async def _lag_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                await asyncio.wait_for(
+                    self._stop.wait(), timeout=self._spec.lag_interval
+                )
+            except TimeoutError:
+                pass
+            if self._stop.is_set():
+                break
+            await self.update_lag()
+
+    async def update_lag(self) -> None:
+        try:
+            lag = await self._backend.stream_lag(self._spec.stream, self._spec.group)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.warning("stream.lag_error", stream=self._spec.stream, error=str(exc))
+            return
+        record_stream_lag(self._spec.stream, lag)
 
     async def _reclaim_loop(self) -> None:
         while not self._stop.is_set():
@@ -362,6 +405,13 @@ def _as_str_dict(value: Any) -> dict[str, Any] | None:
     if isinstance(value, dict):
         return cast(dict[str, Any], value)
     return None
+
+
+def _str_keyed(value: Any) -> dict[str, Any]:
+    mapping = _as_str_dict(value)
+    if mapping is None:
+        return {}
+    return {_decode(key): item for key, item in mapping.items()}
 
 
 def _decode_entry(entry_id: Any, fields: Any) -> StreamEntry:

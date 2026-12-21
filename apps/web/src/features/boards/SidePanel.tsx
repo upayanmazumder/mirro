@@ -7,9 +7,9 @@ export type PanelTab = "objects" | "comments" | "ai" | "history";
 
 const tabs: { id: PanelTab; name: string; empty: string }[] = [
   { id: "objects", name: "Objects", empty: "" },
-  { id: "comments", name: "Comments", empty: "Comment threads show here." },
-  { id: "ai", name: "AI", empty: "The AI facilitator shows here." },
-  { id: "history", name: "History", empty: "Saved versions show here." },
+  { id: "comments", name: "Comments", empty: "" },
+  { id: "ai", name: "AI", empty: "" },
+  { id: "history", name: "History", empty: "" },
 ];
 
 type SidePanelProps = {
@@ -19,6 +19,12 @@ type SidePanelProps = {
   onTabChange: (tab: PanelTab) => void;
   /** The content of the Objects tab. */
   objects: ReactNode;
+  /** The content of the Comments tab. */
+  comments: ReactNode;
+  /** The content of the History tab. */
+  history: ReactNode;
+  /** The content of the AI tab. */
+  ai: ReactNode;
 };
 
 export function SidePanel({
@@ -27,7 +33,16 @@ export function SidePanel({
   tab,
   onTabChange,
   objects,
+  comments,
+  history,
+  ai,
 }: SidePanelProps) {
+  const content: Partial<Record<PanelTab, ReactNode>> = {
+    objects,
+    comments,
+    ai,
+    history,
+  };
   if (!isOpen) {
     return (
       <div className="border-grid bg-rail border-s p-1">
@@ -73,7 +88,7 @@ export function SidePanel({
         </div>
         {tabs.map(({ id, empty }) => (
           <TabPanel key={id} id={id} className="flex-1 overflow-auto p-3">
-            {id === "objects" ? objects : <p>{empty}</p>}
+            {content[id] ?? <p>{empty}</p>}
           </TabPanel>
         ))}
       </Tabs>

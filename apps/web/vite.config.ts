@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 const apiProxy = {
   "/api": process.env.VITE_API_PROXY ?? "http://localhost:8080",
@@ -18,6 +19,18 @@ export default defineConfig(({ isPreview }) => ({
         react(),
         babel({ presets: [reactCompilerPreset()] }),
         tailwindcss(),
+        VitePWA({
+          registerType: "autoUpdate",
+          // An external script keeps the registration inside the script-src 'self' policy.
+          injectRegister: "script",
+          manifest: false,
+          workbox: {
+            globPatterns: ["**/*.{js,css,html,woff2,svg}"],
+            navigateFallback: "/index.html",
+            navigateFallbackDenylist: [/^\/api\//],
+            cleanupOutdatedCaches: true,
+          },
+        }),
       ],
   server: { port: 5173, strictPort: true, proxy: apiProxy },
   preview: { port: 5173, strictPort: true, proxy: apiProxy },
