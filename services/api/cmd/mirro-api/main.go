@@ -28,6 +28,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
 	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
+	"github.com/upayanmazumder/mirro/services/api/internal/version"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace"
 	"github.com/upayanmazumder/mirro/services/api/migrations"
 )
@@ -126,8 +127,10 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	codec := pagination.NewCodec(cfg.CursorKey)
 	memberService := member.NewService(pool, codec)
 	workspaceService := workspace.NewService(pool, codec)
-	boardService := board.NewService(pool, codec, syncclient.New(cfg.SyncGRPCAddr))
+	syncClient := syncclient.New(cfg.SyncGRPCAddr)
+	boardService := board.NewService(pool, codec, syncClient)
 	shareLinkService := sharelink.NewService(pool, codec)
+	versionService := version.NewService(pool, codec, syncClient)
 	startBackground(ctx, pool, cache, telemetry.Logger)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:  pool,
@@ -137,6 +140,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Workspace: workspace.NewHandler(workspaceService, memberService, authorizer),
 		Board:     board.NewHandler(boardService, memberService, authorizer),
 		ShareLink: sharelink.NewHandler(shareLinkService, authorizer),
+		Version:   version.NewHandler(versionService, authorizer),
 		Database:  pool,
 	}, telemetry.Logger)
 	if err != nil {

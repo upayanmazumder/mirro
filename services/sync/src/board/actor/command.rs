@@ -31,6 +31,11 @@ pub(crate) enum Command {
         user: Option<Uuid>,
         reply: Reply<Uuid>,
     },
+    Restore {
+        version: Uuid,
+        actor: Uuid,
+        reply: Reply<Uuid>,
+    },
     Apply {
         actor: String,
         origin: String,

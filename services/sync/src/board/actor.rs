@@ -195,6 +195,13 @@ impl BoardActor {
             } => {
                 let _ = reply.send(self.save(&name, &kind, user).await);
             }
+            Command::Restore {
+                version,
+                actor,
+                reply,
+            } => {
+                let _ = reply.send(self.restore_version(version, actor).await);
+            }
             Command::Apply {
                 actor,
                 origin,

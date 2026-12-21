@@ -14,6 +14,10 @@ pub(crate) enum StoreError {
     Validation,
     #[error("board_full")]
     BoardFull,
+    #[error("version_not_found")]
+    VersionNotFound,
+    #[error("version_restore_conflict")]
+    VersionConflict,
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }
@@ -29,6 +33,8 @@ impl StoreError {
             Self::ObjectNotFound => errors::OBJECT_NOT_FOUND,
             Self::Validation => errors::VALIDATION_ERROR,
             Self::BoardFull => errors::BOARD_FULL,
+            Self::VersionNotFound => errors::VERSION_NOT_FOUND,
+            Self::VersionConflict => errors::VERSION_RESTORE_CONFLICT,
             Self::Other(_) => errors::INTERNAL_ERROR,
         }
     }
@@ -57,6 +63,7 @@ pub(crate) trait BoardStore: Send + Sync {
     async fn append(&self, board: Uuid, data: &[u8], instance: &str) -> Result<(), StoreError>;
     async fn compact(&self, board: Uuid) -> Result<(), StoreError>;
     async fn save_version(&self, board: Uuid, version: Version<'_>) -> Result<Uuid, StoreError>;
+    async fn load_version(&self, board: Uuid, version: Uuid) -> Result<Vec<u8>, StoreError>;
     async fn ready(&self) -> bool;
 }
 pub(crate) struct PostgresStore {
@@ -136,6 +143,9 @@ impl BoardStore for PostgresStore {
     }
     async fn save_version(&self, board: Uuid, version: Version<'_>) -> Result<Uuid, StoreError> {
         self.insert_version(board, version).await
+    }
+    async fn load_version(&self, board: Uuid, version: Uuid) -> Result<Vec<u8>, StoreError> {
+        self.fetch_version_state(board, version).await
     }
     async fn ready(&self) -> bool {
         sqlx::query("SELECT 1").execute(&self.pool).await.is_ok()

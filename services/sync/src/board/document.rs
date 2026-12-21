@@ -155,6 +155,55 @@ pub(crate) fn insert_object(txn: &mut TransactionMut, objects: &MapRef, object: 
     }
 }
 
+/// Replace every field of an existing object map with the target object.
+pub(crate) fn overwrite_object(txn: &mut TransactionMut, object: &MapRef, target: &DocumentObject) {
+    object.insert(txn, "id", target.id.as_str());
+    object.insert(txn, "type", target.kind.as_str());
+    object.insert(txn, "x", fields::number_any(target.x));
+    object.insert(txn, "y", fields::number_any(target.y));
+    object.insert(txn, "w", fields::number_any(target.w));
+    object.insert(txn, "h", fields::number_any(target.h));
+    object.insert(txn, "rotation", fields::number_any(target.rotation));
+    set_text(txn, object, &target.text);
+    object.insert(txn, "z", target.z.as_str());
+    match &target.parent {
+        Some(parent) => object.insert(txn, "parent", parent.as_str()),
+        None => object.insert(txn, "parent", Any::Null),
+    };
+    let style = object.insert(txn, "style", MapPrelim::default());
+    if let Some(fill) = &target.style.fill {
+        style.insert(txn, "fill", fill.as_str());
+    }
+    if let Some(stroke) = &target.style.stroke {
+        style.insert(txn, "stroke", stroke.as_str());
+    }
+    if let Some(font_size) = target.style.font_size {
+        style.insert(txn, "fontSize", fields::number_any(font_size));
+    }
+    if let Some(align) = &target.style.align {
+        style.insert(txn, "align", align.as_str());
+    }
+    object.insert(txn, "createdBy", target.created_by.as_str());
+    object.insert(txn, "createdAt", target.created_at);
+    object.insert(txn, "updatedAt", target.updated_at);
+    match &target.from {
+        Some(from) => {
+            object.insert(txn, "from", from.to_any());
+        }
+        None => {
+            object.remove(txn, "from");
+        }
+    }
+    match &target.to {
+        Some(to) => {
+            object.insert(txn, "to", to.to_any());
+        }
+        None => {
+            object.remove(txn, "to");
+        }
+    }
+}
+
 /// Set one object field from a canonical JSON value.
 pub(crate) fn set_field(
     txn: &mut TransactionMut,

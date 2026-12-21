@@ -56,18 +56,6 @@ func (unimplemented) CreateThread(context.Context, apigen.CreateThreadRequestObj
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) ListVersions(context.Context, apigen.ListVersionsRequestObject) (apigen.ListVersionsResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) SaveVersion(context.Context, apigen.SaveVersionRequestObject) (apigen.SaveVersionResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) RestoreVersion(context.Context, apigen.RestoreVersionRequestObject) (apigen.RestoreVersionResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) DeleteComment(context.Context, apigen.DeleteCommentRequestObject) (apigen.DeleteCommentResponseObject, error) {
 	return nil, pendingFeature{}
 }
