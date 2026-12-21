@@ -9,3 +9,7 @@ overrides:
   "@hey-api/json-schema-ref-parser>js-yaml": "4.3.3"
   # workbox-build (from vite-plugin-pwa) pins glob 11, which has no patched release. glob 14 keeps the globSync API that it uses.
   "workbox-build>glob": "14.0.6"
+
+# The core-js postinstall script only prints a message, so it stays off.
+allowBuilds:
+  core-js: false

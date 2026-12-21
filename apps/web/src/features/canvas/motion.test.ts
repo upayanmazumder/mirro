@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { centerOn } from "./camera";
-import { animateCamera, interpolate } from "./motion";
+import {
+  animateCamera,
+  ARRANGE_MS,
+  ArrangeMotion,
+  interpolate,
+} from "./motion";
 import { createCanvasStore } from "./store";
 
 const from = { x: 0, y: 0, zoom: 1 };
@@ -57,5 +62,42 @@ describe("animateCamera", () => {
     store.getState().setCamera({ x: 7, y: 7, zoom: 1 });
     frames.shift()?.(now + 400);
     expect(store.getState().camera).toEqual({ x: 7, y: 7, zoom: 1 });
+  });
+});
+
+describe("ArrangeMotion", () => {
+  const change = (field: "x" | "y", before: number, after: number) => ({
+    id: "a",
+    field,
+    before,
+    after,
+  });
+
+  it("moves an object from its old place to its new place, once", () => {
+    const motion = new ArrangeMotion();
+    const started = vi.fn();
+    motion.subscribe(started);
+    motion.play([change("x", 0, 100), change("y", 50, 50)], 0);
+    expect(started).toHaveBeenCalledOnce();
+    expect(motion.advance(0)).toBe(true);
+    expect(motion.offset("a", 0)).toEqual({ x: -100, y: 0 });
+    expect(motion.offset("a", ARRANGE_MS / 2)?.x).toBeGreaterThan(-50);
+    expect(motion.offset("b", 0)).toBeNull();
+    expect(motion.advance(ARRANGE_MS)).toBe(false);
+    expect(motion.offset("a", ARRANGE_MS)).toBeNull();
+  });
+
+  it("ignores changes that do not move objects", () => {
+    const motion = new ArrangeMotion();
+    motion.play([{ id: "a", field: "text", before: "x", after: "y" }], 0);
+    expect(motion.advance(0)).toBe(false);
+  });
+
+  it("does nothing with reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const motion = new ArrangeMotion();
+    motion.play([change("x", 0, 100)], 0);
+    expect(motion.advance(0)).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

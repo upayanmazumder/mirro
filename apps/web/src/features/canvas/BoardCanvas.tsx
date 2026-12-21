@@ -7,6 +7,7 @@ import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { ExportMenu } from "./ExportMenu";
 import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
@@ -20,6 +21,8 @@ interface BoardCanvasProps {
   boardId: string;
   userId: string;
   canEdit: boolean;
+  /** The board name. Exported files take their name from it. */
+  name?: string;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
   /** The state that the canvas shares with the Objects panel. Without it the canvas makes its own. */
@@ -55,13 +58,14 @@ export function BoardCanvas({
   boardId,
   userId,
   canEdit,
+  name = "board",
   doc: shared,
   session: given,
   layer,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
-  const { doc, scene, store, undo } = session;
+  const { doc, scene, store, undo, motion } = session;
   const [overlay] = useState(emptyOverlay);
   const [message, setMessage] = useState("");
   const help = useId();
@@ -85,7 +89,7 @@ export function BoardCanvas({
       base.current,
       top.current,
       scene,
-      () => ({ ...store.getState(), overlay }),
+      () => ({ ...store.getState(), overlay, motion }),
       readTheme(element),
     );
     const observer = new ResizeObserver(([entry]) => {
@@ -98,6 +102,7 @@ export function BoardCanvas({
     });
     observer.observe(element);
     const stopScene = scene.subscribe((ids) => renderer.forget(ids));
+    const stopMotion = motion.subscribe(() => renderer.invalidate());
     const save = debounce(300, saveCamera);
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) save(boardId, state.camera);
@@ -120,12 +125,24 @@ export function BoardCanvas({
       disconnectUndo();
       stopStore();
       save.flush();
+      stopMotion();
       stopScene();
       observer.disconnect();
       renderer.dispose();
       disconnect();
     };
-  }, [boardId, canEdit, doc, host, overlay, scene, store, undo, userId]);
+  }, [
+    boardId,
+    canEdit,
+    doc,
+    host,
+    motion,
+    overlay,
+    scene,
+    store,
+    undo,
+    userId,
+  ]);
 
   const zoomBy = (factor: number) => {
     const { camera } = store.getState();
@@ -179,6 +196,7 @@ export function BoardCanvas({
           </div>
         )}
         <TextEditor doc={doc} scene={scene} store={store} />
+        <ExportMenu scene={scene} name={name} />
         <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
       </section>
     </>

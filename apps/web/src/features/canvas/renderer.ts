@@ -2,6 +2,7 @@ import { connectorPath, type ShapeObject } from "@mirro/board-model";
 import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
 import { viewport, zoomBucket, type Camera } from "./camera";
 import { paintConnector, paintShape, type Theme } from "./draw";
+import type { ArrangeMotion } from "./motion";
 import { paintOverlay, type OverlayState } from "./overlay";
 import type { Scene } from "./scene";
 
@@ -10,6 +11,7 @@ export interface RenderState {
   selection: readonly string[];
   editing: string | null;
   overlay: OverlayState;
+  motion?: ArrangeMotion;
 }
 
 /** Room around a cached shape for its stroke, in canvas units. */
@@ -76,7 +78,9 @@ export class Renderer {
 
   private paint(): void {
     const state = this.state();
-    const { camera } = state;
+    const { camera, motion } = state;
+    const now = performance.now();
+    const moving = motion?.advance(now) ?? false;
     const base = context(this.base);
     const top = context(this.top);
     if (base === null || top === null) return;
@@ -93,8 +97,16 @@ export class Renderer {
           connectorPath(object, this.scene.get),
           this.theme.ink,
         );
-      else this.paintCached(base, object, scale, state.editing !== object.id);
+      else {
+        const offset = moving && motion ? motion.offset(object.id, now) : null;
+        const placed =
+          offset === null
+            ? object
+            : { ...object, x: object.x + offset.x, y: object.y + offset.y };
+        this.paintCached(base, placed, scale, state.editing !== object.id);
+      }
     }
+    if (moving) this.invalidate();
     top.setTransform(1, 0, 0, 1, 0, 0);
     top.clearRect(0, 0, this.top.width, this.top.height);
     top.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);

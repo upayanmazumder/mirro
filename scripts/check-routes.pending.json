@@ -1,8 +1,4 @@
 {
-  "listAiJobs": 28,
-  "createAiJob": 28,
-  "getAiJob": 28,
-  "cancelAiJob": 28,
   "getLiveness": 37,
   "getReadiness": 37,
   "startGithubSignIn": 37,
