@@ -35,7 +35,7 @@ export function backoffDelay(attempt: number, random: () => number): number {
   return random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt);
 }
 
-function parseEvent(json: string): RealtimeEvent | null {
+export function parseEvent(json: string): RealtimeEvent | null {
   try {
     const value: unknown = JSON.parse(json);
     return typeof value === "object" &&

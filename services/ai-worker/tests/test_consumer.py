@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+from prometheus_client import generate_latest
+
 from mirro_worker.queue.consumer import (
     AI_STREAM,
     DEAD_LETTER_STREAM,
@@ -25,6 +27,7 @@ class FakeValkey:
         self.read_response: Any = []
         self.claim_responses: list[Any] = []
         self.pending_response: Any = []
+        self.groups_info: Any = []
         self.ping_result: Any = True
         self.closed = False
 
@@ -47,6 +50,10 @@ class FakeValkey:
     async def xpending_range(self, *args: Any, **kwargs: Any) -> Any:
         self.calls.append(("xpending_range", args))
         return self.pending_response
+
+    async def xinfo_groups(self, *args: Any, **kwargs: Any) -> Any:
+        self.calls.append(("xinfo_groups", args))
+        return self.groups_info
 
     async def xack(self, *args: Any) -> int:
         self.calls.append(("xack", args))
@@ -103,6 +110,16 @@ async def test_valkey_backend_operations() -> None:
     fake.pending_response = []
     assert await backend.delivery_count("s", GROUP, "1-0") == 0
 
+    fake.groups_info = [
+        {b"name": b"other", b"lag": 9},
+        {b"name": GROUP.encode(), b"lag": 4},
+    ]
+    assert await backend.stream_lag("s", GROUP) == 4
+    fake.groups_info = [{"name": GROUP, "lag": None, "pending": 6}]
+    assert await backend.stream_lag("s", GROUP) == 6
+    fake.groups_info = []
+    assert await backend.stream_lag("s", GROUP) == 0
+
     await backend.ack("s", GROUP, "1-0")
     await backend.add_dead(DEAD_LETTER_STREAM, "j1", 10)
     assert await backend.ping() is True
@@ -129,6 +146,7 @@ class FakeBackend(StreamBackend):
         self.count_error: Exception | None = None
         self.closed = False
         self.ping_value = True
+        self.lag = 0
 
     async def ensure_group(self, stream: str, group: str) -> None:
         self.groups.append((stream, group))
@@ -169,6 +187,9 @@ class FakeBackend(StreamBackend):
         if self.dead_error is not None:
             raise self.dead_error
         self.dead.append((stream, job_id, maxlen))
+
+    async def stream_lag(self, stream: str, group: str) -> int:
+        return self.lag
 
     async def ping(self) -> bool:
         return self.ping_value
@@ -248,6 +269,20 @@ async def test_consumer_processes_and_acks() -> None:
     assert backend.groups == [(AI_STREAM, GROUP)]
     assert processor.calls == ["j1"]
     assert backend.ack_entries == [(AI_STREAM, "1-0")]
+
+
+async def test_consumer_records_stream_lag() -> None:
+    backend = FakeBackend()
+    backend.lag = 7
+    processor = FakeProcessor()
+    consumer = StreamConsumer(spec(), backend, "worker", processor)
+    await consumer.start()
+    try:
+        assert 'mirro_worker_stream_lag{stream="mirro:ai-jobs"} 7.0' in (
+            generate_latest().decode()
+        )
+    finally:
+        await consumer.stop()
 
 
 async def test_consumer_does_not_ack_unacknowledged() -> None:

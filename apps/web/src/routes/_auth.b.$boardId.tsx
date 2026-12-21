@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardQuery } from "../features/boards/queries";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
+import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
 import { useCanvasSession } from "../features/canvas/session";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
@@ -29,7 +30,7 @@ function BoardPage() {
       boardId={boardId}
       user={user}
       realtime={realtime}
-      canvas={({ canEdit, realtime: open }) => (
+      canvas={({ canEdit, canComment, realtime: open }) => (
         <BoardCanvas
           key={boardId}
           boardId={boardId}
@@ -38,13 +39,22 @@ function BoardPage() {
           name={board.name}
           session={session}
           layer={(camera, selection) => (
-            <PresenceOverlay
-              awareness={open.awareness}
-              doc={open.doc}
-              user={user}
-              camera={camera}
-              selection={selection}
-            />
+            <>
+              <CommentPins
+                boardId={boardId}
+                userId={user.id}
+                canComment={canComment}
+                doc={open.doc}
+                camera={camera}
+              />
+              <PresenceOverlay
+                awareness={open.awareness}
+                doc={open.doc}
+                user={user}
+                camera={camera}
+                selection={selection}
+              />
+            </>
           )}
         />
       )}

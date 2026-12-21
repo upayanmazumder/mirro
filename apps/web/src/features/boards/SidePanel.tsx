@@ -7,7 +7,7 @@ export type PanelTab = "objects" | "comments" | "ai" | "history";
 
 const tabs: { id: PanelTab; name: string; empty: string }[] = [
   { id: "objects", name: "Objects", empty: "" },
-  { id: "comments", name: "Comments", empty: "Comment threads show here." },
+  { id: "comments", name: "Comments", empty: "" },
   { id: "ai", name: "AI", empty: "The AI facilitator shows here." },
   { id: "history", name: "History", empty: "" },
 ];
@@ -19,6 +19,8 @@ type SidePanelProps = {
   onTabChange: (tab: PanelTab) => void;
   /** The content of the Objects tab. */
   objects: ReactNode;
+  /** The content of the Comments tab. */
+  comments: ReactNode;
   /** The content of the History tab. */
   history: ReactNode;
 };
@@ -29,9 +31,14 @@ export function SidePanel({
   tab,
   onTabChange,
   objects,
+  comments,
   history,
 }: SidePanelProps) {
-  const content: Partial<Record<PanelTab, ReactNode>> = { objects, history };
+  const content: Partial<Record<PanelTab, ReactNode>> = {
+    objects,
+    comments,
+    history,
+  };
   if (!isOpen) {
     return (
       <div className="border-grid bg-rail border-s p-1">

@@ -6,9 +6,12 @@ import {
   acceptShareLinkMutation,
   addWorkspaceMemberMutation,
   createBoardMutation,
+  createCommentMutation,
   createShareLinkMutation,
+  createThreadMutation,
   createWorkspaceMutation,
   deleteBoardMutation,
+  deleteCommentMutation,
   loginMutation,
   readNotificationsMutation,
   removeBoardMemberMutation,
@@ -20,6 +23,8 @@ import {
   setWorkspaceMemberMutation,
   signupMutation,
   updateBoardMutation,
+  updateCommentMutation,
+  updateThreadMutation,
   updateWorkspaceMutation,
 } from "./gen/@tanstack/react-query.gen";
 import type { ApiError } from "./errors";
@@ -80,4 +85,9 @@ export const mutations = {
   readNotifications: () => normalized(readNotificationsMutation()),
   saveVersion: () => idempotent(saveVersionMutation()),
   restoreVersion: () => normalized(restoreVersionMutation()),
+  createThread: () => idempotent(createThreadMutation()),
+  updateThread: () => normalized(updateThreadMutation()),
+  createComment: () => idempotent(createCommentMutation()),
+  updateComment: () => normalized(updateCommentMutation()),
+  deleteComment: () => normalized(deleteCommentMutation()),
 };

@@ -15,6 +15,7 @@ from mirro_worker.metrics import (
     record_dead_letter,
     record_job,
     record_stream,
+    record_stream_lag,
 )
 
 
@@ -109,6 +110,7 @@ async def test_metrics_routes() -> None:
     record_job("cluster", "succeeded", 0.5)
     record_stream("mirro:ai-jobs", "acked")
     record_dead_letter("mirro:ai-jobs")
+    record_stream_lag("mirro:ai-jobs", 3)
     server = HttpServer("127.0.0.1:0", metrics_handler())
     await server.start()
     try:
@@ -118,6 +120,8 @@ async def test_metrics_routes() -> None:
             assert response.status_code == 200
             assert "mirro_worker_jobs_total" in response.text
             assert "mirro_worker_dead_letters_total" in response.text
+            assert "mirro_ai_jobs_total" in response.text
+            assert "mirro_worker_stream_lag" in response.text
             missing = await client.get(f"{base}/other")
             assert missing.status_code == 404
     finally:
