@@ -17,6 +17,13 @@ type Workspace interface {
 	RemoveWorkspaceMember(context.Context, apigen.RemoveWorkspaceMemberRequestObject) (apigen.RemoveWorkspaceMemberResponseObject, error)
 }
 
+type ShareLink interface {
+	ListShareLinks(context.Context, apigen.ListShareLinksRequestObject) (apigen.ListShareLinksResponseObject, error)
+	CreateShareLink(context.Context, apigen.CreateShareLinkRequestObject) (apigen.CreateShareLinkResponseObject, error)
+	RevokeShareLink(context.Context, apigen.RevokeShareLinkRequestObject) (apigen.RevokeShareLinkResponseObject, error)
+	AcceptShareLink(context.Context, apigen.AcceptShareLinkRequestObject) (apigen.AcceptShareLinkResponseObject, error)
+}
+
 type Board interface {
 	ListBoards(context.Context, apigen.ListBoardsRequestObject) (apigen.ListBoardsResponseObject, error)
 	CreateBoard(context.Context, apigen.CreateBoardRequestObject) (apigen.CreateBoardResponseObject, error)

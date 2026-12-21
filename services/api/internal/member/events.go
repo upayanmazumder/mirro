@@ -18,7 +18,7 @@ func boardEventsChannel(boardID pgtype.UUID) string {
 	return fmt.Sprintf("mirro:board:%s:events", uuid.UUID(boardID.Bytes))
 }
 
-func publishMembershipChanged(ctx context.Context, tx pgx.Tx, boardID, userID pgtype.UUID, role *authz.Role) error {
+func PublishMembershipChanged(ctx context.Context, tx pgx.Tx, boardID, userID pgtype.UUID, role *authz.Role) error {
 	var caps *[]apigen.Capability
 	if role != nil {
 		values := authz.APICapabilities(*role)
@@ -38,7 +38,7 @@ func publishWorkspaceMembership(ctx context.Context, tx pgx.Tx, q *db.Queries, w
 		return err
 	}
 	for _, boardID := range boards {
-		if err = publishMembershipChanged(ctx, tx, boardID, userID, role); err != nil {
+		if err = PublishMembershipChanged(ctx, tx, boardID, userID, role); err != nil {
 			return err
 		}
 	}

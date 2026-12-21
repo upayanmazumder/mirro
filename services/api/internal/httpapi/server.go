@@ -41,6 +41,7 @@ type (
 		Auth                   Auth
 		Workspace              Workspace
 		Board                  Board
+		ShareLink              ShareLink
 		Object                 Object
 		Realtime               Realtime
 		Eval                   Eval
@@ -51,6 +52,7 @@ type (
 		Auth
 		Workspace
 		Board
+		ShareLink
 		Object
 		Realtime
 		Eval
@@ -77,7 +79,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}

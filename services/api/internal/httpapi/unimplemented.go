@@ -28,18 +28,6 @@ func (unimplemented) CreateAiJob(context.Context, apigen.CreateAiJobRequestObjec
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) ListShareLinks(context.Context, apigen.ListShareLinksRequestObject) (apigen.ListShareLinksResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) CreateShareLink(context.Context, apigen.CreateShareLinkRequestObject) (apigen.CreateShareLinkResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) RevokeShareLink(context.Context, apigen.RevokeShareLinkRequestObject) (apigen.RevokeShareLinkResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) ListThreads(context.Context, apigen.ListThreadsRequestObject) (apigen.ListThreadsResponseObject, error) {
 	return nil, pendingFeature{}
 }
@@ -73,10 +61,6 @@ func (unimplemented) ListNotifications(context.Context, apigen.ListNotifications
 }
 
 func (unimplemented) ReadNotifications(context.Context, apigen.ReadNotificationsRequestObject) (apigen.ReadNotificationsResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) AcceptShareLink(context.Context, apigen.AcceptShareLinkRequestObject) (apigen.AcceptShareLinkResponseObject, error) {
 	return nil, pendingFeature{}
 }
 
