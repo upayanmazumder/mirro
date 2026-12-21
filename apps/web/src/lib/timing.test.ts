@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { debounce, throttleRaf } from "./timing";
+import { debounce, throttle, throttleRaf } from "./timing";
 
 describe("debounce", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -86,5 +86,47 @@ describe("throttleRaf", () => {
     tick();
     throttled.flush();
     expect(fn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("throttle", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("runs the first call at once and the last call at the end of the window", () => {
+    const fn = vi.fn();
+    const throttled = throttle(33, fn);
+    throttled("a");
+    throttled("b");
+    throttled("c");
+    expect(fn).toHaveBeenCalledExactlyOnceWith("a");
+    vi.advanceTimersByTime(33);
+    expect(fn).toHaveBeenLastCalledWith("c");
+    expect(fn).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs at most once per window under steady input", () => {
+    const fn = vi.fn();
+    const throttled = throttle(33, fn);
+    for (let ms = 0; ms < 330; ms += 5) {
+      throttled(ms);
+      vi.advanceTimersByTime(5);
+    }
+    expect(fn.mock.calls.length).toBeLessThanOrEqual(11);
+  });
+
+  it("runs a pending call on flush and drops it on cancel", () => {
+    const fn = vi.fn();
+    const throttled = throttle(33, fn);
+    throttled("a");
+    throttled("b");
+    throttled.flush();
+    expect(fn).toHaveBeenLastCalledWith("b");
+    throttled("c");
+    throttled.cancel();
+    vi.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 });

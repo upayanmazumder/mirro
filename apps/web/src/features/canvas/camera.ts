@@ -66,6 +66,20 @@ export function viewport(camera: Camera, width: number, height: number): Rect {
   };
 }
 
+/** Returns the camera at the same zoom that puts the point in the middle of the screen. */
+export function centerOn(
+  camera: Camera,
+  point: Point,
+  width: number,
+  height: number,
+): Camera {
+  return {
+    x: point.x - width / (2 * camera.zoom),
+    y: point.y - height / (2 * camera.zoom),
+    zoom: camera.zoom,
+  };
+}
+
 /** Returns the camera that shows the whole rectangle in the screen, with a margin in pixels. */
 export function fitRect(
   rect: Rect,
