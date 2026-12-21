@@ -45,7 +45,7 @@ Sync sends no event for automatic versions.
 
 `SaveVersion` flushes pending changes before it writes the version and replies.
 `GetObjects` reads through the same actor and catches up before returning the typed objects.
-I15 adds durable mutation and changeset RPCs.
+`ApplyMutations` and `RevertChangeset` flush pending changes and commit before they reply.
 I23 adds the pre-restore version and restore transaction.
 SIGTERM flushes loaded actors before close code 1012, within a 20-second shutdown deadline.
 

@@ -8,6 +8,12 @@ use uuid::Uuid;
 pub(crate) enum StoreError {
     #[error("board_not_found")]
     NotFound,
+    #[error("object_not_found")]
+    ObjectNotFound,
+    #[error("validation_error")]
+    Validation,
+    #[error("board_full")]
+    BoardFull,
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }
@@ -20,6 +26,9 @@ impl StoreError {
     pub(crate) fn catalog(&self) -> errors::ErrorInfo {
         match self {
             Self::NotFound => errors::BOARD_NOT_FOUND,
+            Self::ObjectNotFound => errors::OBJECT_NOT_FOUND,
+            Self::Validation => errors::VALIDATION_ERROR,
+            Self::BoardFull => errors::BOARD_FULL,
             Self::Other(_) => errors::INTERNAL_ERROR,
         }
     }

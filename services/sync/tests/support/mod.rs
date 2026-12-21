@@ -1,3 +1,8 @@
+#![allow(
+    dead_code,
+    reason = "Each integration test binary uses a different subset of these shared helpers"
+)]
+
 use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
 use mirro_sync::{config::Config, server};

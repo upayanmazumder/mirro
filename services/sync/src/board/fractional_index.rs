@@ -94,6 +94,11 @@ fn midpoint(a: &str, b: Option<&str>) -> Result<String> {
     ))
 }
 
+/// Report whether an order key matches the base-62 format.
+pub(crate) fn is_valid(key: &str) -> bool {
+    integer(key).is_ok()
+}
+
 /// Generate a default base-62 key between two existing keys or open bounds.
 ///
 /// # Errors

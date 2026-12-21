@@ -16,9 +16,15 @@ pub(crate) struct Service {
 fn board(value: &str) -> Result<Uuid, Status> {
     Uuid::parse_str(value).map_err(|_| Status::not_found(errors::BOARD_NOT_FOUND.code))
 }
+fn invalid() -> Status {
+    Status::invalid_argument(errors::VALIDATION_ERROR.code)
+}
 fn status(error: StoreError) -> Status {
     match error {
         StoreError::NotFound => Status::not_found(errors::BOARD_NOT_FOUND.code),
+        StoreError::ObjectNotFound => Status::not_found(errors::OBJECT_NOT_FOUND.code),
+        StoreError::Validation => invalid(),
+        StoreError::BoardFull => Status::failed_precondition(errors::BOARD_FULL.code),
         StoreError::Other(error) => {
             tracing::error!(%error,"BoardSync request failed");
             Status::internal(errors::INTERNAL_ERROR.code)
@@ -72,15 +78,42 @@ impl BoardSync for Service {
     }
     async fn apply_mutations(
         &self,
-        _: Request<sync::ApplyMutationsRequest>,
+        request: Request<sync::ApplyMutationsRequest>,
     ) -> Result<Response<sync::ApplyMutationsResponse>, Status> {
-        Err(Status::unimplemented("ApplyMutations is added by I15"))
+        let input = request.into_inner();
+        Uuid::parse_str(&input.actor_user_id).map_err(|_| invalid())?;
+        let handle = self
+            .registry
+            .get(board(&input.board_id)?)
+            .await
+            .map_err(status)?;
+        let result = handle
+            .apply(input.actor_user_id, input.origin, input.mutations)
+            .await
+            .map_err(status)?;
+        Ok(Response::new(sync::ApplyMutationsResponse {
+            object_ids: result.object_ids,
+            changeset_json: result.changeset_json,
+        }))
     }
     async fn revert_changeset(
         &self,
-        _: Request<sync::RevertChangesetRequest>,
+        request: Request<sync::RevertChangesetRequest>,
     ) -> Result<Response<sync::RevertChangesetResponse>, Status> {
-        Err(Status::unimplemented("RevertChangeset is added by I15"))
+        let input = request.into_inner();
+        let handle = self
+            .registry
+            .get(board(&input.board_id)?)
+            .await
+            .map_err(status)?;
+        let result = handle
+            .revert(input.origin, input.changeset_json)
+            .await
+            .map_err(status)?;
+        Ok(Response::new(sync::RevertChangesetResponse {
+            reverted: result.reverted,
+            skipped_conflicts: result.skipped_conflicts,
+        }))
     }
     async fn restore_version(
         &self,
