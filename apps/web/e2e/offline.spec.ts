@@ -1,5 +1,5 @@
 import { expect, type WebSocketRoute } from "@playwright/test";
-import { expectReplica, snapshot } from "./document";
+import { expectReplica, snapshot, syncedSnapshot } from "./document";
 import {
   addSticky,
   canvas,
@@ -39,6 +39,7 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
         )
       ).objects.map((object) => [object.text, object.x]),
     );
+  await syncedSnapshot(a.page, a.api, boardId);
   const before = await positions();
 
   offline = true;

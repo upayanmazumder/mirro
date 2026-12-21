@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { expectReplica, snapshot } from "./document";
+import { expectReplica, snapshot, syncedSnapshot } from "./document";
 import { addSticky, objectRows, openBoard, person, test } from "./support";
 
 test("restoring a version brings both people back to it", async ({
@@ -15,7 +15,7 @@ test("restoring a version brings both people back to it", async ({
   await addSticky(owner.page, "Second");
   await expect(objectRows(editor.page, "Sticky note")).toHaveCount(2);
 
-  const saved = snapshot(await owner.api.objects(boardId));
+  const saved = await syncedSnapshot(owner.page, owner.api, boardId);
   const page = owner.page;
   await page.getByRole("tab", { name: "History" }).click();
   await page.getByRole("button", { name: "Save version" }).click();

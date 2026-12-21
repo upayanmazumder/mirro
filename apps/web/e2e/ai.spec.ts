@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { expectReplica, snapshot } from "./document";
+import { expectReplica, snapshot, syncedSnapshot } from "./document";
 import {
   addSticky,
   canvas,
@@ -26,7 +26,7 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
   await openBoard(other.page, boardId);
   for (const text of notes) await addSticky(owner.page, text);
 
-  const before = snapshot(await owner.api.objects(boardId));
+  const before = await syncedSnapshot(owner.page, owner.api, boardId);
   const page = owner.page;
   await canvas(page).focus();
   await page.keyboard.press("Escape");

@@ -40,6 +40,16 @@ test("six people editing at once converge to the API list", async ({
       timeout: 30_000,
     })
     .toBe(total);
+  const labels = Array.from({ length: PEOPLE }, (_, who) =>
+    Array.from({ length: STICKIES }, (_, index) => `p${who} n${index}`),
+  )
+    .flat()
+    .sort();
+  await expect
+    .poll(async () =>
+      (await owner.api.objects(boardId)).map((object) => object.text).sort(),
+    )
+    .toEqual(labels);
   const before = snapshot(await owner.api.objects(boardId));
   await Promise.all(
     people.map(async ({ page }, who) => {

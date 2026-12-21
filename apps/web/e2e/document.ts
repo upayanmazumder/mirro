@@ -2,6 +2,7 @@ import { readObjects } from "@mirro/board-model";
 import { expect, type Page } from "@playwright/test";
 import * as Y from "yjs";
 import type { BoardObject } from "../src/api/gen";
+import type { Api } from "./support";
 
 type SnapshotObject = Pick<
   BoardObject,
@@ -86,6 +87,14 @@ export async function localSnapshot(page: Page, boardId: string) {
   } finally {
     doc.destroy();
   }
+}
+
+export async function syncedSnapshot(page: Page, api: Api, boardId: string) {
+  const expected = await localSnapshot(page, boardId);
+  await expect
+    .poll(async () => snapshot(await api.objects(boardId)))
+    .toEqual(expected);
+  return expected;
 }
 
 export async function expectReplica(
