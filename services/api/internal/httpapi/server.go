@@ -26,6 +26,8 @@ type (
 		Login(context.Context, apigen.LoginRequestObject) (apigen.LoginResponseObject, error)
 		Refresh(context.Context, apigen.RefreshRequestObject) (apigen.RefreshResponseObject, error)
 		Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error)
+		StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error)
+		CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error)
 		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
 		Resolve(context.Context, string) (auth.Identity, error)
 	}
