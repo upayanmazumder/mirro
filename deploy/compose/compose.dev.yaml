@@ -1,1 +1,26 @@
-services: {}
+services:
+  api:
+    build:
+      target: dev
+    command: [air, -c, .air.toml]
+    read_only: false
+    volumes:
+      - api-modules:/go/pkg/mod
+      - api-build:/root/.cache/go-build
+    healthcheck:
+      test: [CMD, /src/tmp/mirro-api, healthcheck]
+      start_period: 120s
+    develop:
+      watch:
+        - action: sync
+          path: ../../services/api
+          target: /src
+          ignore: [go.mod, go.sum, coverage.out]
+        - action: rebuild
+          path: ../../services/api/go.mod
+        - action: rebuild
+          path: ../../services/api/go.sum
+
+volumes:
+  api-modules:
+  api-build:

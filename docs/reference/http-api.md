@@ -63,7 +63,11 @@ The header stays optional for evaluator compatibility.
 
 ## Errors
 
-All error responses use `{error: {code, message, details?, request_id}}`.
+Error responses use `{error: {code, message, details?, request_id}}`, except for readiness.
+Readiness returns `{status, dependencies}` with typed `postgres`, `valkey`, and `sync` dependency states.
+Each state is `ok` or `unavailable`.
+It returns 200 when all dependencies are ready and 503 otherwise.
+Both statuses use the same response shape.
 `details` contains typed field errors.
 The [error catalog](errors.md) owns status codes and display messages.
 Clients map `code` to that catalog and do not display a server-supplied message.

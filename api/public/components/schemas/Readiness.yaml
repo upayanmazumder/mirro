@@ -1,0 +1,22 @@
+type: object
+properties:
+  status:
+    $ref: ./ServiceStatus.yaml
+  dependencies:
+    type: object
+    properties:
+      postgres:
+        $ref: ./ServiceStatus.yaml
+      valkey:
+        $ref: ./ServiceStatus.yaml
+      sync:
+        $ref: ./ServiceStatus.yaml
+    required:
+      - postgres
+      - valkey
+      - sync
+    additionalProperties: false
+required:
+  - status
+  - dependencies
+additionalProperties: false

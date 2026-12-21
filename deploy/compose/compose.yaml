@@ -1,12 +1,35 @@
 name: mirro
 
 services:
+  api:
+    build:
+      context: ../..
+      dockerfile: services/api/Dockerfile
+      target: runtime
+    command: [serve, --migrate]
+    env_file: ../../.env
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, /mirro-api, healthcheck]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   postgres:
     image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-    # Local-only credentials. The port binds to 127.0.0.1, and real secrets live in the cluster repository.
     environment:
       POSTGRES_USER: mirro
-      POSTGRES_PASSWORD: mirro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
       POSTGRES_DB: mirro
     ports:
       - 127.0.0.1:5432:5432
