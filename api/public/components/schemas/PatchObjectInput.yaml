@@ -1,0 +1,38 @@
+type: object
+properties:
+  x:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  y:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  w:
+    type: number
+    minimum: 0
+    maximum: 10000000
+  h:
+    type: number
+    minimum: 0
+    maximum: 10000000
+  text:
+    type: string
+    maxLength: 10000
+  rotation:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  parent:
+    type:
+      - string
+      - "null"
+  style:
+    $ref: ./Style.yaml
+  from:
+    $ref: ./Endpoint.yaml
+  to:
+    $ref: ./Endpoint.yaml
+required: []
+additionalProperties: true
+description: Only supplied supported fields change. Unknown fields are ignored.

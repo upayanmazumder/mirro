@@ -1,0 +1,9 @@
+enum:
+  - required
+  - too_short
+  - too_long
+  - invalid_format
+  - out_of_range
+  - invalid_enum
+  - unknown
+type: string

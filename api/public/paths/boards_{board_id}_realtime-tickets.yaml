@@ -1,0 +1,30 @@
+post:
+  operationId: createBoardRealtimeTicket
+  summary: Create a board realtime ticket
+  tags:
+    - realtime
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/RealtimeTicket.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid

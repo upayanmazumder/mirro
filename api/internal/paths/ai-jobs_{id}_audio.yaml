@@ -1,0 +1,35 @@
+get:
+  operationId: getAiJobAudio
+  summary: Get AI job audio
+  tags:
+    - aijob
+  x-consumers:
+    - worker
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        audio/webm:
+          schema:
+            type: string
+            format: binary
+        audio/ogg:
+          schema:
+            type: string
+            format: binary
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml

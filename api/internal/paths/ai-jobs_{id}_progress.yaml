@@ -1,0 +1,40 @@
+post:
+  operationId: progressAiJob
+  summary: Report AI job progress
+  tags:
+    - aijob
+  x-consumers:
+    - worker
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../../public/components/schemas/AiJob.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "409":
+      $ref: ../../public/components/responses/Conflict.yaml
+    "413":
+      $ref: ../../public/components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/ProgressInput.yaml

@@ -1,0 +1,18 @@
+post:
+  operationId: createNotificationRealtimeTicket
+  summary: Create a notification realtime ticket
+  tags:
+    - realtime
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/RealtimeTicket.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

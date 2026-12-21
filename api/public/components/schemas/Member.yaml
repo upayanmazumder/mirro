@@ -1,0 +1,9 @@
+type: object
+properties:
+  user:
+    $ref: ./User.yaml
+  role:
+    $ref: ./Role.yaml
+required:
+  - user
+  - role

@@ -1,0 +1,29 @@
+post:
+  operationId: refresh
+  summary: Refresh an access token
+  tags:
+    - auth
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Session.yaml
+      headers:
+        Set-Cookie:
+          description: >-
+            Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace
+            responses omit this header.
+          schema:
+            type: string
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security:
+    - refreshCookie: []

@@ -1,0 +1,303 @@
+config:
+  - name: MIRRO_ENV
+    services:
+      - api
+      - sync
+      - ai-worker
+    secret: false
+    dev_default: development
+    prod_default: production
+    description: "Runtime environment: development or production."
+  - name: MIRRO_LOG_LEVEL
+    services:
+      - api
+      - sync
+      - ai-worker
+    secret: false
+    dev_default: info
+    prod_default: info
+    description: Minimum structured log level.
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    services:
+      - api
+      - sync
+      - ai-worker
+    secret: false
+    dev_default: ""
+    prod_default: ""
+    description: Optional OpenTelemetry OTLP endpoint.
+  - name: MIRRO_DATABASE_URL
+    services:
+      - api
+      - sync
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Postgres connection URL.
+  - name: MIRRO_VALKEY_URL
+    services:
+      - api
+      - sync
+      - ai-worker
+    secret: true
+    dev_default: redis://valkey:6379
+    prod_default: redis://valkey:6379
+    description: Valkey connection URL.
+  - name: POSTGRES_USER
+    services:
+      - postgres
+    secret: false
+    dev_default: mirro
+    prod_default: mirro
+    description: Postgres application user.
+  - name: POSTGRES_DB
+    services:
+      - postgres
+    secret: false
+    dev_default: mirro
+    prod_default: mirro
+    description: Postgres application database.
+  - name: POSTGRES_PASSWORD
+    generate: random32
+    services:
+      - postgres
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Postgres password.
+  - name: MIRRO_HTTP_ADDR
+    services:
+      - api
+    secret: false
+    dev_default: :8080
+    prod_default: :8080
+    description: Public API listen address.
+  - name: MIRRO_INTERNAL_ADDR
+    services:
+      - api
+    secret: false
+    dev_default: :8081
+    prod_default: :8081
+    description: Internal API listen address.
+  - name: MIRRO_PUBLIC_URL
+    services:
+      - api
+    secret: false
+    dev_default: http://localhost:5173
+    prod_default: https://mirro.upayan.dev
+    description: Web application origin.
+  - name: MIRRO_SYNC_PUBLIC_URL
+    services:
+      - api
+    secret: false
+    dev_default: ws://localhost:8090
+    prod_default: wss://sync-mirro.upayan.dev
+    description: Public WebSocket base URL.
+  - name: MIRRO_ALLOWED_ORIGIN_PATTERN
+    services:
+      - api
+      - sync
+    secret: false
+    dev_default: ""
+    prod_default: ""
+    description: Optional anchored preview origin regex.
+  - name: MIRRO_ALLOWED_ORIGINS
+    services:
+      - api
+      - sync
+    secret: false
+    dev_default: http://localhost:5173
+    prod_default: https://mirro.upayan.dev
+    description: Comma-separated exact allowed origins.
+  - name: MIRRO_METRICS_ADDR
+    services:
+      - api
+      - sync
+      - ai-worker
+    secret: false
+    dev_default: :9090
+    prod_default: :9090
+    description: Prometheus listen address.
+  - name: MIRRO_SYNC_GRPC_ADDR
+    services:
+      - api
+      - ai-worker
+    secret: false
+    dev_default: sync:50051
+    prod_default: sync:50051
+    description: BoardSync gRPC address.
+  - name: MIRRO_REALTIME_TICKET_SECRET
+    generate: random32
+    services:
+      - api
+      - sync
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Shared HS256 realtime ticket signing secret.
+  - name: MIRRO_INTERNAL_TOKEN
+    generate: random32
+    services:
+      - api
+      - ai-worker
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Worker internal API bearer secret.
+  - name: MIRRO_GITHUB_CLIENT_ID
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional GitHub OAuth client identifier.
+  - name: MIRRO_GITHUB_CLIENT_SECRET
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional GitHub OAuth client secret.
+  - name: MIRRO_DEMO_PASSWORD
+    generate: random32
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Password for demo users.
+  - name: MIRRO_CURSOR_KEY
+    generate: random32
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: HMAC-SHA256 cursor signing secret.
+  - name: MIRRO_ACCESS_TOKEN_KEY
+    generate: ed25519_b64
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Base64-encoded Ed25519 private-key PEM on one line.
+  - name: MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional base64-encoded previous Ed25519 public-key PEM on one line.
+  - name: MIRRO_ACCESS_TOKEN_TTL
+    services:
+      - api
+    secret: false
+    dev_default: 10m
+    prod_default: 10m
+    description: Access token lifetime. E2E uses 5s.
+  - name: MIRRO_REFRESH_TOKEN_TTL
+    services:
+      - api
+    secret: false
+    dev_default: 720h
+    prod_default: 720h
+    description: Sliding refresh token lifetime.
+  - name: MIRRO_EVAL_HOOKS_ENABLED
+    services:
+      - api
+    secret: false
+    dev_default: "false"
+    prod_default: "true"
+    description: Enable evaluator session routes.
+  - name: MIRRO_SEED_DEMO
+    services:
+      - api
+    secret: false
+    dev_default: "false"
+    prod_default: "true"
+    description: Enable idempotent demo seeding.
+  - name: MIRRO_WS_ADDR
+    services:
+      - sync
+    secret: false
+    dev_default: :8080
+    prod_default: :8080
+    description: WebSocket listen address.
+  - name: MIRRO_GRPC_ADDR
+    services:
+      - sync
+    secret: false
+    dev_default: :50051
+    prod_default: :50051
+    description: BoardSync gRPC listen address.
+  - name: MIRRO_INSTANCE_ID
+    services:
+      - sync
+    secret: false
+    dev_default: sync-a
+    prod_default: sync-a
+    description: Unique instance identifier.
+  - name: MIRRO_API_INTERNAL_URL
+    services:
+      - ai-worker
+    secret: false
+    dev_default: http://api:8081
+    prod_default: http://api:8081
+    description: Internal control-plane URL.
+  - name: MIRRO_LLM_PROVIDER
+    services:
+      - ai-worker
+    secret: false
+    dev_default: fixture
+    prod_default: google
+    description: "Model provider: google, openai-compatible, or fixture."
+  - name: MIRRO_LLM_MODEL
+    services:
+      - ai-worker
+    secret: false
+    dev_default: fixture
+    prod_default: ""
+    description: Model identifier. Production must use a verified stable Flash model.
+  - name: MIRRO_LLM_API_KEY
+    services:
+      - ai-worker
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Google provider API key.
+  - name: MIRRO_LLM_BASE_URL
+    services:
+      - ai-worker
+    secret: false
+    dev_default: ""
+    prod_default: ""
+    description: OpenAI-compatible provider base URL.
+  - name: MIRRO_EMBEDDING_MODEL
+    services:
+      - ai-worker
+    secret: false
+    dev_default: BAAI/bge-small-en-v1.5
+    prod_default: BAAI/bge-small-en-v1.5
+    description: FastEmbed model identifier.
+  - name: MIRRO_WHISPER_MODEL
+    services:
+      - ai-worker
+    secret: false
+    dev_default: base.en
+    prod_default: base.en
+    description: Whisper transcription model.
+  - name: MIRRO_WORKER_CONSUMER
+    services:
+      - ai-worker
+    secret: false
+    dev_default: worker-local
+    prod_default: worker-local
+    description: Unique stream consumer name.
+  - name: MIRRO_MODEL_CACHE_DIR
+    services:
+      - ai-worker
+    secret: false
+    dev_default: /models
+    prod_default: /models
+    description: Downloaded model cache directory.

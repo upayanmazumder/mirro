@@ -1,0 +1,8 @@
+type: string
+enum:
+  - queued
+  - running
+  - succeeded
+  - failed
+  - canceled
+  - reverted

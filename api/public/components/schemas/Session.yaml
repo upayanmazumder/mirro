@@ -1,0 +1,13 @@
+type: object
+properties:
+  access_token:
+    type: string
+  expires_at:
+    type: string
+    format: date-time
+  user:
+    $ref: ./User.yaml
+required:
+  - access_token
+  - expires_at
+  - user

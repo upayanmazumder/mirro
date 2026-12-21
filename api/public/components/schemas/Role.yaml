@@ -1,0 +1,6 @@
+enum:
+  - owner
+  - editor
+  - commenter
+  - viewer
+type: string

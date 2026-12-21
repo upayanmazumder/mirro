@@ -1,0 +1,18 @@
+get:
+  operationId: getLiveness
+  summary: Check service liveness
+  tags:
+    - health
+  x-consumers:
+    - web
+    - evaluator
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Health.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security: []

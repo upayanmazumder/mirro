@@ -1,0 +1,31 @@
+get:
+  operationId: listNotifications
+  summary: List user notifications
+  tags:
+    - notification
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/NotificationList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListNotificationsSort.yaml
+    - name: unread
+      in: query
+      description: Filter by unread.
+      schema:
+        type: boolean

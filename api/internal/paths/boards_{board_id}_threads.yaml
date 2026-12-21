@@ -1,0 +1,38 @@
+post:
+  operationId: createInternalThread
+  summary: Create an AI comment thread
+  tags:
+    - comment
+  x-consumers:
+    - worker
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board_id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "201":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../../public/components/schemas/Thread.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "413":
+      $ref: ../../public/components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../public/components/schemas/ThreadInput.yaml

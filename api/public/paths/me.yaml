@@ -1,0 +1,18 @@
+get:
+  operationId: getMe
+  summary: Get the current user
+  tags:
+    - auth
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/User.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

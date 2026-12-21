@@ -1,0 +1,10 @@
+type: object
+properties:
+  sync_url:
+    type: string
+    format: uri
+  github_enabled:
+    type: boolean
+required:
+  - sync_url
+  - github_enabled

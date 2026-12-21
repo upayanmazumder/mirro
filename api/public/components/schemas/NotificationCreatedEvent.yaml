@@ -1,0 +1,11 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - notification.created
+  notification:
+    $ref: ./Notification.yaml
+required:
+  - type
+  - notification

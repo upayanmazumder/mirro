@@ -1,0 +1,46 @@
+get:
+  operationId: listBoardMembers
+  summary: List board members
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/BoardMemberList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListBoardMembersSort.yaml
+    - name: role
+      in: query
+      description: Filter by role.
+      schema:
+        $ref: ../components/schemas/Role.yaml
+    - name: q
+      in: query
+      description: Filter by q.
+      schema:
+        type: string
+        maxLength: 100

@@ -1,0 +1,12 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - session.revoked
+  sid:
+    type: string
+    format: uuid
+required:
+  - type
+  - sid

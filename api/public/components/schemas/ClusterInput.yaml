@@ -1,0 +1,16 @@
+type: object
+properties:
+  kind:
+    type: string
+    enum:
+      - cluster
+  object_ids:
+    type: array
+    items:
+      type: string
+    minItems: 3
+    maxItems: 300
+    uniqueItems: true
+required:
+  - kind
+  - object_ids

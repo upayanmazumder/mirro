@@ -1,0 +1,68 @@
+patch:
+  operationId: updateComment
+  summary: Update a comment
+  tags:
+    - comment
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Comment.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CommentInput.yaml
+  parameters:
+    - name: comment_id
+      in: path
+      required: true
+      description: The comment id.
+      schema:
+        type: string
+        format: uuid
+delete:
+  operationId: deleteComment
+  summary: Delete a comment
+  tags:
+    - comment
+  x-consumers:
+    - web
+  responses:
+    "204":
+      description: No content.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: comment_id
+      in: path
+      required: true
+      description: The comment id.
+      schema:
+        type: string
+        format: uuid

@@ -1,0 +1,10 @@
+type: object
+properties:
+  ticket:
+    type: string
+  expires_at:
+    type: string
+    format: date-time
+required:
+  - ticket
+  - expires_at

@@ -1,0 +1,98 @@
+get:
+  operationId: getBoard
+  summary: Get a board
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Board.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+patch:
+  operationId: updateBoard
+  summary: Rename a board
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Board.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/NameInput.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+delete:
+  operationId: deleteBoard
+  summary: Delete a board
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "204":
+      description: No content.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid

@@ -1,0 +1,88 @@
+get:
+  operationId: listWorkspaceMembers
+  summary: List workspace members
+  tags:
+    - workspace
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/WorkspaceMemberList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: workspace_id
+      in: path
+      required: true
+      description: The workspace id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListWorkspaceMembersSort.yaml
+    - name: role
+      in: query
+      description: Filter by role.
+      schema:
+        $ref: ../components/schemas/Role.yaml
+    - name: q
+      in: query
+      description: Filter by q.
+      schema:
+        type: string
+        maxLength: 100
+post:
+  operationId: addWorkspaceMember
+  summary: Add a workspace member
+  tags:
+    - workspace
+  x-consumers:
+    - web
+  responses:
+    "201":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Member.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/MemberInput.yaml
+  parameters:
+    - name: workspace_id
+      in: path
+      required: true
+      description: The workspace id.
+      schema:
+        type: string
+        format: uuid

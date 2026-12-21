@@ -1,0 +1,4 @@
+type: apiKey
+in: cookie
+name: mirro_refresh
+description: HttpOnly Secure SameSite=Strict cookie. Requests require an allowed Origin.

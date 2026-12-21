@@ -1,0 +1,27 @@
+post:
+  operationId: acceptShareLink
+  summary: Accept a board share link
+  tags:
+    - sharelink
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Board.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "410":
+      $ref: ../components/responses/Gone.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: token
+      in: path
+      required: true
+      description: The token.
+      schema:
+        type: string

@@ -1,0 +1,32 @@
+post:
+  operationId: startAiJob
+  summary: Start an AI job
+  tags:
+    - aijob
+  x-consumers:
+    - worker
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../../public/components/schemas/AiJob.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "409":
+      $ref: ../../public/components/responses/Conflict.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml

@@ -1,0 +1,7 @@
+type: object
+properties:
+  pre_restore_version_id:
+    type: string
+    format: uuid
+required:
+  - pre_restore_version_id

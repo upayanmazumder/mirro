@@ -1,0 +1,19 @@
+get:
+  operationId: getConfig
+  summary: Get public configuration
+  tags:
+    - config
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Config.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security: []
+  x-realtime-events:
+    $ref: ../components/schemas/RealtimeEvent.yaml

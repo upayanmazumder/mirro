@@ -1,0 +1,20 @@
+get:
+  operationId: getReadiness
+  summary: Check service readiness
+  tags:
+    - health
+  x-consumers:
+    - web
+    - evaluator
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Health.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+    "503":
+      $ref: ../components/responses/Unavailable.yaml
+  security: []

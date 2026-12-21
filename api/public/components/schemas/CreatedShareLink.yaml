@@ -1,0 +1,37 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  board_id:
+    type: string
+    format: uuid
+  role:
+    $ref: ./Role.yaml
+  expires_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  revoked_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  created_by:
+    type: string
+    format: uuid
+  created_at:
+    type: string
+    format: date-time
+  token:
+    type: string
+required:
+  - id
+  - board_id
+  - role
+  - expires_at
+  - revoked_at
+  - created_by
+  - created_at
+  - token

@@ -1,0 +1,45 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  board_id:
+    type: string
+    format: uuid
+  object_id:
+    type:
+      - string
+      - "null"
+  anchor_x:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  anchor_y:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  resolved_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  created_by:
+    type: string
+    format: uuid
+  created_at:
+    type: string
+    format: date-time
+  comments:
+    type: array
+    items:
+      $ref: ./Comment.yaml
+required:
+  - id
+  - board_id
+  - object_id
+  - anchor_x
+  - anchor_y
+  - resolved_at
+  - created_by
+  - created_at
+  - comments

@@ -1,0 +1,14 @@
+enum:
+  - ai.revert
+  - ai.run
+  - board.delete
+  - board.edit
+  - board.read
+  - board.rename
+  - comment.write
+  - member.manage
+  - presence.write
+  - share.manage
+  - version.restore
+  - version.save
+type: string

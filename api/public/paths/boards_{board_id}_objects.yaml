@@ -1,0 +1,83 @@
+get:
+  operationId: listBoardObjects
+  summary: List board objects
+  tags:
+    - object
+  x-consumers:
+    - web
+    - evaluator
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Objects.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+post:
+  operationId: createBoardObject
+  summary: Create a board object
+  tags:
+    - object
+  x-consumers:
+    - web
+    - evaluator
+  responses:
+    "201":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ObjectID.yaml
+      headers:
+        Location:
+          description: Created object URL.
+          schema:
+            type: string
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateObjectInput.yaml
+  x-idempotent: true
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/IdempotencyKey.yaml

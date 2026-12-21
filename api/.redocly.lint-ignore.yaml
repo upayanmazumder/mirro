@@ -1,0 +1,12 @@
+public/paths/health_live.yaml:
+  # Liveness has no client input, authentication, or client-error response.
+  operation-4xx-response:
+    - "#/get/responses"
+public/paths/health_ready.yaml:
+  # Dependency failures return 503, not a client-error response.
+  operation-4xx-response:
+    - "#/get/responses"
+public/paths/config.yaml:
+  # Public configuration has no client input or authentication.
+  operation-4xx-response:
+    - "#/get/responses"

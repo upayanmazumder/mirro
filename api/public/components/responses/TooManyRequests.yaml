@@ -1,0 +1,11 @@
+description: HTTP 429. See the error catalog.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/Error.yaml
+headers:
+  Retry-After:
+    description: Seconds before retry.
+    schema:
+      type: integer
+      minimum: 1

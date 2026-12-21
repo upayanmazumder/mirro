@@ -1,0 +1,8 @@
+type: object
+properties:
+  objects:
+    type: array
+    items:
+      $ref: ./BoardObject.yaml
+required:
+  - objects

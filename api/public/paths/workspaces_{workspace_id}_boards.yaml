@@ -1,0 +1,93 @@
+get:
+  operationId: listBoards
+  summary: List workspace boards
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/BoardList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: workspace_id
+      in: path
+      required: true
+      description: The workspace id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListBoardsSort.yaml
+    - name: q
+      in: query
+      description: Filter by q.
+      schema:
+        type: string
+        maxLength: 100
+    - name: template
+      in: query
+      description: Filter by template.
+      schema:
+        type: string
+        enum:
+          - retro
+          - user-journey
+post:
+  operationId: createBoard
+  summary: Create a board
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "201":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Board.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateBoardInput.yaml
+  x-idempotent: true
+  parameters:
+    - name: workspace_id
+      in: path
+      required: true
+      description: The workspace id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/IdempotencyKey.yaml

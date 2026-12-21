@@ -1,0 +1,166 @@
+errors:
+  - code: internal_error
+    status: 500
+    message: An internal error occurred.
+  - code: validation_error
+    status: 422
+    message: Check the input fields.
+  - code: unauthenticated
+    status: 401
+    message: Sign in to continue.
+    ws_close: 4401
+  - code: token_expired
+    status: 401
+    message: Your access token expired.
+  - code: invalid_credentials
+    status: 401
+    message: The email or password is incorrect.
+  - code: session_expired
+    status: 401
+    message: Your session expired. Sign in again.
+  - code: session_revoked
+    status: 401
+    message: Your session ended. Sign in again.
+    ws_close: 4401
+  - code: csrf_origin_mismatch
+    status: 403
+    message: This origin is not allowed.
+  - code: forbidden
+    status: 403
+    message: You do not have permission.
+  - code: email_taken
+    status: 409
+    message: This email is already registered.
+  - code: oauth_state_mismatch
+    status: 400
+    message: The sign-in state is invalid.
+  - code: oauth_provider_unavailable
+    status: 503
+    message: GitHub sign-in is unavailable.
+  - code: oauth_email_unverified
+    status: 422
+    message: A verified email is required.
+  - code: workspace_not_found
+    status: 404
+    message: The workspace was not found.
+  - code: board_not_found
+    status: 404
+    message: The board was not found.
+    ws_close: 4404
+  - code: user_not_found
+    status: 404
+    message: The user was not found.
+  - code: member_not_found
+    status: 404
+    message: The member was not found.
+  - code: member_exists
+    status: 409
+    message: This user is already a member.
+  - code: last_owner
+    status: 409
+    message: Keep at least one owner.
+  - code: link_not_found
+    status: 404
+    message: The share link was not found.
+  - code: link_expired
+    status: 410
+    message: This share link expired or was revoked.
+  - code: object_not_found
+    status: 404
+    message: The object was not found.
+  - code: board_full
+    status: 409
+    message: The board reached its object limit.
+  - code: version_not_found
+    status: 404
+    message: The version was not found.
+  - code: version_restore_conflict
+    status: 409
+    message: The version cannot be restored now.
+  - code: thread_not_found
+    status: 404
+    message: The comment thread was not found.
+  - code: comment_not_found
+    status: 404
+    message: The comment was not found.
+  - code: ai_job_not_found
+    status: 404
+    message: The AI job was not found.
+  - code: ai_job_state_conflict
+    status: 409
+    message: The AI job state changed.
+  - code: not_revertible
+    status: 409
+    message: This AI job cannot be undone.
+  - code: ai_provider_unavailable
+    status: 503
+    message: The AI provider is unavailable.
+  - code: ai_output_invalid
+    status: 502
+    message: The AI response was invalid.
+  - code: ai_job_timeout
+    status: 504
+    message: The AI job took too long.
+  - code: ai_job_retries_exhausted
+    status: 503
+    message: The AI job could not finish.
+  - code: audio_too_large
+    status: 413
+    message: The audio file exceeds 2 MiB.
+  - code: unsupported_audio_type
+    status: 422
+    message: Use WebM or Ogg audio.
+  - code: rate_limited
+    status: 429
+    message: Too many requests. Try again later.
+    ws_close: 4429
+  - code: invalid_cursor
+    status: 400
+    message: The page cursor is invalid.
+  - code: idempotency_key_mismatch
+    status: 422
+    message: This request key was used with different input.
+  - code: idempotency_in_progress
+    status: 409
+    message: This request is still in progress.
+  - code: read_only
+    status: 403
+    message: This board is read-only.
+    ws_close: 4403
+  - code: frame_too_large
+    status: 413
+    message: The message exceeds the size limit.
+    ws_close: 1009
+  - code: not_found
+    status: 404
+    message: The resource was not found.
+  - code: service_unavailable
+    status: 503
+    message: The service is unavailable.
+  - code: request_too_large
+    status: 413
+    message: The request exceeds the size limit.
+  - code: network_error
+    status: 503
+    message: Check your network connection.
+  - code: request_timeout
+    status: 504
+    message: The request took too long.
+  - code: invalid_response
+    status: 502
+    message: The server response was invalid.
+fields:
+  - code: required
+    message: "{field} is required."
+  - code: too_short
+    message: "{field} must have at least {min} characters."
+  - code: too_long
+    message: "{field} must have at most {max} characters."
+  - code: invalid_format
+    message: "{field} has an invalid format."
+  - code: out_of_range
+    message: "{field} must be between {min} and {max}."
+  - code: invalid_enum
+    message: Select a supported value for {field}.
+  - code: unknown
+    message: Check {field}.

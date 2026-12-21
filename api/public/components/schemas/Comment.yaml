@@ -1,0 +1,41 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  thread_id:
+    type: string
+    format: uuid
+  author_id:
+    type: string
+    format: uuid
+  body:
+    type: string
+    maxLength: 4000
+  mentions:
+    type: array
+    items:
+      type: string
+      format: uuid
+  created_at:
+    type: string
+    format: date-time
+  edited_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  deleted_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+required:
+  - id
+  - thread_id
+  - author_id
+  - body
+  - mentions
+  - created_at
+  - edited_at
+  - deleted_at

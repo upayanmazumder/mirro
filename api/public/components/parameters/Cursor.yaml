@@ -1,0 +1,5 @@
+name: cursor
+in: query
+description: Opaque keyset cursor. Reuse only with the same sort and filters.
+schema:
+  type: string

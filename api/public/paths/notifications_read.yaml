@@ -1,0 +1,24 @@
+post:
+  operationId: readNotifications
+  summary: Mark notifications as read
+  tags:
+    - notification
+  x-consumers:
+    - web
+  responses:
+    "204":
+      description: No content.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/ReadNotificationsInput.yaml

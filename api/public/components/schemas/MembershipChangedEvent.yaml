@@ -1,0 +1,23 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - membership.changed
+  board_id:
+    type: string
+    format: uuid
+  user_id:
+    type: string
+    format: uuid
+  caps:
+    type:
+      - array
+      - "null"
+    items:
+      $ref: ./Capability.yaml
+required:
+  - type
+  - board_id
+  - user_id
+  - caps

@@ -1,0 +1,97 @@
+get:
+  operationId: listAiJobs
+  summary: List board AI jobs
+  tags:
+    - aijob
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AiJobList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListAiJobsSort.yaml
+    - name: status
+      in: query
+      description: Filter by status.
+      schema:
+        $ref: ../components/schemas/AiJobStatus.yaml
+    - name: kind
+      in: query
+      description: Filter by kind.
+      schema:
+        $ref: ../components/schemas/AiJobKind.yaml
+post:
+  operationId: createAiJob
+  summary: Create a board AI job
+  tags:
+    - aijob
+  x-consumers:
+    - web
+  responses:
+    "202":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AiJob.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/AiJobInput.yaml
+      multipart/form-data:
+        schema:
+          $ref: ../components/schemas/VoiceInput.yaml
+        encoding:
+          audio:
+            contentType: audio/webm, audio/ogg
+  x-idempotent: true
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters/IdempotencyKey.yaml

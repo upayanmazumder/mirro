@@ -1,0 +1,21 @@
+post:
+  operationId: createEvalSession
+  summary: Create an evaluator session
+  tags:
+    - eval
+  x-consumers:
+    - evaluator
+  responses:
+    "201":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/EvalSession.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security: []

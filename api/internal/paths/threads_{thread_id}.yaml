@@ -1,0 +1,26 @@
+delete:
+  operationId: deleteInternalThread
+  summary: Delete an AI comment thread
+  tags:
+    - comment
+  x-consumers:
+    - worker
+  parameters:
+    - name: thread_id
+      in: path
+      required: true
+      description: The thread_id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "204":
+      description: Successful response.
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml

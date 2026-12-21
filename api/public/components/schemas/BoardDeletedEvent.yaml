@@ -1,0 +1,12 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - board.deleted
+  board_id:
+    type: string
+    format: uuid
+required:
+  - type
+  - board_id

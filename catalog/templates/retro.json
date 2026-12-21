@@ -1,0 +1,63 @@
+{
+  "id": "retro",
+  "name": "Retrospective",
+  "objects": [
+    {
+      "id": "retro-frame-0",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "w": 460,
+      "h": 600,
+      "text": "Went well"
+    },
+    {
+      "id": "retro-note-0",
+      "type": "sticky",
+      "x": 24,
+      "y": 80,
+      "w": 200,
+      "h": 120,
+      "text": "Add a note",
+      "parent": "retro-frame-0"
+    },
+    {
+      "id": "retro-frame-1",
+      "type": "frame",
+      "x": 500,
+      "y": 0,
+      "w": 460,
+      "h": 600,
+      "text": "Could improve"
+    },
+    {
+      "id": "retro-note-1",
+      "type": "sticky",
+      "x": 524,
+      "y": 80,
+      "w": 200,
+      "h": 120,
+      "text": "Add a note",
+      "parent": "retro-frame-1"
+    },
+    {
+      "id": "retro-frame-2",
+      "type": "frame",
+      "x": 1000,
+      "y": 0,
+      "w": 460,
+      "h": 600,
+      "text": "Actions"
+    },
+    {
+      "id": "retro-note-2",
+      "type": "sticky",
+      "x": 1024,
+      "y": 80,
+      "w": 200,
+      "h": 120,
+      "text": "Add a note",
+      "parent": "retro-frame-2"
+    }
+  ]
+}

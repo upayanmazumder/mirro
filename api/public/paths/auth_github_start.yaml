@@ -1,0 +1,21 @@
+get:
+  operationId: startGithubSignIn
+  summary: Start GitHub sign-in
+  tags:
+    - oauth
+  x-consumers:
+    - web
+  responses:
+    "302":
+      description: Successful response.
+      headers:
+        Location:
+          description: Redirect destination.
+          schema:
+            type: string
+            format: uri
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security: []

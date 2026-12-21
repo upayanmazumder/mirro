@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  created_by:
+    type: string
+    format: uuid
+  created_at:
+    type: string
+    format: date-time
+  role:
+    $ref: ./Role.yaml
+  capabilities:
+    type: array
+    items:
+      $ref: ./Capability.yaml
+required:
+  - id
+  - name
+  - created_by
+  - created_at
+  - role
+  - capabilities
