@@ -3,9 +3,10 @@ pub(crate) use super::fields::{Anchor, Endpoint, Style, canonicalize, number_jso
 use super::{fields, fractional_index};
 use crate::persist::store::StoreError;
 use serde_json::{Map as JsonMap, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use yrs::{
-    Any, Doc, Map, MapPrelim, MapRef, Out, ReadTxn, Text, TextPrelim, Transact, TransactionMut,
+    Any, ArrayPrelim, Doc, Map, MapPrelim, MapRef, Out, ReadTxn, Text, TextPrelim, Transact,
+    TransactionMut,
     types::{TextRef, ToJson},
 };
 
@@ -30,12 +31,15 @@ pub(crate) struct DocumentObject {
     pub updated_at: i64,
     pub from: Option<Endpoint>,
     pub to: Option<Endpoint>,
+    pub points: Vec<f64>,
+    pub locked: bool,
 }
 
 /// Existing object kinds and ordering bounds of a board document.
 #[derive(Debug, Default)]
 pub(crate) struct Snapshot {
     pub kinds: BTreeMap<String, String>,
+    pub locked: HashSet<String>,
     pub count: usize,
     pub max_z: Option<String>,
 }
@@ -86,6 +90,7 @@ pub(crate) fn snapshot(doc: &Doc) -> Result<Snapshot, StoreError> {
         .map_err(|_| StoreError::Other(anyhow::anyhow!("object count overflow")))?;
     let mut snapshot = Snapshot {
         kinds: BTreeMap::new(),
+        locked: HashSet::new(),
         count,
         max_z: None,
     };
@@ -97,6 +102,9 @@ pub(crate) fn snapshot(doc: &Doc) -> Result<Snapshot, StoreError> {
             .unwrap_or_default()
             .to_owned();
         snapshot.kinds.insert(key.to_owned(), kind);
+        if json.get("locked").and_then(Value::as_bool) == Some(true) {
+            snapshot.locked.insert(key.to_owned());
+        }
         if let Some(z) = json.get("z").and_then(Value::as_str)
             && fractional_index::is_valid(z)
             && snapshot.max_z.as_deref().is_none_or(|current| z > current)
@@ -125,6 +133,14 @@ pub(crate) fn insert_object(txn: &mut TransactionMut, objects: &MapRef, object: 
     map.insert(txn, "w", fields::number_any(object.w));
     map.insert(txn, "h", fields::number_any(object.h));
     map.insert(txn, "rotation", fields::number_any(object.rotation));
+    map.insert(txn, "locked", object.locked);
+    if object.kind == "path" {
+        map.insert(
+            txn,
+            "points",
+            ArrayPrelim::from(object.points.iter().copied().map(fields::number_any)),
+        );
+    }
     map.insert(txn, "text", TextPrelim::new(object.text.clone()));
     map.insert(txn, "z", object.z.as_str());
     match &object.parent {
@@ -137,6 +153,9 @@ pub(crate) fn insert_object(txn: &mut TransactionMut, objects: &MapRef, object: 
     }
     if let Some(stroke) = &object.style.stroke {
         style.insert(txn, "stroke", stroke.as_str());
+    }
+    if let Some(stroke_width) = object.style.stroke_width {
+        style.insert(txn, "strokeWidth", fields::number_any(stroke_width));
     }
     if let Some(font_size) = object.style.font_size {
         style.insert(txn, "fontSize", fields::number_any(font_size));
@@ -164,6 +183,16 @@ pub(crate) fn overwrite_object(txn: &mut TransactionMut, object: &MapRef, target
     object.insert(txn, "w", fields::number_any(target.w));
     object.insert(txn, "h", fields::number_any(target.h));
     object.insert(txn, "rotation", fields::number_any(target.rotation));
+    object.insert(txn, "locked", target.locked);
+    if target.kind == "path" {
+        object.insert(
+            txn,
+            "points",
+            ArrayPrelim::from(target.points.iter().copied().map(fields::number_any)),
+        );
+    } else {
+        object.remove(txn, "points");
+    }
     set_text(txn, object, &target.text);
     object.insert(txn, "z", target.z.as_str());
     match &target.parent {
@@ -176,6 +205,9 @@ pub(crate) fn overwrite_object(txn: &mut TransactionMut, object: &MapRef, target
     }
     if let Some(stroke) = &target.style.stroke {
         style.insert(txn, "stroke", stroke.as_str());
+    }
+    if let Some(stroke_width) = target.style.stroke_width {
+        style.insert(txn, "strokeWidth", fields::number_any(stroke_width));
     }
     if let Some(font_size) = target.style.font_size {
         style.insert(txn, "fontSize", fields::number_any(font_size));
@@ -213,6 +245,14 @@ pub(crate) fn set_field(
 ) -> Result<(), StoreError> {
     match field {
         "text" => set_text(txn, object, value.as_str().unwrap_or_default()),
+        "points" => {
+            let points = super::validate::parse_points(value)?;
+            object.insert(
+                txn,
+                "points",
+                ArrayPrelim::from(points.into_iter().map(fields::number_any)),
+            );
+        }
         "style" => {
             let style = object.insert(txn, "style", MapPrelim::default());
             if let Some(fields) = value.as_object() {

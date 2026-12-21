@@ -44,14 +44,11 @@ func (h *Handler) ListBoardObjects(ctx context.Context, request apigen.ListBoard
 	if err != nil {
 		return nil, err
 	}
-	items := make([]apigen.BoardObject, len(objects))
-	for i, object := range objects {
-		items[i], err = boardObjectFromProto(object)
-		if err != nil {
-			return nil, err
-		}
+	result, err := ObjectsFromProto(objects)
+	if err != nil {
+		return nil, err
 	}
-	return apigen.ListBoardObjects200JSONResponse(apigen.Objects{Objects: items}), nil
+	return apigen.ListBoardObjects200JSONResponse(result), nil
 }
 
 func (h *Handler) CreateBoardObject(ctx context.Context, request apigen.CreateBoardObjectRequestObject) (apigen.CreateBoardObjectResponseObject, error) {

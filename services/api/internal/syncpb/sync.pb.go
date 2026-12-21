@@ -32,6 +32,7 @@ const (
 	ObjectType_OBJECT_TYPE_TEXT        ObjectType = 4
 	ObjectType_OBJECT_TYPE_CONNECTOR   ObjectType = 5
 	ObjectType_OBJECT_TYPE_FRAME       ObjectType = 6
+	ObjectType_OBJECT_TYPE_PATH        ObjectType = 7
 )
 
 // Enum value maps for ObjectType.
@@ -44,6 +45,7 @@ var (
 		4: "OBJECT_TYPE_TEXT",
 		5: "OBJECT_TYPE_CONNECTOR",
 		6: "OBJECT_TYPE_FRAME",
+		7: "OBJECT_TYPE_PATH",
 	}
 	ObjectType_value = map[string]int32{
 		"OBJECT_TYPE_UNSPECIFIED": 0,
@@ -53,6 +55,7 @@ var (
 		"OBJECT_TYPE_TEXT":        4,
 		"OBJECT_TYPE_CONNECTOR":   5,
 		"OBJECT_TYPE_FRAME":       6,
+		"OBJECT_TYPE_PATH":        7,
 	}
 )
 
@@ -281,8 +284,11 @@ type BoardObject struct {
 	CreatedAt int64 `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt int64 `protobuf:"varint,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Only connectors carry endpoints. Their geometry is the bounding box.
-	From          *Endpoint `protobuf:"bytes,15,opt,name=from,proto3" json:"from,omitempty"`
-	To            *Endpoint `protobuf:"bytes,16,opt,name=to,proto3" json:"to,omitempty"`
+	From *Endpoint `protobuf:"bytes,15,opt,name=from,proto3" json:"from,omitempty"`
+	To   *Endpoint `protobuf:"bytes,16,opt,name=to,proto3" json:"to,omitempty"`
+	// Flat x,y pairs relative to the object position. Paths have 4–4000 numbers.
+	Points        []float64 `protobuf:"fixed64,17,rep,packed,name=points,proto3" json:"points,omitempty"`
+	Locked        bool      `protobuf:"varint,18,opt,name=locked,proto3" json:"locked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -429,6 +435,20 @@ func (x *BoardObject) GetTo() *Endpoint {
 	return nil
 }
 
+func (x *BoardObject) GetPoints() []float64 {
+	if x != nil {
+		return x.Points
+	}
+	return nil
+}
+
+func (x *BoardObject) GetLocked() bool {
+	if x != nil {
+		return x.Locked
+	}
+	return false
+}
+
 type Mutation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Operation:
@@ -533,6 +553,8 @@ type UpdateMutation struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Absent keys are unchanged. JSON null clears parent or an endpoint binding.
 	// Keys use Yjs names. Identity, type, author, and timestamps are immutable.
+	// Locked edits fail with validation_error and mirro-validation-field=locked metadata.
+	// Include locked=false in the same update to unlock and edit the object.
 	Fields        *structpb.Struct `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -670,6 +692,102 @@ func (x *GetObjectsRequest) GetBoardId() string {
 	return ""
 }
 
+type GetVersionObjectsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BoardId       string                 `protobuf:"bytes,1,opt,name=board_id,json=boardId,proto3" json:"board_id,omitempty"`
+	VersionId     string                 `protobuf:"bytes,2,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVersionObjectsRequest) Reset() {
+	*x = GetVersionObjectsRequest{}
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVersionObjectsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVersionObjectsRequest) ProtoMessage() {}
+
+func (x *GetVersionObjectsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVersionObjectsRequest.ProtoReflect.Descriptor instead.
+func (*GetVersionObjectsRequest) Descriptor() ([]byte, []int) {
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetVersionObjectsRequest) GetBoardId() string {
+	if x != nil {
+		return x.BoardId
+	}
+	return ""
+}
+
+func (x *GetVersionObjectsRequest) GetVersionId() string {
+	if x != nil {
+		return x.VersionId
+	}
+	return ""
+}
+
+type GetVersionObjectsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Objects       []*BoardObject         `protobuf:"bytes,1,rep,name=objects,proto3" json:"objects,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVersionObjectsResponse) Reset() {
+	*x = GetVersionObjectsResponse{}
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVersionObjectsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVersionObjectsResponse) ProtoMessage() {}
+
+func (x *GetVersionObjectsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVersionObjectsResponse.ProtoReflect.Descriptor instead.
+func (*GetVersionObjectsResponse) Descriptor() ([]byte, []int) {
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetVersionObjectsResponse) GetObjects() []*BoardObject {
+	if x != nil {
+		return x.Objects
+	}
+	return nil
+}
+
 type GetObjectsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Objects       []*BoardObject         `protobuf:"bytes,1,rep,name=objects,proto3" json:"objects,omitempty"`
@@ -679,7 +797,7 @@ type GetObjectsResponse struct {
 
 func (x *GetObjectsResponse) Reset() {
 	*x = GetObjectsResponse{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[6]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +809,7 @@ func (x *GetObjectsResponse) String() string {
 func (*GetObjectsResponse) ProtoMessage() {}
 
 func (x *GetObjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[6]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +822,7 @@ func (x *GetObjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectsResponse.ProtoReflect.Descriptor instead.
 func (*GetObjectsResponse) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{6}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetObjectsResponse) GetObjects() []*BoardObject {
@@ -727,7 +845,7 @@ type ApplyMutationsRequest struct {
 
 func (x *ApplyMutationsRequest) Reset() {
 	*x = ApplyMutationsRequest{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[7]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -739,7 +857,7 @@ func (x *ApplyMutationsRequest) String() string {
 func (*ApplyMutationsRequest) ProtoMessage() {}
 
 func (x *ApplyMutationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[7]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -752,7 +870,7 @@ func (x *ApplyMutationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMutationsRequest.ProtoReflect.Descriptor instead.
 func (*ApplyMutationsRequest) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{7}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ApplyMutationsRequest) GetBoardId() string {
@@ -796,7 +914,7 @@ type ApplyMutationsResponse struct {
 
 func (x *ApplyMutationsResponse) Reset() {
 	*x = ApplyMutationsResponse{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[8]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +926,7 @@ func (x *ApplyMutationsResponse) String() string {
 func (*ApplyMutationsResponse) ProtoMessage() {}
 
 func (x *ApplyMutationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[8]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +939,7 @@ func (x *ApplyMutationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMutationsResponse.ProtoReflect.Descriptor instead.
 func (*ApplyMutationsResponse) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{8}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ApplyMutationsResponse) GetObjectIds() []string {
@@ -849,7 +967,7 @@ type RevertChangesetRequest struct {
 
 func (x *RevertChangesetRequest) Reset() {
 	*x = RevertChangesetRequest{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[9]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -861,7 +979,7 @@ func (x *RevertChangesetRequest) String() string {
 func (*RevertChangesetRequest) ProtoMessage() {}
 
 func (x *RevertChangesetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[9]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -874,7 +992,7 @@ func (x *RevertChangesetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertChangesetRequest.ProtoReflect.Descriptor instead.
 func (*RevertChangesetRequest) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{9}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RevertChangesetRequest) GetBoardId() string {
@@ -911,7 +1029,7 @@ type RevertChangesetResponse struct {
 
 func (x *RevertChangesetResponse) Reset() {
 	*x = RevertChangesetResponse{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[10]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -923,7 +1041,7 @@ func (x *RevertChangesetResponse) String() string {
 func (*RevertChangesetResponse) ProtoMessage() {}
 
 func (x *RevertChangesetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[10]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -936,7 +1054,7 @@ func (x *RevertChangesetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertChangesetResponse.ProtoReflect.Descriptor instead.
 func (*RevertChangesetResponse) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{10}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RevertChangesetResponse) GetReverted() uint32 {
@@ -966,7 +1084,7 @@ type SaveVersionRequest struct {
 
 func (x *SaveVersionRequest) Reset() {
 	*x = SaveVersionRequest{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[11]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -978,7 +1096,7 @@ func (x *SaveVersionRequest) String() string {
 func (*SaveVersionRequest) ProtoMessage() {}
 
 func (x *SaveVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[11]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -991,7 +1109,7 @@ func (x *SaveVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveVersionRequest.ProtoReflect.Descriptor instead.
 func (*SaveVersionRequest) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{11}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SaveVersionRequest) GetBoardId() string {
@@ -1031,7 +1149,7 @@ type SaveVersionResponse struct {
 
 func (x *SaveVersionResponse) Reset() {
 	*x = SaveVersionResponse{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[12]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1043,7 +1161,7 @@ func (x *SaveVersionResponse) String() string {
 func (*SaveVersionResponse) ProtoMessage() {}
 
 func (x *SaveVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[12]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1056,7 +1174,7 @@ func (x *SaveVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveVersionResponse.ProtoReflect.Descriptor instead.
 func (*SaveVersionResponse) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{12}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SaveVersionResponse) GetVersionId() string {
@@ -1077,7 +1195,7 @@ type RestoreVersionRequest struct {
 
 func (x *RestoreVersionRequest) Reset() {
 	*x = RestoreVersionRequest{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[13]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1089,7 +1207,7 @@ func (x *RestoreVersionRequest) String() string {
 func (*RestoreVersionRequest) ProtoMessage() {}
 
 func (x *RestoreVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[13]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1102,7 +1220,7 @@ func (x *RestoreVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreVersionRequest.ProtoReflect.Descriptor instead.
 func (*RestoreVersionRequest) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{13}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RestoreVersionRequest) GetBoardId() string {
@@ -1136,7 +1254,7 @@ type RestoreVersionResponse struct {
 
 func (x *RestoreVersionResponse) Reset() {
 	*x = RestoreVersionResponse{}
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[14]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1148,7 +1266,7 @@ func (x *RestoreVersionResponse) String() string {
 func (*RestoreVersionResponse) ProtoMessage() {}
 
 func (x *RestoreVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mirro_sync_v1_sync_proto_msgTypes[14]
+	mi := &file_mirro_sync_v1_sync_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1161,7 +1279,7 @@ func (x *RestoreVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreVersionResponse.ProtoReflect.Descriptor instead.
 func (*RestoreVersionResponse) Descriptor() ([]byte, []int) {
-	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{14}
+	return file_mirro_sync_v1_sync_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RestoreVersionResponse) GetPreRestoreVersionId() string {
@@ -1182,7 +1300,7 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"\x01x\x18\x03 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x04 \x01(\x01R\x01yB\f\n" +
 	"\n" +
-	"_object_id\"\xcc\x03\n" +
+	"_object_id\"\xfc\x03\n" +
 	"\vBoardObject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12-\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x19.mirro.sync.v1.ObjectTypeR\x04type\x12\f\n" +
@@ -1203,7 +1321,9 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\x0e \x01(\x03R\tupdatedAt\x12+\n" +
 	"\x04from\x18\x0f \x01(\v2\x17.mirro.sync.v1.EndpointR\x04from\x12'\n" +
-	"\x02to\x18\x10 \x01(\v2\x17.mirro.sync.v1.EndpointR\x02toB\t\n" +
+	"\x02to\x18\x10 \x01(\v2\x17.mirro.sync.v1.EndpointR\x02to\x12\x16\n" +
+	"\x06points\x18\x11 \x03(\x01R\x06points\x12\x16\n" +
+	"\x06locked\x18\x12 \x01(\bR\x06lockedB\t\n" +
 	"\a_parent\"\xbf\x01\n" +
 	"\bMutation\x124\n" +
 	"\x06create\x18\x01 \x01(\v2\x1a.mirro.sync.v1.BoardObjectH\x00R\x06create\x127\n" +
@@ -1216,7 +1336,13 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"\x0eDeleteMutation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\".\n" +
 	"\x11GetObjectsRequest\x12\x19\n" +
-	"\bboard_id\x18\x01 \x01(\tR\aboardId\"J\n" +
+	"\bboard_id\x18\x01 \x01(\tR\aboardId\"T\n" +
+	"\x18GetVersionObjectsRequest\x12\x19\n" +
+	"\bboard_id\x18\x01 \x01(\tR\aboardId\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x02 \x01(\tR\tversionId\"Q\n" +
+	"\x19GetVersionObjectsResponse\x124\n" +
+	"\aobjects\x18\x01 \x03(\v2\x1a.mirro.sync.v1.BoardObjectR\aobjects\"J\n" +
 	"\x12GetObjectsResponse\x124\n" +
 	"\aobjects\x18\x01 \x03(\v2\x1a.mirro.sync.v1.BoardObjectR\aobjects\"\xa5\x01\n" +
 	"\x15ApplyMutationsRequest\x12\x19\n" +
@@ -1251,7 +1377,7 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"version_id\x18\x02 \x01(\tR\tversionId\x12\"\n" +
 	"\ractor_user_id\x18\x03 \x01(\tR\vactorUserId\"M\n" +
 	"\x16RestoreVersionResponse\x123\n" +
-	"\x16pre_restore_version_id\x18\x01 \x01(\tR\x13preRestoreVersionId*\xb8\x01\n" +
+	"\x16pre_restore_version_id\x18\x01 \x01(\tR\x13preRestoreVersionId*\xce\x01\n" +
 	"\n" +
 	"ObjectType\x12\x1b\n" +
 	"\x17OBJECT_TYPE_UNSPECIFIED\x10\x00\x12\x16\n" +
@@ -1260,7 +1386,8 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"\x13OBJECT_TYPE_ELLIPSE\x10\x03\x12\x14\n" +
 	"\x10OBJECT_TYPE_TEXT\x10\x04\x12\x19\n" +
 	"\x15OBJECT_TYPE_CONNECTOR\x10\x05\x12\x15\n" +
-	"\x11OBJECT_TYPE_FRAME\x10\x06*y\n" +
+	"\x11OBJECT_TYPE_FRAME\x10\x06\x12\x14\n" +
+	"\x10OBJECT_TYPE_PATH\x10\a*y\n" +
 	"\x06Anchor\x12\x16\n" +
 	"\x12ANCHOR_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -1273,10 +1400,11 @@ const file_mirro_sync_v1_sync_proto_rawDesc = "" +
 	"\x18VERSION_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11VERSION_KIND_AUTO\x10\x01\x12\x17\n" +
 	"\x13VERSION_KIND_MANUAL\x10\x02\x12\x1c\n" +
-	"\x18VERSION_KIND_PRE_RESTORE\x10\x032\xd4\x03\n" +
+	"\x18VERSION_KIND_PRE_RESTORE\x10\x032\xbc\x04\n" +
 	"\tBoardSync\x12Q\n" +
 	"\n" +
-	"GetObjects\x12 .mirro.sync.v1.GetObjectsRequest\x1a!.mirro.sync.v1.GetObjectsResponse\x12]\n" +
+	"GetObjects\x12 .mirro.sync.v1.GetObjectsRequest\x1a!.mirro.sync.v1.GetObjectsResponse\x12f\n" +
+	"\x11GetVersionObjects\x12'.mirro.sync.v1.GetVersionObjectsRequest\x1a(.mirro.sync.v1.GetVersionObjectsResponse\x12]\n" +
 	"\x0eApplyMutations\x12$.mirro.sync.v1.ApplyMutationsRequest\x1a%.mirro.sync.v1.ApplyMutationsResponse\x12`\n" +
 	"\x0fRevertChangeset\x12%.mirro.sync.v1.RevertChangesetRequest\x1a&.mirro.sync.v1.RevertChangesetResponse\x12T\n" +
 	"\vSaveVersion\x12!.mirro.sync.v1.SaveVersionRequest\x1a\".mirro.sync.v1.SaveVersionResponse\x12]\n" +
@@ -1295,56 +1423,61 @@ func file_mirro_sync_v1_sync_proto_rawDescGZIP() []byte {
 }
 
 var file_mirro_sync_v1_sync_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_mirro_sync_v1_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_mirro_sync_v1_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_mirro_sync_v1_sync_proto_goTypes = []any{
-	(ObjectType)(0),                 // 0: mirro.sync.v1.ObjectType
-	(Anchor)(0),                     // 1: mirro.sync.v1.Anchor
-	(VersionKind)(0),                // 2: mirro.sync.v1.VersionKind
-	(*Endpoint)(nil),                // 3: mirro.sync.v1.Endpoint
-	(*BoardObject)(nil),             // 4: mirro.sync.v1.BoardObject
-	(*Mutation)(nil),                // 5: mirro.sync.v1.Mutation
-	(*UpdateMutation)(nil),          // 6: mirro.sync.v1.UpdateMutation
-	(*DeleteMutation)(nil),          // 7: mirro.sync.v1.DeleteMutation
-	(*GetObjectsRequest)(nil),       // 8: mirro.sync.v1.GetObjectsRequest
-	(*GetObjectsResponse)(nil),      // 9: mirro.sync.v1.GetObjectsResponse
-	(*ApplyMutationsRequest)(nil),   // 10: mirro.sync.v1.ApplyMutationsRequest
-	(*ApplyMutationsResponse)(nil),  // 11: mirro.sync.v1.ApplyMutationsResponse
-	(*RevertChangesetRequest)(nil),  // 12: mirro.sync.v1.RevertChangesetRequest
-	(*RevertChangesetResponse)(nil), // 13: mirro.sync.v1.RevertChangesetResponse
-	(*SaveVersionRequest)(nil),      // 14: mirro.sync.v1.SaveVersionRequest
-	(*SaveVersionResponse)(nil),     // 15: mirro.sync.v1.SaveVersionResponse
-	(*RestoreVersionRequest)(nil),   // 16: mirro.sync.v1.RestoreVersionRequest
-	(*RestoreVersionResponse)(nil),  // 17: mirro.sync.v1.RestoreVersionResponse
-	(*structpb.Struct)(nil),         // 18: google.protobuf.Struct
+	(ObjectType)(0),                   // 0: mirro.sync.v1.ObjectType
+	(Anchor)(0),                       // 1: mirro.sync.v1.Anchor
+	(VersionKind)(0),                  // 2: mirro.sync.v1.VersionKind
+	(*Endpoint)(nil),                  // 3: mirro.sync.v1.Endpoint
+	(*BoardObject)(nil),               // 4: mirro.sync.v1.BoardObject
+	(*Mutation)(nil),                  // 5: mirro.sync.v1.Mutation
+	(*UpdateMutation)(nil),            // 6: mirro.sync.v1.UpdateMutation
+	(*DeleteMutation)(nil),            // 7: mirro.sync.v1.DeleteMutation
+	(*GetObjectsRequest)(nil),         // 8: mirro.sync.v1.GetObjectsRequest
+	(*GetVersionObjectsRequest)(nil),  // 9: mirro.sync.v1.GetVersionObjectsRequest
+	(*GetVersionObjectsResponse)(nil), // 10: mirro.sync.v1.GetVersionObjectsResponse
+	(*GetObjectsResponse)(nil),        // 11: mirro.sync.v1.GetObjectsResponse
+	(*ApplyMutationsRequest)(nil),     // 12: mirro.sync.v1.ApplyMutationsRequest
+	(*ApplyMutationsResponse)(nil),    // 13: mirro.sync.v1.ApplyMutationsResponse
+	(*RevertChangesetRequest)(nil),    // 14: mirro.sync.v1.RevertChangesetRequest
+	(*RevertChangesetResponse)(nil),   // 15: mirro.sync.v1.RevertChangesetResponse
+	(*SaveVersionRequest)(nil),        // 16: mirro.sync.v1.SaveVersionRequest
+	(*SaveVersionResponse)(nil),       // 17: mirro.sync.v1.SaveVersionResponse
+	(*RestoreVersionRequest)(nil),     // 18: mirro.sync.v1.RestoreVersionRequest
+	(*RestoreVersionResponse)(nil),    // 19: mirro.sync.v1.RestoreVersionResponse
+	(*structpb.Struct)(nil),           // 20: google.protobuf.Struct
 }
 var file_mirro_sync_v1_sync_proto_depIdxs = []int32{
 	1,  // 0: mirro.sync.v1.Endpoint.anchor:type_name -> mirro.sync.v1.Anchor
 	0,  // 1: mirro.sync.v1.BoardObject.type:type_name -> mirro.sync.v1.ObjectType
-	18, // 2: mirro.sync.v1.BoardObject.style:type_name -> google.protobuf.Struct
+	20, // 2: mirro.sync.v1.BoardObject.style:type_name -> google.protobuf.Struct
 	3,  // 3: mirro.sync.v1.BoardObject.from:type_name -> mirro.sync.v1.Endpoint
 	3,  // 4: mirro.sync.v1.BoardObject.to:type_name -> mirro.sync.v1.Endpoint
 	4,  // 5: mirro.sync.v1.Mutation.create:type_name -> mirro.sync.v1.BoardObject
 	6,  // 6: mirro.sync.v1.Mutation.update:type_name -> mirro.sync.v1.UpdateMutation
 	7,  // 7: mirro.sync.v1.Mutation.delete:type_name -> mirro.sync.v1.DeleteMutation
-	18, // 8: mirro.sync.v1.UpdateMutation.fields:type_name -> google.protobuf.Struct
-	4,  // 9: mirro.sync.v1.GetObjectsResponse.objects:type_name -> mirro.sync.v1.BoardObject
-	5,  // 10: mirro.sync.v1.ApplyMutationsRequest.mutations:type_name -> mirro.sync.v1.Mutation
-	2,  // 11: mirro.sync.v1.SaveVersionRequest.kind:type_name -> mirro.sync.v1.VersionKind
-	8,  // 12: mirro.sync.v1.BoardSync.GetObjects:input_type -> mirro.sync.v1.GetObjectsRequest
-	10, // 13: mirro.sync.v1.BoardSync.ApplyMutations:input_type -> mirro.sync.v1.ApplyMutationsRequest
-	12, // 14: mirro.sync.v1.BoardSync.RevertChangeset:input_type -> mirro.sync.v1.RevertChangesetRequest
-	14, // 15: mirro.sync.v1.BoardSync.SaveVersion:input_type -> mirro.sync.v1.SaveVersionRequest
-	16, // 16: mirro.sync.v1.BoardSync.RestoreVersion:input_type -> mirro.sync.v1.RestoreVersionRequest
-	9,  // 17: mirro.sync.v1.BoardSync.GetObjects:output_type -> mirro.sync.v1.GetObjectsResponse
-	11, // 18: mirro.sync.v1.BoardSync.ApplyMutations:output_type -> mirro.sync.v1.ApplyMutationsResponse
-	13, // 19: mirro.sync.v1.BoardSync.RevertChangeset:output_type -> mirro.sync.v1.RevertChangesetResponse
-	15, // 20: mirro.sync.v1.BoardSync.SaveVersion:output_type -> mirro.sync.v1.SaveVersionResponse
-	17, // 21: mirro.sync.v1.BoardSync.RestoreVersion:output_type -> mirro.sync.v1.RestoreVersionResponse
-	17, // [17:22] is the sub-list for method output_type
-	12, // [12:17] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	20, // 8: mirro.sync.v1.UpdateMutation.fields:type_name -> google.protobuf.Struct
+	4,  // 9: mirro.sync.v1.GetVersionObjectsResponse.objects:type_name -> mirro.sync.v1.BoardObject
+	4,  // 10: mirro.sync.v1.GetObjectsResponse.objects:type_name -> mirro.sync.v1.BoardObject
+	5,  // 11: mirro.sync.v1.ApplyMutationsRequest.mutations:type_name -> mirro.sync.v1.Mutation
+	2,  // 12: mirro.sync.v1.SaveVersionRequest.kind:type_name -> mirro.sync.v1.VersionKind
+	8,  // 13: mirro.sync.v1.BoardSync.GetObjects:input_type -> mirro.sync.v1.GetObjectsRequest
+	9,  // 14: mirro.sync.v1.BoardSync.GetVersionObjects:input_type -> mirro.sync.v1.GetVersionObjectsRequest
+	12, // 15: mirro.sync.v1.BoardSync.ApplyMutations:input_type -> mirro.sync.v1.ApplyMutationsRequest
+	14, // 16: mirro.sync.v1.BoardSync.RevertChangeset:input_type -> mirro.sync.v1.RevertChangesetRequest
+	16, // 17: mirro.sync.v1.BoardSync.SaveVersion:input_type -> mirro.sync.v1.SaveVersionRequest
+	18, // 18: mirro.sync.v1.BoardSync.RestoreVersion:input_type -> mirro.sync.v1.RestoreVersionRequest
+	11, // 19: mirro.sync.v1.BoardSync.GetObjects:output_type -> mirro.sync.v1.GetObjectsResponse
+	10, // 20: mirro.sync.v1.BoardSync.GetVersionObjects:output_type -> mirro.sync.v1.GetVersionObjectsResponse
+	13, // 21: mirro.sync.v1.BoardSync.ApplyMutations:output_type -> mirro.sync.v1.ApplyMutationsResponse
+	15, // 22: mirro.sync.v1.BoardSync.RevertChangeset:output_type -> mirro.sync.v1.RevertChangesetResponse
+	17, // 23: mirro.sync.v1.BoardSync.SaveVersion:output_type -> mirro.sync.v1.SaveVersionResponse
+	19, // 24: mirro.sync.v1.BoardSync.RestoreVersion:output_type -> mirro.sync.v1.RestoreVersionResponse
+	19, // [19:25] is the sub-list for method output_type
+	13, // [13:19] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_mirro_sync_v1_sync_proto_init() }
@@ -1359,14 +1492,14 @@ func file_mirro_sync_v1_sync_proto_init() {
 		(*Mutation_Update)(nil),
 		(*Mutation_Delete)(nil),
 	}
-	file_mirro_sync_v1_sync_proto_msgTypes[11].OneofWrappers = []any{}
+	file_mirro_sync_v1_sync_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mirro_sync_v1_sync_proto_rawDesc), len(file_mirro_sync_v1_sync_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

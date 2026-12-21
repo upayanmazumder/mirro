@@ -9,6 +9,17 @@ export const MAX_OBJECTS = 20_000;
 export const MAX_STYLE_LENGTH = 100;
 export const MIN_FONT_SIZE = 1;
 export const MAX_FONT_SIZE = 1000;
+export const MAX_PATH_POINTS = 4000;
+
+export function sanitizePoints(points: readonly number[]): number[] {
+  if (
+    points.length < 4 ||
+    points.length > MAX_PATH_POINTS ||
+    points.length % 2 !== 0
+  )
+    throw new RangeError("points must contain 4–4000 x,y values.");
+  return points.map((value) => coordinate(value, "points"));
+}
 
 export class BoardFullError extends Error {
   readonly code = "board_full";
@@ -52,6 +63,12 @@ export function sanitizeStyle(style: Style): Style {
     result.fill = style.fill.slice(0, MAX_STYLE_LENGTH);
   if (style.stroke !== undefined)
     result.stroke = style.stroke.slice(0, MAX_STYLE_LENGTH);
+  if (style.strokeWidth !== undefined)
+    result.strokeWidth = clamp(
+      finite(style.strokeWidth, "style.strokeWidth"),
+      1,
+      24,
+    );
   if (style.fontSize !== undefined) {
     result.fontSize = clamp(
       finite(style.fontSize, "style.fontSize"),

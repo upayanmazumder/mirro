@@ -98,6 +98,8 @@ paths:
     $ref: ./paths/boards_{board_id}_objects_{id}.yaml
   /api/boards/{board_id}/versions:
     $ref: ./paths/boards_{board_id}_versions.yaml
+  /api/boards/{board_id}/versions/{version_id}/objects:
+    $ref: ./paths/boards_{board_id}_versions_{version_id}_objects.yaml
   /api/boards/{board_id}/versions/{version_id}/restore:
     $ref: ./paths/boards_{board_id}_versions_{version_id}_restore.yaml
   /api/boards/{board_id}/threads:

@@ -44,6 +44,7 @@ describe("readObject", () => {
       z: "",
       parent: null,
       style: {},
+      locked: false,
       createdBy: "",
       createdAt: 0,
       updatedAt: 0,

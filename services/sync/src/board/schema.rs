@@ -32,6 +32,7 @@ fn read_object(v: &serde_json::Value) -> Result<BoardObject> {
         Some("text") => ObjectType::Text,
         Some("connector") => ObjectType::Connector,
         Some("frame") => ObjectType::Frame,
+        Some("path") => ObjectType::Path,
         _ => anyhow::bail!("unknown board object type"),
     };
     let style = v["style"].as_object().map(|fields| prost_types::Struct {
@@ -57,6 +58,17 @@ fn read_object(v: &serde_json::Value) -> Result<BoardObject> {
         updated_at: v["updatedAt"].as_i64().unwrap_or_default(),
         from: endpoint(&v["from"]),
         to: endpoint(&v["to"]),
+        points: v["points"]
+            .as_array()
+            .map(|points| {
+                points
+                    .iter()
+                    .map(|point| point.as_f64().context("invalid path point"))
+                    .collect()
+            })
+            .transpose()?
+            .unwrap_or_default(),
+        locked: v["locked"].as_bool().unwrap_or(false),
     })
 }
 fn endpoint(v: &serde_json::Value) -> Option<Endpoint> {

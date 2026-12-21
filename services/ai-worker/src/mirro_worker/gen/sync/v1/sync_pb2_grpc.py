@@ -21,6 +21,11 @@ class BoardSyncStub:
                 request_serializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsRequest.SerializeToString,
                 response_deserializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsResponse.FromString,
                 _registered_method=True)
+        self.GetVersionObjects = channel.unary_unary(
+                '/mirro.sync.v1.BoardSync/GetVersionObjects',
+                request_serializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsRequest.SerializeToString,
+                response_deserializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsResponse.FromString,
+                _registered_method=True)
         self.ApplyMutations = channel.unary_unary(
                 '/mirro.sync.v1.BoardSync/ApplyMutations',
                 request_serializer=mirro_dot_sync_dot_v1_dot_sync__pb2.ApplyMutationsRequest.SerializeToString,
@@ -49,6 +54,12 @@ class BoardSyncServicer:
     """
 
     def GetObjects(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetVersionObjects(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -85,6 +96,11 @@ def add_BoardSyncServicer_to_server(servicer, server):
                     servicer.GetObjects,
                     request_deserializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsRequest.FromString,
                     response_serializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsResponse.SerializeToString,
+            ),
+            'GetVersionObjects': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetVersionObjects,
+                    request_deserializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsRequest.FromString,
+                    response_serializer=mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsResponse.SerializeToString,
             ),
             'ApplyMutations': grpc.unary_unary_rpc_method_handler(
                     servicer.ApplyMutations,
@@ -136,6 +152,33 @@ class BoardSync:
             '/mirro.sync.v1.BoardSync/GetObjects',
             mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsRequest.SerializeToString,
             mirro_dot_sync_dot_v1_dot_sync__pb2.GetObjectsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetVersionObjects(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/mirro.sync.v1.BoardSync/GetVersionObjects',
+            mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsRequest.SerializeToString,
+            mirro_dot_sync_dot_v1_dot_sync__pb2.GetVersionObjectsResponse.FromString,
             options,
             channel_credentials,
             insecure,

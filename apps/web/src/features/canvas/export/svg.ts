@@ -1,4 +1,8 @@
-import { connectorPath, type ShapeObject } from "@mirro/board-model";
+import {
+  connectorPath,
+  type PathObject,
+  type ShapeObject,
+} from "@mirro/board-model";
 import {
   arrowHead,
   FONT_FAMILY,
@@ -63,16 +67,31 @@ function text(object: ShapeObject, ink: string, measure: Measure): string {
 }
 
 function shape(
-  object: ShapeObject,
+  object: ShapeObject | PathObject,
   input: ExportInput,
   measure: Measure,
 ): string {
-  const paint = shapePaint(object, input.theme);
   const rotate =
     object.rotation === 0
       ? ""
       : ` rotate(${num(object.rotation)} ${num(object.w / 2)} ${num(object.h / 2)})`;
-  return `<g transform="translate(${num(object.x)} ${num(object.y)})${rotate}">${outline(object, paint)}${text(object, paint.ink, measure)}</g>`;
+  const transform = `translate(${num(object.x)} ${num(object.y)})${rotate}`;
+  if (object.type === "path")
+    return `<g transform="${transform}">${pathSvg(object, input.theme.ink)}</g>`;
+  const paint = shapePaint(object, input.theme);
+  return `<g transform="${transform}">${outline(object, paint)}${text(object, paint.ink, measure)}</g>`;
+}
+
+function pathSvg(object: PathObject, ink: string): string {
+  const { points } = object;
+  let data = `M${num(points[0] ?? 0)} ${num(points[1] ?? 0)}`;
+  for (let i = 2; i + 3 < points.length; i += 2) {
+    const x = points[i] ?? 0;
+    const y = points[i + 1] ?? 0;
+    data += `Q${num(x)} ${num(y)} ${num((x + (points[i + 2] ?? x)) / 2)} ${num((y + (points[i + 3] ?? y)) / 2)}`;
+  }
+  data += `L${num(points.at(-2) ?? 0)} ${num(points.at(-1) ?? 0)}`;
+  return `<path d="${data}" fill="none" stroke="${escapeXml(object.style.stroke ?? ink)}" stroke-width="${num(object.style.strokeWidth ?? 3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 /** Writes the objects as an SVG document. Text lines become tspans, so the text stays selectable. */

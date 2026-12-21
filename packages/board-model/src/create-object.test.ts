@@ -34,6 +34,7 @@ describe("createObject", () => {
       z: "a0",
       parent: null,
       style: { fill: "#FFE48A" },
+      locked: false,
       createdBy: USER,
       createdAt: 1000,
       updatedAt: 1000,

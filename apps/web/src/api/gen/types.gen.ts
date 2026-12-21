@@ -142,6 +142,7 @@ export type Config = {
 export type Style = {
   fill?: string;
   stroke?: string;
+  strokeWidth?: number;
   fontSize?: number;
   align?: "left" | "center" | "right";
 };
@@ -153,9 +154,14 @@ export type Endpoint = {
   y: number;
 };
 
+/**
+ * Flat x,y pairs relative to the path position. The number of values must be even.
+ */
+export type PathPoints = Array<number>;
+
 export type BoardObject = {
   id: string;
-  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame";
+  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame" | "path";
   x: number;
   y: number;
   w: number;
@@ -166,6 +172,8 @@ export type BoardObject = {
   style?: Style;
   from?: Endpoint;
   to?: Endpoint;
+  points?: PathPoints;
+  locked?: boolean;
   z?: string;
   createdBy?: string;
   createdAt?: number;
@@ -348,11 +356,13 @@ export type Objects = {
  * Unknown fields are ignored. Numbers must be finite. The board supports at most 20,000 objects.
  */
 export type CreateObjectInput = {
-  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame";
+  type: "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame" | "path";
   x: number;
   y: number;
   w: number;
   h: number;
+  points?: PathPoints;
+  locked?: boolean;
   text: string;
   rotation?: number;
   parent?: string | null;
@@ -374,6 +384,8 @@ export type PatchObjectInput = {
   y?: number;
   w?: number;
   h?: number;
+  points?: PathPoints;
+  locked?: boolean;
   text?: string;
   rotation?: number;
   parent?: string | null;
@@ -2818,6 +2830,58 @@ export type SaveVersionResponses = {
 
 export type SaveVersionResponse =
   SaveVersionResponses[keyof SaveVersionResponses];
+
+export type GetVersionObjectsData = {
+  body?: never;
+  path: {
+    /**
+     * The board id.
+     */
+    board_id: string;
+    /**
+     * The version id.
+     */
+    version_id: string;
+  };
+  query?: never;
+  url: "/api/boards/{board_id}/versions/{version_id}/objects";
+};
+
+export type GetVersionObjectsErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetVersionObjectsError =
+  GetVersionObjectsErrors[keyof GetVersionObjectsErrors];
+
+export type GetVersionObjectsResponses = {
+  /**
+   * Objects from the saved version. The live board is unchanged.
+   */
+  200: Objects;
+};
+
+export type GetVersionObjectsResponse =
+  GetVersionObjectsResponses[keyof GetVersionObjectsResponses];
 
 export type RestoreVersionData = {
   body?: never;

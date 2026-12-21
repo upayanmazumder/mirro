@@ -12,6 +12,8 @@ pub(crate) enum StoreError {
     ObjectNotFound,
     #[error("validation_error")]
     Validation,
+    #[error("validation_error: locked")]
+    Locked,
     #[error("board_full")]
     BoardFull,
     #[error("version_not_found")]
@@ -31,7 +33,7 @@ impl StoreError {
         match self {
             Self::NotFound => errors::BOARD_NOT_FOUND,
             Self::ObjectNotFound => errors::OBJECT_NOT_FOUND,
-            Self::Validation => errors::VALIDATION_ERROR,
+            Self::Validation | Self::Locked => errors::VALIDATION_ERROR,
             Self::BoardFull => errors::BOARD_FULL,
             Self::VersionNotFound => errors::VERSION_NOT_FOUND,
             Self::VersionConflict => errors::VERSION_RESTORE_CONFLICT,

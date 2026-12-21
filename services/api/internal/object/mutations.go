@@ -24,6 +24,12 @@ func createMutation(input apigen.CreateObjectInput) (*syncpb.Mutation, error) {
 		Text:   input.Text,
 		Parent: input.Parent,
 	}
+	if input.Locked != nil {
+		object.Locked = *input.Locked
+	}
+	if input.Points != nil {
+		object.Points = *input.Points
+	}
 	if input.Rotation != nil {
 		object.Rotation = float64(*input.Rotation)
 	}
@@ -57,6 +63,16 @@ func deleteMutation(id string) *syncpb.Mutation {
 
 func patchFields(input apigen.PatchObjectInput, raw []byte) (*structpb.Struct, error) {
 	values := map[string]any{}
+	if input.Locked != nil {
+		values["locked"] = *input.Locked
+	}
+	if input.Points != nil {
+		points := make([]any, len(*input.Points))
+		for i, point := range *input.Points {
+			points[i] = point
+		}
+		values["points"] = points
+	}
 	if input.X != nil {
 		values["x"] = float64(*input.X)
 	}

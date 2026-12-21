@@ -6,6 +6,7 @@ import {
   configureClient,
   loadBoardPreview,
   loadClientConfig,
+  loadVersionObjects,
   uploadBoardPreview,
 } from "./client";
 import { getMe, listWorkspaces } from "./gen";
@@ -26,6 +27,19 @@ const sessionWith = (token: string) => ({
 
 describe("configured client", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("reads a saved version without calling restore", async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { objects: [] }));
+    vi.stubGlobal("fetch", fetch);
+    const boardId = "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
+    const versionId = "cb5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
+    expect(await loadVersionObjects(boardId, versionId)).toEqual([]);
+    const request = fetch.mock.calls[0]?.[0] as Request;
+    expect(new URL(request.url).pathname).toBe(
+      `/api/boards/${boardId}/versions/${versionId}/objects`,
+    );
+    expect(request.method).toBe("GET");
+  });
 
   it("sends the bearer token and keeps cookies off non-auth routes", async () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse(200, user));

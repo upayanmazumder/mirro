@@ -110,6 +110,21 @@ async def test_grpc_board_sync_maps_errors() -> None:
     await client.close()
 
 
+def test_path_mutation_preserves_points_lock_and_stroke_width() -> None:
+    fields = {
+        "type": "path",
+        "points": [0, 0, 20, 30],
+        "locked": True,
+        "style": {"strokeWidth": 3},
+    }
+    mutation = create_mutation(fields)
+    assert mutation.create.type == sync_pb2.OBJECT_TYPE_PATH
+    data = object_to_dict(mutation.create)
+    assert data["points"] == fields["points"]
+    assert data["locked"] is True
+    assert data["style"]["strokeWidth"] == 3
+
+
 def test_type_names() -> None:
     assert TYPE_NAMES[sync_pb2.OBJECT_TYPE_STICKY] == "sticky"
     assert ANCHOR_NAMES[sync_pb2.ANCHOR_TOP] == "top"

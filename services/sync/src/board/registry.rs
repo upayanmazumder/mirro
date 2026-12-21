@@ -63,6 +63,13 @@ impl BoardHandle {
     pub(crate) async fn objects(&self) -> Result<Vec<BoardObject>, StoreError> {
         self.request(Command::Objects).await
     }
+    pub(crate) async fn version_objects(
+        &self,
+        version: Uuid,
+    ) -> Result<Vec<BoardObject>, StoreError> {
+        self.request(|reply| Command::VersionObjects { version, reply })
+            .await
+    }
     pub(crate) async fn save(
         &self,
         name: String,

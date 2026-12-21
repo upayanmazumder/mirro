@@ -72,7 +72,7 @@ fn validate_style_text(value: &Value) -> Result<String, StoreError> {
 pub(crate) fn validate_kind(kind: &str) -> Result<(), StoreError> {
     if matches!(
         kind,
-        "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame"
+        "sticky" | "rect" | "ellipse" | "text" | "connector" | "frame" | "path"
     ) {
         Ok(())
     } else {
@@ -118,6 +118,11 @@ pub(super) fn parse_style(value: &Value) -> Result<Style, StoreError> {
     if let Some(stroke) = object.get("stroke") {
         style.stroke = Some(validate_style_text(stroke)?);
     }
+    if let Some(stroke_width) = object.get("strokeWidth") {
+        let number = stroke_width.as_f64().ok_or_else(invalid)?;
+        check_range(number, 1.0, 24.0)?;
+        style.stroke_width = Some(number);
+    }
     if let Some(font_size) = object.get("fontSize") {
         let number = font_size.as_f64().ok_or_else(invalid)?;
         check_range(number, MIN_FONT_SIZE, MAX_FONT_SIZE)?;
@@ -131,6 +136,17 @@ pub(super) fn parse_style(value: &Value) -> Result<Style, StoreError> {
         style.align = Some(align.to_owned());
     }
     Ok(style)
+}
+
+pub(super) fn parse_points(value: &Value) -> Result<Vec<f64>, StoreError> {
+    let points = value.as_array().ok_or_else(invalid)?;
+    if !(4..=4000).contains(&points.len()) || !points.len().is_multiple_of(2) {
+        return Err(invalid());
+    }
+    points
+        .iter()
+        .map(|point| json_number(Some(point), -MAX_COORDINATE, MAX_COORDINATE))
+        .collect()
 }
 
 pub(super) fn json_number(value: Option<&Value>, min: f64, max: f64) -> Result<f64, StoreError> {

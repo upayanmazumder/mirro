@@ -17,6 +17,7 @@ class ObjectType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     OBJECT_TYPE_TEXT: _ClassVar[ObjectType]
     OBJECT_TYPE_CONNECTOR: _ClassVar[ObjectType]
     OBJECT_TYPE_FRAME: _ClassVar[ObjectType]
+    OBJECT_TYPE_PATH: _ClassVar[ObjectType]
 
 class Anchor(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -40,6 +41,7 @@ OBJECT_TYPE_ELLIPSE: ObjectType
 OBJECT_TYPE_TEXT: ObjectType
 OBJECT_TYPE_CONNECTOR: ObjectType
 OBJECT_TYPE_FRAME: ObjectType
+OBJECT_TYPE_PATH: ObjectType
 ANCHOR_UNSPECIFIED: Anchor
 ANCHOR_TOP: Anchor
 ANCHOR_RIGHT: Anchor
@@ -64,7 +66,7 @@ class Endpoint(_message.Message):
     def __init__(self, object_id: _Optional[str] = ..., anchor: _Optional[_Union[Anchor, str]] = ..., x: _Optional[float] = ..., y: _Optional[float] = ...) -> None: ...
 
 class BoardObject(_message.Message):
-    __slots__ = ("id", "type", "x", "y", "w", "h", "rotation", "text", "z", "parent", "style", "created_by", "created_at", "updated_at", "to")
+    __slots__ = ("id", "type", "x", "y", "w", "h", "rotation", "text", "z", "parent", "style", "created_by", "created_at", "updated_at", "to", "points", "locked")
     ID_FIELD_NUMBER: _ClassVar[int]
     TYPE_FIELD_NUMBER: _ClassVar[int]
     X_FIELD_NUMBER: _ClassVar[int]
@@ -81,6 +83,8 @@ class BoardObject(_message.Message):
     UPDATED_AT_FIELD_NUMBER: _ClassVar[int]
     FROM_FIELD_NUMBER: _ClassVar[int]
     TO_FIELD_NUMBER: _ClassVar[int]
+    POINTS_FIELD_NUMBER: _ClassVar[int]
+    LOCKED_FIELD_NUMBER: _ClassVar[int]
     id: str
     type: ObjectType
     x: float
@@ -96,7 +100,9 @@ class BoardObject(_message.Message):
     created_at: int
     updated_at: int
     to: Endpoint
-    def __init__(self, id: _Optional[str] = ..., type: _Optional[_Union[ObjectType, str]] = ..., x: _Optional[float] = ..., y: _Optional[float] = ..., w: _Optional[float] = ..., h: _Optional[float] = ..., rotation: _Optional[float] = ..., text: _Optional[str] = ..., z: _Optional[str] = ..., parent: _Optional[str] = ..., style: _Optional[_Union[_struct_pb2.Struct, _Mapping[_Any, _Any]]] = ..., created_by: _Optional[str] = ..., created_at: _Optional[int] = ..., updated_at: _Optional[int] = ..., to: _Optional[_Union[Endpoint, _Mapping[_Any, _Any]]] = ..., **kwargs) -> None: ...
+    points: _containers.RepeatedScalarFieldContainer[float]
+    locked: bool
+    def __init__(self, id: _Optional[str] = ..., type: _Optional[_Union[ObjectType, str]] = ..., x: _Optional[float] = ..., y: _Optional[float] = ..., w: _Optional[float] = ..., h: _Optional[float] = ..., rotation: _Optional[float] = ..., text: _Optional[str] = ..., z: _Optional[str] = ..., parent: _Optional[str] = ..., style: _Optional[_Union[_struct_pb2.Struct, _Mapping[_Any, _Any]]] = ..., created_by: _Optional[str] = ..., created_at: _Optional[int] = ..., updated_at: _Optional[int] = ..., to: _Optional[_Union[Endpoint, _Mapping[_Any, _Any]]] = ..., points: _Optional[_Iterable[float]] = ..., locked: _Optional[bool] = ..., **kwargs) -> None: ...
 
 class Mutation(_message.Message):
     __slots__ = ("create", "update", "delete")
@@ -127,6 +133,20 @@ class GetObjectsRequest(_message.Message):
     BOARD_ID_FIELD_NUMBER: _ClassVar[int]
     board_id: str
     def __init__(self, board_id: _Optional[str] = ...) -> None: ...
+
+class GetVersionObjectsRequest(_message.Message):
+    __slots__ = ("board_id", "version_id")
+    BOARD_ID_FIELD_NUMBER: _ClassVar[int]
+    VERSION_ID_FIELD_NUMBER: _ClassVar[int]
+    board_id: str
+    version_id: str
+    def __init__(self, board_id: _Optional[str] = ..., version_id: _Optional[str] = ...) -> None: ...
+
+class GetVersionObjectsResponse(_message.Message):
+    __slots__ = ("objects",)
+    OBJECTS_FIELD_NUMBER: _ClassVar[int]
+    objects: _containers.RepeatedCompositeFieldContainer[BoardObject]
+    def __init__(self, objects: _Optional[_Iterable[_Union[BoardObject, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class GetObjectsResponse(_message.Message):
     __slots__ = ("objects",)

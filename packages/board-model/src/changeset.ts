@@ -12,7 +12,9 @@ export type ObjectField =
   | "parent"
   | "style"
   | "from"
-  | "to";
+  | "to"
+  | "points"
+  | "locked";
 
 const OBJECT_FIELDS: readonly ObjectField[] = [
   "x",
@@ -26,6 +28,8 @@ const OBJECT_FIELDS: readonly ObjectField[] = [
   "style",
   "from",
   "to",
+  "points",
+  "locked",
 ];
 
 export interface FieldChange {

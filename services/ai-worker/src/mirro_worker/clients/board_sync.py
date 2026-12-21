@@ -16,6 +16,7 @@ TYPE_NAMES = {
     sync_pb2.ObjectType.OBJECT_TYPE_TEXT: "text",
     sync_pb2.ObjectType.OBJECT_TYPE_CONNECTOR: "connector",
     sync_pb2.ObjectType.OBJECT_TYPE_FRAME: "frame",
+    sync_pb2.ObjectType.OBJECT_TYPE_PATH: "path",
 }
 ANCHOR_NAMES = {
     sync_pb2.Anchor.ANCHOR_TOP: "top",
@@ -165,7 +166,10 @@ def object_to_dict(obj: sync_pb2.BoardObject) -> dict[str, Any]:
         "createdBy": obj.created_by,
         "createdAt": obj.created_at,
         "updatedAt": obj.updated_at,
+        "locked": obj.locked,
     }
+    if obj.type == sync_pb2.ObjectType.OBJECT_TYPE_PATH:
+        data["points"] = list(obj.points)
     if obj.HasField("from"):
         data["from"] = _endpoint_to_dict(getattr(obj, "from"))
     if obj.HasField("to"):
@@ -182,6 +186,8 @@ def create_mutation(fields: dict[str, Any]) -> sync_pb2.Mutation:
         h=float(fields.get("h", 0.0)),
         rotation=float(fields.get("rotation", 0.0)),
         text=str(fields.get("text", "")),
+        locked=bool(fields.get("locked", False)),
+        points=fields.get("points", []),
     )
     if fields.get("id"):
         obj.id = str(fields["id"])

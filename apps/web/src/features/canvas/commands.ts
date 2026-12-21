@@ -182,6 +182,8 @@ export function duplicate(
         text: object.text,
         rotation: object.rotation,
         style: object.style,
+        locked: object.locked,
+        ...(object.type === "path" ? { points: object.points } : {}),
         z: keys[originals.indexOf(object)] ?? object.z,
         parent:
           object.parent === null

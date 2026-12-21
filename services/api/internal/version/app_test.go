@@ -59,12 +59,32 @@ type restoreCall struct {
 }
 
 type fakeSyncer struct {
-	pool       *pgxpool.Pool
-	mu         sync.Mutex
-	saves      []saveCall
-	restores   []restoreCall
-	saveErr    error
-	restoreErr error
+	pool        *pgxpool.Pool
+	mu          sync.Mutex
+	saves       []saveCall
+	restores    []restoreCall
+	saveErr     error
+	restoreErr  error
+	objects     []*syncpb.BoardObject
+	objectsErr  error
+	objectReads int
+}
+
+func (f *fakeSyncer) GetVersionObjects(ctx context.Context, boardID, versionID uuid.UUID) ([]*syncpb.BoardObject, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.objectReads++
+	if f.objectsErr != nil {
+		return nil, f.objectsErr
+	}
+	var exists bool
+	if err := f.pool.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM board_versions WHERE id=$1 AND board_id=$2)", pgUUID(versionID), pgUUID(boardID)).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, apperr.VersionNotFound()
+	}
+	return f.objects, nil
 }
 
 func (f *fakeSyncer) SaveVersion(ctx context.Context, boardID uuid.UUID, name string, kind syncpb.VersionKind, createdBy *uuid.UUID) (uuid.UUID, error) {

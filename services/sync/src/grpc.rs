@@ -24,6 +24,14 @@ fn status(error: StoreError) -> Status {
         StoreError::NotFound => Status::not_found(errors::BOARD_NOT_FOUND.code),
         StoreError::ObjectNotFound => Status::not_found(errors::OBJECT_NOT_FOUND.code),
         StoreError::Validation => invalid(),
+        StoreError::Locked => {
+            let mut status = invalid();
+            status.metadata_mut().insert(
+                "mirro-validation-field",
+                tonic::metadata::MetadataValue::from_static("locked"),
+            );
+            status
+        }
         StoreError::BoardFull => Status::failed_precondition(errors::BOARD_FULL.code),
         StoreError::VersionNotFound => Status::not_found(errors::VERSION_NOT_FOUND.code),
         StoreError::VersionConflict => {
@@ -48,6 +56,21 @@ impl BoardSync for Service {
             .map_err(status)?;
         Ok(Response::new(sync::GetObjectsResponse {
             objects: handle.objects().await.map_err(status)?,
+        }))
+    }
+    async fn get_version_objects(
+        &self,
+        request: Request<sync::GetVersionObjectsRequest>,
+    ) -> Result<Response<sync::GetVersionObjectsResponse>, Status> {
+        let input = request.into_inner();
+        let version = Uuid::parse_str(&input.version_id).map_err(|_| invalid())?;
+        let handle = self
+            .registry
+            .get(board(&input.board_id)?)
+            .await
+            .map_err(status)?;
+        Ok(Response::new(sync::GetVersionObjectsResponse {
+            objects: handle.version_objects(version).await.map_err(status)?,
         }))
     }
     async fn save_version(

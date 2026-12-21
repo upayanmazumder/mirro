@@ -65,6 +65,25 @@ One connection cannot take another connection's awareness client id.
 Sync deletes a connection's awareness states when that connection leaves.
 Malformed protocol or awareness data produces a validation error and closes the socket.
 
+## Board document fields
+
+The `objects` root map includes the `path` type for pen strokes.
+Its `points` field is a shared array of 4–4000 finite numbers in x,y pairs.
+The points are relative to the object's x,y position.
+The optional `strokeWidth` style field accepts values from 1 to 24.
+
+Objects have a `locked` boolean. Old objects without it are unlocked.
+BoardSync rejects edits to a locked object's geometry, text, style or parent.
+The same update can set `locked: false` to unlock and edit it.
+Deleting a locked object also fails with `validation_error` for `locked`.
+
+Editors can write the `session` and `reactions` root maps.
+These maps persist and merge through the same update stream as objects.
+Read-only clients cannot write any root map.
+
+`GetVersionObjects` reads a saved version into a separate document.
+It does not restore or change the live board.
+
 ## Limits and shutdown
 
 - Maximum frame and reassembled message size: 2 MiB. Close code: 1009.

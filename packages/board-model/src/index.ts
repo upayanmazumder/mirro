@@ -23,6 +23,7 @@ export {
   BoardFullError,
   MAX_COORDINATE,
   MAX_OBJECTS,
+  MAX_PATH_POINTS,
   MAX_TEXT_LENGTH,
 } from "./limits";
 export { createObject, deleteObjects, updateObject } from "./mutate";
@@ -41,6 +42,7 @@ export type {
   ObjectPatch,
   ObjectType,
   Point,
+  PathObject,
   Rect,
   ShapeObject,
   ShapeType,
