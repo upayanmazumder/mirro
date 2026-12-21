@@ -3,6 +3,7 @@
 This page maps each build step to its GitHub issue and milestone.
 Contributors use it to pick the next issue and to check dependencies.
 Epic [#1](https://github.com/upayanmazumder/mirro/issues/1) tracks every issue on this page.
+The issue state on GitHub, not this page, shows which issues are complete.
 
 ## Rules
 

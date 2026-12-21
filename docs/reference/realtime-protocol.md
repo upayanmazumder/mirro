@@ -6,10 +6,12 @@ Read this contract before changing a client or the sync service.
 
 ## Connection and tickets
 
-Connect to `/v1/boards/{board_id}?ticket=<jwt>` on the sync host.
+Connect to `/v1/boards/{board_id}?ticket=<jwt>` on the sync host for a board socket.
+Connect to `/v1/notifications?ticket=<jwt>` for the user notification socket.
 The API signs tickets with HS256 and `MIRRO_REALTIME_TICKET_SECRET`.
 Claims are `sub`, `sid`, `bid`, `caps`, `name`, `color`, `scope`, `exp`, and `jti`.
 A board ticket has `scope=board`, the requested `bid`, and `board.read` in `caps`.
+A notifications ticket has `scope=notifications`, no `bid`, and an empty `caps` list.
 The API issues it for 60 seconds. Expiry is checked at connection time, not during the session.
 A reconnect needs a fresh ticket.
 
@@ -43,8 +45,10 @@ The client must also send a final update on unload.
 
 Tag 100 decodes as `Message::Custom(100, payload)`.
 The byte-length prefix of lib0 varString matches the custom message buffer prefix.
-Event payloads follow the generated OpenAPI `RealtimeEvent` schema.
-The sync service sends its own `{type:"error",code}` events.
+Event payloads follow the generated OpenAPI `RealtimeEvent` schema in [Events](events.md).
+Board sockets receive events from `mirro:board:{id}:events` and errors that sync sends itself.
+The notifications socket receives `notification.created` events from `mirro:user:{id}:notifications` as tag 100 frames.
+A notifications socket rejects client data messages with `validation_error` and closes.
 The error code and close reason come from the [error catalog](errors.md).
 Client event and auth messages are not accepted.
 
@@ -58,7 +62,7 @@ The twentieth dropped frame closes the socket with 4403.
 
 Every awareness state must have `user.id` equal to ticket `sub`.
 One connection cannot take another connection's awareness client id.
-Sync removes a connection's awareness states when that connection leaves.
+Sync deletes a connection's awareness states when that connection leaves.
 Malformed protocol or awareness data produces a validation error and closes the socket.
 
 ## Limits and shutdown
@@ -69,9 +73,11 @@ Malformed protocol or awareness data produces a validation error and closes the 
 - Outgoing queues are bounded. A slow client disconnects and resynchronizes.
 - Shutdown flushes actors, closes sockets with 1012, and waits at most 20 seconds.
 
-The notifications socket and Valkey event subscriptions arrive in I14.
-That issue also supplies live membership and session revocation events.
-The board actor already polls durable remote updates every two seconds.
+Each loaded board actor subscribes to its doc, awareness, and events channels before it loads the board.
+It polls durable `board_updates` rows every two seconds and runs catch-up after a Valkey reconnect.
+Membership and session events arrive as tag 100 frames.
+The connection keeps the capabilities from its ticket until it reconnects.
+A reconnect needs a fresh ticket, so a member who left the board or a revoked session cannot open a new socket.
 
 ## Related
 
