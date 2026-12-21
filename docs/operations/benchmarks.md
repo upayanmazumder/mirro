@@ -2,11 +2,15 @@
 
 This page records the measured performance of Mirro.
 Evaluators read it to check the scale and speed targets.
-Issue #33 (I32) adds the load results. Issue #38 (I37) completes this page.
 
-## Scope
+## Required targets
 
-This page covers these topics:
+| Target                            | Requirement                                                             |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| Cold load of a 2,000-object board | Under 2,000 ms to the `mirro:board-ready` mark                          |
+| Pan with 2,000 objects            | 95th percentile frame time under 20 ms                                  |
+| Realtime broadcast under load     | 95th percentile apply-to-observe latency under 150 ms in load test S1   |
+| Concurrent editing                | No lost edits across 10 or more editors, reconnects, and offline merges |
 
 - Load scenarios S1–S3 and their results.
 - The hardware, versions, and commands for each run.
@@ -83,6 +87,6 @@ Set `API_URL` and `SYNC_URL` to point at another stack.
 
 ## Related
 
-- [Scaling](../architecture/scaling.md)
+- [Scaling architecture](../architecture/scaling.md)
 - [Capacity](capacity.md)
 - [Testing](../guides/testing.md)

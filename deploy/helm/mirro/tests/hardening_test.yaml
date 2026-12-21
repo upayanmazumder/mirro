@@ -151,6 +151,58 @@ tests:
       - equal:
           path: spec.template.metadata.annotations["prometheus.io/scrape"]
           value: "true"
+  - it: keeps every worker model cache writable with a read-only root
+    values:
+      - ../values-prod.yaml
+    template: templates/worker/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 10001
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: models
+            emptyDir:
+              sizeLimit: 2Gi
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: models
+            mountPath: /models
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HF_HOME
+            value: /models/huggingface
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: XDG_CACHE_HOME
+            value: /models/cache
+  - it: moves all worker caches with the configured model cache directory
+    set:
+      config.MIRRO_MODEL_CACHE_DIR: /custom-models
+    template: templates/worker/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: models
+            mountPath: /custom-models
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HF_HOME
+            value: /custom-models/huggingface
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: XDG_CACHE_HOME
+            value: /custom-models/cache
   - it: hardens the postgres statefulset
     values:
       - ../values-prod.yaml

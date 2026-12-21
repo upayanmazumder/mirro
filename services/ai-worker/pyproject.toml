@@ -21,6 +21,10 @@ dependencies = [
 requires = ["uv_build>=0.14.0,<0.15"]
 build-backend = "uv_build"
 
+[tool.uv]
+# faster-whisper 1.2.1 uses av.open(metadata_errors), removed in PyAV 19.
+constraint-dependencies = ["av<19"]
+
 [tool.uv.build-backend]
 namespace = true
 

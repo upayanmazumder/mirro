@@ -73,17 +73,17 @@ The [error catalog](errors.md) owns status codes and display messages.
 Clients map `code` to that catalog and do not display a server-supplied message.
 Unexpected causes remain in server logs with the request id.
 
-## Generation and checks
+## Generation
 
 `make gen` runs catalog generation before bundling the public and internal specs.
 It then generates the Go strict servers, TypeScript SDK, Zod schemas, query options, and Python internal models.
 It copies bundled specs beside the Go generated packages for later embedding.
 Generator versions are pinned in `.mise.toml`, workspace manifests, or the Makefile.
 Generated files are committed.
-`make contracts-check` lints the contracts, checks web consumers, regenerates outputs, and rejects drift.
-The web consumer gate starts when `apps/web/src/features` exists.
-It requires a production call to each web operation's SDK function or generated query or mutation options.
+`make contracts-check` lints the contracts, validates web consumers, regenerates outputs, and rejects drift.
+The web consumer gate requires a production call to each web operation's SDK function or generated query or mutation options in `apps/web/src`.
 Worker-only and evaluator-only operations do not need web call sites.
+Some web calls are pending in their issue branches, so the gate reads `scripts/check-routes.pending.json` until those issues close.
 
 ## Evaluator invariants
 
@@ -93,7 +93,7 @@ Object creation returns 201 with `{id}` and a `Location` header.
 The object GET returns `{objects: [...]}`.
 Create and patch ignore unknown fields and validate the supported finite coordinates and text limits.
 Object changes must use the same CRDT as browser changes.
-The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions.
+The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions through the sync service.
 
 ## Related
 

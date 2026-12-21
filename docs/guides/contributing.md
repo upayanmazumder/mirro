@@ -2,7 +2,7 @@
 
 This guide describes how to take an issue from branch to merged pull request.
 Contributors read it before they open a pull request.
-Issue #38 (I37) completes this page.
+The repository skills hold the same procedure for agents.
 
 ## Scope
 
@@ -29,7 +29,7 @@ This page covers these topics:
 12. The supervisor reviews and squash-merges the pull request. Do not merge or enable auto-merge without authorization.
 
 Use the configured Git identity. Do not add attribution footers or Co-Authored-By trailers.
-Keep the repository and GHCR packages private until the planned launch.
+Keep the repository and GHCR packages private until the author explicitly authorizes submission.
 
 ## CI checks
 
@@ -45,7 +45,7 @@ Run the relevant area target before opening a pull request:
 
 The CI workflow selects changed areas with path filters and checks that their source files exist.
 Areas that arrive in later issues skip until their source files exist.
-Integration tests start their own Postgres and Valkey containers.
+Integration tests run their own Postgres and Valkey containers.
 
 The `CI` check collects the web, API, sync, worker, contracts, Helm, workflow, image, end-to-end, and security results.
 A failed or canceled job fails `CI`. Skipped jobs pass.
@@ -54,7 +54,7 @@ It scans existing lockfiles with OSV, Go modules with govulncheck, Rust dependen
 The end-to-end job runs only when the runtime images, smoke script, and browser tests exist.
 It uses the fixture AI provider and uploads the Playwright report.
 
-The `PR policy` check validates the title with commitlint.
+The `PR policy` check checks the title with commitlint.
 It also requires an issue reference in the body.
 Use `Closes #<n>`, `Fixes #<n>`, or `Resolves #<n>` when the pull request closes the issue.
 Use `Part of #<n>` when the pull request is one part of a larger issue.
@@ -64,7 +64,7 @@ Dependabot pull requests skip these two policy rules.
 
 Actions use full commit SHAs with version comments.
 Dependabot checks dependencies weekly and groups minor and patch updates.
-Docker dependency updates start when service Dockerfiles arrive.
+Dependabot opens Docker dependency updates when service Dockerfiles arrive.
 
 ## Main branch rulesets
 

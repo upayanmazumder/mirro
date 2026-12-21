@@ -40,13 +40,15 @@ The snapshot includes the object count.
 
 `board_versions` stores compressed full state, name, kind, object count, and the optional author.
 An active actor saves an automatic version every ten minutes after an edit.
-The store keeps the latest 50 automatic versions per board and does not remove manual versions.
+The store keeps the latest 50 automatic versions per board and keeps manual versions.
 Sync sends no event for automatic versions.
 
 `SaveVersion` flushes pending changes before it writes the version and replies.
 `GetObjects` reads through the same actor and catches up before returning the typed objects.
 `ApplyMutations` and `RevertChangeset` flush pending changes and commit before they reply.
-I23 adds the pre-restore version and restore transaction.
+`RestoreVersion` catches up and flushes, then reads the version state.
+It saves a `pre_restore` version named "Before restore".
+Then it applies the restore in one Yjs transaction with origin `restore:{version_id}` and commits it before it replies.
 SIGTERM flushes loaded actors before close code 1012, within a 20-second shutdown deadline.
 
 ## Relational writes
