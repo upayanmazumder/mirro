@@ -79,6 +79,12 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // The brand scripts run in Node and sit outside the TypeScript project.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
     files: ["*.cjs"],
     languageOptions: { sourceType: "commonjs" },
   },

@@ -143,6 +143,10 @@ test-web:
 web-check: lint-web test-web ## Lint, test, and build the web app and packages
 	$(MISE) pnpm -r --if-present run build
 
+.PHONY: brand
+brand: ## Export the favicon, PWA icons, and share images from design/brand
+	$(MISE) pnpm --filter web run brand
+
 .PHONY: lint-api test-api api-check
 lint-api:
 	cd services/api && $(MISE) golangci-lint fmt --diff ./...

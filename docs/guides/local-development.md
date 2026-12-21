@@ -115,8 +115,12 @@ The profile starts Ollama at `127.0.0.1:11434` and stores models in the `ollama`
 | `make gen`     | Regenerate code from catalogs, OpenAPI, and protobuf.        |
 | `make stack`   | Run the hardened runtime images with health waits.           |
 | `make smoke`   | Run the evaluator smoke test against `BASE_URL`.             |
+| `make brand`   | Export the icons and share images from `design/brand`.       |
 
 `make gen` writes committed generated files. Run it after you change anything in `catalog/`, `api/`, or `proto/`.
+`make brand` needs `resvg` and `magick`. It rewrites `apps/web/public`, so commit the results.
+The landing screenshots come from `pnpm --filter web run capture-landing` against a running stack with the demo seed.
+It needs `magick` and `avifenc` too.
 See [Testing](testing.md) for the check targets and [Configuration](../reference/configuration.md) for every variable.
 
 ## Related
