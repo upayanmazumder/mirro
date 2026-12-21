@@ -19,6 +19,7 @@ spec:
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
+      {{- include "mirro.imagePullSecrets" . | nindent 6 }}
       {{- include "mirro.affinity" (dict "root" . "component" "seed") | nindent 6 }}
       securityContext:
         {{- include "mirro.podSecurityContext" . | nindent 8 }}

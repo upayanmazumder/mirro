@@ -13,6 +13,14 @@ This page covers these topics:
 - Sign-in behavior on Vercel preview deployments.
 - Rollback.
 
+## Private registry credentials
+
+Set the chart's `imagePullSecrets` list to existing Secret names.
+Production uses `ghcr-pull` in the `mirro` namespace.
+The cluster repository stores this Docker registry Secret with SOPS encryption.
+Every pod uses the configured list, including migration init containers and the seed Job.
+Local values need no pull Secret because k3d imports the images.
+
 ## Related
 
 - [Runbook](../operations/runbook.md)
