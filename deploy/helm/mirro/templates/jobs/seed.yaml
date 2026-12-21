@@ -23,6 +23,37 @@ spec:
       {{- include "mirro.affinity" (dict "root" . "component" "seed") | nindent 6 }}
       securityContext:
         {{- include "mirro.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        - name: wait-postgres
+          image: {{ include "mirro.postgresImage" . }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              attempt=0
+              until pg_isready -h postgres -p 5432 -t 2 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+                attempt=$((attempt + 1))
+                if [ "$attempt" -ge 60 ]; then
+                  echo "Postgres did not become ready" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+          envFrom:
+            - configMapRef:
+                name: mirro-config
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            {{- include "mirro.containerSecurityContext" . | nindent 12 }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
       containers:
         - name: seed
           image: {{ include "mirro.image" .Values.images.api }}
