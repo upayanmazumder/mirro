@@ -10,12 +10,13 @@ import (
 
 	"github.com/upayanmazumder/mirro/services/api/internal/eval"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/obs"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/outbox"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
 )
 
-func startBackground(ctx context.Context, pool *pgxpool.Pool, cache *valkey.Client, logger *slog.Logger) {
-	relay := outbox.NewRelay(pool, cache, logger)
+func startBackground(ctx context.Context, pool *pgxpool.Pool, cache *valkey.Client, logger *slog.Logger, metrics *obs.Metrics) {
+	relay := outbox.NewRelay(pool, cache, logger, metrics)
 	go func() {
 		if err := relay.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			logger.ErrorContext(ctx, "outbox relay stopped", slog.Any("error", err))
