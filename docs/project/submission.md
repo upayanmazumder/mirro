@@ -1,116 +1,98 @@
 # Submission
 
-This page holds the submission text and production check results.
-The author controls the final visibility change and submission.
-Issue #39 stays open until the remaining acceptance checks pass.
+This page contains the links, demo access, and text for the submission form.
+The production checks below use the public deployment.
+No contest submission was sent.
 
 ## Links
 
-- Repository: <https://github.com/upayanmazumder/mirro>
 - Live app: <https://mirro.upayan.dev>
-- API base for test hooks: <https://api-mirro.upayan.dev>
-- Architecture: [ARCHITECTURE.md](../../ARCHITECTURE.md)
-- Documentation index: [docs/README.md](../README.md)
+- Public repository: <https://github.com/upayanmazumder/mirro>
+- API base: <https://api-mirro.upayan.dev>
+- [Architecture](../../ARCHITECTURE.md)
+- [AI usage](ai-usage.md)
 
 ## Three-line description
 
-The following description uses fewer than 600 characters:
+```text
+Mirro is a realtime collaborative whiteboard with sticky notes, shapes, connectors, comments, and version history.
+Its AI facilitator clusters notes, draws diagrams, summarizes boards, critiques designs, and converts voice into notes. Everyone sees the edits and can undo AI changes.
+React, Go, Rust, and Python use Yjs, Postgres, and Valkey. The app runs on Vercel and Kubernetes with GitOps delivery.
+```
 
-> Mirro is a realtime collaborative whiteboard with an AI facilitator.
-> It uses Yjs over a Rust sync server, a Go API, Postgres, Valkey, and a Python AI worker.
-> AI jobs cluster notes, draw diagrams, summarize boards, critique designs, and turn voice into stickies as undoable CRDT changes.
+## Demo access
 
-## Production checks
+Open the live app in an incognito window. Sign in with one of these accounts.
+All four accounts use the public demo password `mirro-demo-2026`.
 
-An authorized agent ran these checks on 21 December 2026, after Mirro PR #86 merged.
-Argo CD completed its PostSync seed hook at revision `9af0bc6`.
-The cluster audit is [cluster PR #144](https://github.com/upayanmazumder/cluster/pull/144).
+| Role      | Email                  | Access                                   |
+| --------- | ---------------------- | ---------------------------------------- |
+| Owner     | `owner@mirro.demo`     | Edit, comment, run AI, and manage access |
+| Editor    | `editor@mirro.demo`    | Edit, comment, and run AI                |
+| Commenter | `commenter@mirro.demo` | Read and comment                         |
+| Viewer    | `viewer@mirro.demo`    | Read only                                |
 
-| Check                    | Observed result                                                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Argo CD `mirro`          | Synced, Healthy, and operation Succeeded. The seed hook reported its expected success count.                                                    |
-| Workload pods            | Seven pods Ready with zero restarts. Two API and two sync replicas ran.                                                                         |
-| Node memory requests     | 7,486 MiB, or 96%, below the 98% acceptance limit.                                                                                              |
-| Direct API evaluator     | Passed through `https://api-mirro.upayan.dev`.                                                                                                  |
-| Vercel evaluator rewrite | Passed through `https://mirro.upayan.dev/api/*`.                                                                                                |
-| Demo sign-in             | Headless Chromium signed in as `owner@mirro.demo` and opened `Mirro demo`.                                                                      |
-| Demo data                | Exactly one `Mirro demo` workspace existed, with the retro and URL shortener boards.                                                            |
-| WebSocket                | A fresh board ticket connected to `wss://sync-mirro.upayan.dev` from the production web origin.                                                 |
-| GitHub sign-in start     | HTTP 302 to `github.com/login/oauth/authorize`, with the production client ID, callback, and state.                                             |
-| Concurrent canvas edits  | Six private browser contexts created six distinct stickies concurrently. The API retained all six, and another connected canvas displayed them. |
+Choose the **Mirro demo** workspace. Open **Sprint 42 retro** or **URL shortener design**.
+Use separate incognito contexts to test different accounts.
 
-The evaluator commands were:
+## Evaluator test hooks
+
+Production enables `MIRRO_EVAL_HOOKS_ENABLED=true`.
+The live app forwards `/api/*` requests to the API.
+The direct API base above serves the same routes.
+
+Create an isolated evaluator board:
 
 ```sh
-scripts/eval-smoke.sh https://api-mirro.upayan.dev
+BASE_URL=https://mirro.upayan.dev
+SESSION=$(curl --fail-with-body --silent --show-error \
+  -X POST "$BASE_URL/api/eval/session")
+BOARD_ID=$(printf '%s' "$SESSION" | jq -r .board_id)
+OWNER_TOKEN=$(printf '%s' "$SESSION" | jq -r .owner_token)
+curl --fail-with-body --silent --show-error \
+  -H "Authorization: Bearer $OWNER_TOKEN" \
+  "$BASE_URL/api/boards/$BOARD_ID/objects"
+```
+
+The session response contains `board_id`, `owner_token`, `editor_token`, `commenter_token`, and `viewer_token`.
+Send the appropriate bearer token with object requests.
+Use `GET` or `POST /api/boards/{board_id}/objects` to read or create objects.
+Use `PATCH /api/boards/{board_id}/objects/{id}` to update an object.
+See the [exact evaluator contract](requirements.md#6-exact-evaluator-api-contract) for request shapes.
+
+From a clone, run the full evaluator smoke check:
+
+```sh
 scripts/eval-smoke.sh https://mirro.upayan.dev
 ```
 
-Both commands exited with status 0 and printed:
+## Production verification
 
-```text
-eval smoke: 50 created, 10 patched, viewer 403, commenter 403, anonymous 401, GET 50 OK
-```
+Checks completed on 22 December 2026, IST, after [PR #90](https://github.com/upayanmazumder/mirro/pull/90).
 
-The script appends `/api` to its base URL.
-Do not pass a base URL that already ends in `/api`.
+- [Images run](https://github.com/upayanmazumder/mirro/actions/runs/50890124016) published and signed the worker image.
+- Image Updater [wrote the worker digest](https://github.com/upayanmazumder/mirro/commit/fa4aea73cc27dd349ebdab17b86a64cca641b628).
+- Argo CD reported `mirro` Synced and Healthy. All seven pods were Ready with zero restarts.
+- The new worker used digest `sha256:46916c142c49f2f5e47b1c1218c3fdf039a3db38fb5333dba65b2aaf1537af3a`.
+- Node memory requests were 96%. No Mirro pod was Pending.
+- The evaluator smoke passed once: 50 objects created, 10 patched, viewer 403, commenter 403, anonymous 401, and GET 50.
+- An earlier [production check](https://github.com/upayanmazumder/mirro/pull/75) used six fresh browser contexts with independent demo logins. Each created a sticky note, and all canvases and Objects panels converged.
+- The demo owner ran every AI kind through the production UI. A second browser checked the shared changes.
+- Voice used generated speech through Chromium's file-backed microphone and the app's MediaRecorder controls.
+- Each **Undo for everyone** restored the six original objects and left zero comment threads. Every undo reported zero conflicts.
 
-### AI and interface checks
+| AI kind  | Job ID                                 | Applied result                      | Undo result          |
+| -------- | -------------------------------------- | ----------------------------------- | -------------------- |
+| Cluster  | `392182ab-c45d-4195-8540-27283e14ddb9` | Two frames and six rearranged notes | 20 changes reverted  |
+| Diagram  | `cb9ab58f-4462-421a-b6e1-de1eaf484d45` | Ten objects                         | Ten changes reverted |
+| Summary  | `356dd884-a58d-4043-b435-3ece0c2d4c8b` | Six objects                         | Six changes reverted |
+| Critique | `2c98b8e8-059c-46e1-a2d9-870bf6f96ee6` | Four comment threads                | Four threads removed |
+| Voice    | `7d4268a9-1ce3-434d-9d63-a69b827f52dc` | Two sticky notes                    | Two objects removed  |
 
-The first production diagram job reached the worker, then failed with `ai_provider_unavailable`.
-The provider returned HTTP 404 for the retired `gemini-2.5-flash` model.
-Mirro PR #88 selects the verified stable `gemini-3.8-flash` model.
-The production account listed that model, and a schema-constrained JSON probe returned HTTP 200.
-
-The initial Objects panel check exposed a defect, which Mirro PR #87 corrected.
-The repeated check used six private browser contexts with independent demo logins.
-Each context created one sticky, and all six Objects panels displayed all six expected texts.
-The API returned the same six objects.
-
-The model ConfigMap updated after PR #88, but the existing worker process retained its old environment.
-Mirro PR #89 adds configuration checksums so configuration-only changes trigger pod rollouts.
-Its Helm checks and local Kubernetes smoke passed.
-GitHub blocked the required CI aggregator because account payments failed or the spending limit needs an increase.
-An authorized interim worker restart loaded `gemini-3.8-flash` from the synced ConfigMap.
-The permanent rollout change still needs its required CI gate and merge.
-
-The agent then attempted all five AI job kinds through the production API:
-
-| Kind     | Result                                                                                                          | Undo result                                                                                               |
-| -------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Cluster  | Failed with `internal_error`. Hugging Face Xet attempted to write its cache under the read-only home directory. | No successful change to undo.                                                                             |
-| Diagram  | Failed with `ai_provider_unavailable`. The provider returned HTTP 400 for the structured diagram request.       | No successful change to undo.                                                                             |
-| Summary  | Succeeded and created six objects.                                                                              | Reverted six objects with zero conflicts. The API returned the original six-object baseline.              |
-| Critique | Succeeded and created two comment threads.                                                                      | Reverted both threads with zero conflicts. No threads remained, and the object baseline stayed unchanged. |
-| Voice    | Failed with `ai_output_invalid` during Whisper model loading. The upload used generated speech in an Ogg file.  | No successful change to undo.                                                                             |
-
-The successful undo checks used the shared API operation.
-Per-job observation of AI effects and undo in a second browser remains unchecked.
-
-### Remaining acceptance checks
-
-- Correct the cluster cache, structured diagram request, and voice model-loading failures. Repeat those production job checks.
-- Check each successful AI result and its undo in another connected browser.
-- Restore GitHub Actions billing, then complete the permanent rollout change in PR #89.
-- Complete the browser end-to-end suite.
-- Record the 2,000-object load and pan measurements.
-- Check preview sign-in and WebSocket access from an authorized Vercel session. The tested preview required Vercel authentication.
-
-## Submission moment
-
-The repository and all three GHCR packages remain private.
-Neither the author nor the agent submitted the form.
-
-When the author explicitly authorizes submission:
-
-1. Complete the remaining acceptance checks above.
-2. Make the repository and packages public.
-3. Check that evaluators can open the repository and live app without the author.
-4. Submit the repository URL, live URL, and three-line description through the contest form.
-5. Keep the live service available through 31 January 2027.
+All five jobs reached `succeeded` before undo and `reverted` after undo.
+The object comparison excluded only `updatedAt`, which changes during undo.
 
 ## Related
 
 - [Submission checklist](requirements.md#9-submission-and-documentation-checklist)
 - [Roadmap](roadmap.md)
-- [AI usage](ai-usage.md)
