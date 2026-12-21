@@ -68,6 +68,16 @@ endif
 endif
 ifneq ($(wildcard buf.gen.yaml),)
 	$(MISE) buf generate
+	cd services/api && $(MISE) golangci-lint fmt internal/syncpb
+# Python imports follow proto paths, so relocate them into the worker namespace.
+	@src=services/ai-worker/src/mirro_worker/gen/mirro/sync/v1; \
+	dst=services/ai-worker/src/mirro_worker/gen/sync/v1; \
+	mkdir -p "$$dst"; \
+	for name in sync_pb2.py sync_pb2.pyi sync_pb2_grpc.py; do \
+		sed 's/mirro\.sync\.v1\.sync_pb2/mirro_worker.gen.sync.v1.sync_pb2/g; s/from mirro\.sync\.v1 import/from mirro_worker.gen.sync.v1 import/g' "$$src/$$name" > "$$dst/$$name" || exit 1; \
+	done; \
+	rm "$$src"/sync_pb2.py "$$src"/sync_pb2.pyi "$$src"/sync_pb2_grpc.py; \
+	rmdir "$$src" "$${src%/v1}" "$${src%/sync/v1}"
 endif
 	$(MISE) pnpm exec prettier --write "api/**/*.yaml" "services/api/internal/apigen/spec/*.yaml" "services/api/internal/internalapigen/spec/*.yaml" "apps/web/src/api/gen/**/*.ts" "apps/web/src/api/*.gen.ts" "apps/web/openapi-ts.config.ts" "packages/board-model/src/*.gen.ts" "deploy/helm/mirro/files/*.yaml" docs/reference/configuration.md docs/reference/errors.md
 	$(MISE) uvx --from ruff==0.17.8 ruff format services/ai-worker/src/mirro_worker/gen
@@ -166,6 +176,7 @@ lint-contracts:
 	cd api && $(MISE) pnpm exec redocly lint
 ifneq ($(wildcard buf.yaml),)
 	$(MISE) buf lint
+	$(MISE) buf format --diff --exit-code
 endif
 	node scripts/check-routes.mjs
 contracts-check: lint-contracts ## Lint the contracts and check that generated files are current
