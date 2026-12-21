@@ -66,9 +66,10 @@ export const configQuery = () => ({
   staleTime: Infinity,
 });
 
-/** Loads the public configuration once, before any other API call. */
+/** Loads the public configuration once, before any other API call, and points the client at the API host. */
 export async function loadClientConfig(
   queryClient: QueryClient,
 ): Promise<void> {
-  await queryClient.query(configQuery());
+  const config = await queryClient.query(configQuery());
+  client.setConfig({ baseUrl: config.api_url });
 }

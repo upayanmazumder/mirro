@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { session } from "../features/auth/session";
 import { jsonResponse } from "../test/render";
-import { configureClient } from "./client";
+import { QueryClient } from "@tanstack/react-query";
+import { configureClient, loadClientConfig } from "./client";
 import { getMe, listWorkspaces } from "./gen";
 
 configureClient();
@@ -85,5 +86,35 @@ describe("configured client", () => {
     await expect(getMe({ throwOnError: true })).rejects.toMatchObject({
       code: "network_error",
     });
+  });
+});
+
+describe("loadClientConfig", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the config from the app origin once and then calls api_url", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          api_url: "https://api.example.test",
+          sync_url: "wss://sync.example.test",
+          github_enabled: false,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, user));
+    vi.stubGlobal("fetch", fetch);
+    const queryClient = new QueryClient();
+    session.signIn(sessionWith("first.token.value"));
+
+    await loadClientConfig(queryClient);
+    await loadClientConfig(queryClient);
+    await getMe({ throwOnError: true });
+
+    const urls = fetch.mock.calls.map(([request]) => (request as Request).url);
+    expect(urls).toEqual([
+      `${window.location.origin}/api/config`,
+      "https://api.example.test/api/me",
+    ]);
   });
 });

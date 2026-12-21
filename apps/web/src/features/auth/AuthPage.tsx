@@ -20,7 +20,7 @@ export function AuthPage({ title, children, footer }: AuthPageProps) {
       {children}
       {config.data?.github_enabled ? (
         <a
-          href="/api/auth/github/start"
+          href={`${config.data.api_url}/api/auth/github/start`}
           className="rounded-control border-grid bg-rail inline-flex min-h-9 items-center justify-center border px-3 font-bold"
         >
           Continue with GitHub
