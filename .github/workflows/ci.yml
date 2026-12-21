@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+    # noodle-cluster commits change only this digest file. Their source commit already ran CI.
+    paths-ignore:
+      - deploy/helm/mirro/values-prod-images.yaml
 
 permissions: {}
 
