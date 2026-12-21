@@ -2,15 +2,26 @@ import { toApiError } from "../../api/errors";
 import { logout, refresh, type Session, type User } from "../../api/gen";
 
 const REFRESH_MARGIN_MS = 60_000;
-const SIGNED_OUT_CODES = new Set(["session_expired", "session_revoked", "unauthenticated"]);
+const SIGNED_OUT_CODES = new Set([
+  "session_expired",
+  "session_revoked",
+  "unauthenticated",
+]);
 
-type Message = { type: "session"; session: Session } | { type: "signed-out" };
+export type Message =
+  { type: "session"; session: Session } | { type: "signed-out" };
 
 export type SessionDeps = {
   requestRefresh: () => Promise<Session>;
   requestLogout: () => Promise<unknown>;
   withLock: <T>(task: () => Promise<T>) => Promise<T>;
-  channel: Pick<BroadcastChannel, "postMessage" | "addEventListener"> | null;
+  channel: {
+    postMessage: (message: Message) => void;
+    addEventListener: (
+      type: "message",
+      listener: (event: MessageEvent<Message>) => void,
+    ) => void;
+  } | null;
   now: () => number;
 };
 
@@ -34,12 +45,13 @@ export function createSession(deps: SessionDeps) {
   function signedOut(broadcast: boolean) {
     const wasSignedIn = current !== null;
     apply(null);
-    if (broadcast) deps.channel?.postMessage({ type: "signed-out" } satisfies Message);
+    if (broadcast)
+      deps.channel?.postMessage({ type: "signed-out" } satisfies Message);
     if (wasSignedIn) for (const listener of signOutListeners) listener();
   }
 
   deps.channel?.addEventListener("message", (event) => {
-    const message = (event as MessageEvent<Message>).data;
+    const message = event.data;
     if (message.type === "session") apply(message.session);
     else signedOut(false);
   });
@@ -52,7 +64,10 @@ export function createSession(deps: SessionDeps) {
       try {
         const session = await deps.requestRefresh();
         apply(session);
-        deps.channel?.postMessage({ type: "session", session } satisfies Message);
+        deps.channel?.postMessage({
+          type: "session",
+          session,
+        } satisfies Message);
         return session;
       } catch (error) {
         if (SIGNED_OUT_CODES.has(toApiError(error).code)) {
@@ -73,13 +88,17 @@ export function createSession(deps: SessionDeps) {
 
   return {
     user: (): User | null => current?.user ?? null,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
-    onSignedOut(listener: () => void) {
+    onSignedOut: (listener: () => void) => {
       signOutListeners.add(listener);
-      return () => signOutListeners.delete(listener);
+      return () => {
+        signOutListeners.delete(listener);
+      };
     },
     signIn(session: Session) {
       apply(session);
@@ -101,10 +120,9 @@ export function createSession(deps: SessionDeps) {
   };
 }
 
-export type SessionStore = ReturnType<typeof createSession>;
-
 function browserLock<T>(task: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !("locks" in navigator)) return task();
+  if (typeof navigator === "undefined" || !("locks" in navigator))
+    return task();
   return navigator.locks.request("mirro-refresh", task);
 }
 
@@ -112,6 +130,9 @@ export const session = createSession({
   requestRefresh: async () => (await refresh({ throwOnError: true })).data,
   requestLogout: () => logout({ throwOnError: true }),
   withLock: browserLock,
-  channel: typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("mirro-auth"),
+  channel:
+    typeof BroadcastChannel === "undefined"
+      ? null
+      : new BroadcastChannel("mirro-auth"),
   now: () => Date.now(),
 });

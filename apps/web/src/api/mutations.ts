@@ -1,4 +1,7 @@
-import type { MutationFunctionContext, UseMutationOptions } from "@tanstack/react-query";
+import type {
+  MutationFunctionContext,
+  UseMutationOptions,
+} from "@tanstack/react-query";
 import {
   acceptShareLinkMutation,
   addWorkspaceMemberMutation,
@@ -22,17 +25,17 @@ import type { ApiError } from "./errors";
 type Variables = { headers?: object };
 
 /** The client error interceptor turns every failure into an ApiError, so the wrappers state that type. */
-function normalized<TData, TVariables>(
-  options: UseMutationOptions<TData, unknown, TVariables>,
+function normalized<TData, TError, TVariables>(
+  options: UseMutationOptions<TData, TError, TVariables>,
 ): UseMutationOptions<TData, ApiError, TVariables> {
-  return options as UseMutationOptions<TData, ApiError, TVariables>;
+  return options as unknown as UseMutationOptions<TData, ApiError, TVariables>;
 }
 
 /**
  * Gives each user action one Idempotency-Key. Retries reuse the same variables object, so they reuse the key.
  */
-function idempotent<TData, TVariables extends Variables>(
-  options: UseMutationOptions<TData, unknown, TVariables>,
+function idempotent<TData, TError, TVariables extends Variables>(
+  options: UseMutationOptions<TData, TError, TVariables>,
 ): UseMutationOptions<TData, ApiError, TVariables> {
   const keys = new WeakMap<TVariables, string>();
   const run = options.mutationFn;
@@ -45,7 +48,13 @@ function idempotent<TData, TVariables extends Variables>(
         key = crypto.randomUUID();
         keys.set(variables, key);
       }
-      return run({ ...variables, headers: { ...variables.headers, "Idempotency-Key": key } }, context);
+      return run(
+        {
+          ...variables,
+          headers: { ...variables.headers, "Idempotency-Key": key },
+        },
+        context,
+      );
     },
   });
 }

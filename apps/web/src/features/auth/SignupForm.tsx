@@ -7,11 +7,21 @@ import { TextField } from "../../ui/TextField";
 import { useAuthForm } from "./useAuthForm";
 
 export function SignupForm({ next }: { next: string }) {
-  const { submit, fieldErrors, formError, isPending } = useAuthForm(zSignupBody, mutations.signup(), next);
+  const { submit, fieldErrors, formError, isPending } = useAuthForm(
+    zSignupBody,
+    mutations.signup(),
+    next,
+  );
   return (
     <Form label="Create an account" errors={fieldErrors} onSubmit={submit}>
       <TextField label="Name" name="name" autoComplete="name" isRequired />
-      <TextField label="Email" name="email" type="email" autoComplete="email" isRequired />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        isRequired
+      />
       <TextField
         label="Password"
         name="password"

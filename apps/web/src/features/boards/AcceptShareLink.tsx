@@ -9,7 +9,12 @@ export function AcceptShareLink({ token }: { token: string }) {
   const navigate = useNavigate();
   const accept = useMutation({
     ...mutations.acceptShareLink(),
-    onSuccess: (board) => navigate({ to: "/b/$boardId", params: { boardId: board.id }, replace: true }),
+    onSuccess: (board) =>
+      navigate({
+        to: "/b/$boardId",
+        params: { boardId: board.id },
+        replace: true,
+      }),
   });
   const { mutate } = accept;
 

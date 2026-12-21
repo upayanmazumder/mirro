@@ -13,8 +13,14 @@ export const Route = createFileRoute("/_auth/w/$workspaceId")({
   loaderDeps: ({ search }) => search,
   loader: ({ context, params, deps }) =>
     Promise.all([
-      context.queryClient.ensureQueryData(workspaceQuery(params.workspaceId)),
-      context.queryClient.ensureInfiniteQueryData(boardsQuery(params.workspaceId, deps)),
+      context.queryClient.query({
+        ...workspaceQuery(params.workspaceId),
+        staleTime: "static",
+      }),
+      context.queryClient.infiniteQuery({
+        ...boardsQuery(params.workspaceId, deps),
+        staleTime: "static",
+      }),
     ]),
   component: WorkspacePage,
 });
@@ -29,7 +35,11 @@ function WorkspacePage() {
       header={<AppHeader />}
       title={workspace.name}
       actions={
-        <Link to="/w/$workspaceId/settings" params={{ workspaceId }} className="font-bold text-accent underline">
+        <Link
+          to="/w/$workspaceId/settings"
+          params={{ workspaceId }}
+          className="text-accent font-bold underline"
+        >
           Workspace settings
         </Link>
       }
@@ -37,9 +47,13 @@ function WorkspacePage() {
       <BoardList
         workspaceId={workspaceId}
         search={search}
-        onSearchChange={(next) => void navigate({ search: next, replace: true })}
+        onSearchChange={(next) =>
+          void navigate({ search: next, replace: true })
+        }
       />
-      {workspace.capabilities.includes("board.edit") ? <CreateBoardForm workspaceId={workspaceId} /> : null}
+      {workspace.capabilities.includes("board.edit") ? (
+        <CreateBoardForm workspaceId={workspaceId} />
+      ) : null}
     </PageLayout>
   );
 }

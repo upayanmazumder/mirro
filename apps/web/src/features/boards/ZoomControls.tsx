@@ -4,7 +4,10 @@ import { Button } from "../../ui/Button";
 
 export function ZoomControls() {
   return (
-    <Group aria-label="Zoom" className="absolute end-3 bottom-3 flex items-center gap-1 rounded-control border border-grid bg-rail p-1">
+    <Group
+      aria-label="Zoom"
+      className="rounded-control border-grid bg-rail absolute end-3 bottom-3 flex items-center gap-1 border p-1"
+    >
       <Button variant="quiet" aria-label="Zoom out" isDisabled>
         <Minus aria-hidden size={16} />
       </Button>

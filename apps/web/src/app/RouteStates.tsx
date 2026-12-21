@@ -5,7 +5,13 @@ import { toApiError } from "../api/errors";
 import { Button } from "../ui/Button";
 import { Link } from "../ui/Link";
 
-function StatePage({ title, children }: { title: string; children?: React.ReactNode }) {
+function StatePage({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
       <h1 tabIndex={-1} className="text-2xl font-bold outline-none">
@@ -36,7 +42,9 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   return (
     <StatePage title="Mirro cannot show this page">
       <p role="alert">{apiError.message}</p>
-      {apiError.requestId ? <p className="text-sm">Request ID: {apiError.requestId}</p> : null}
+      {apiError.requestId ? (
+        <p className="text-sm">Request ID: {apiError.requestId}</p>
+      ) : null}
       <div className="flex gap-2">
         <Button
           variant="primary"

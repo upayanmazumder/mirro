@@ -25,6 +25,9 @@ export default defineConfig(({ isPreview }) => ({
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     restoreMocks: true,
-    coverage: { include: ["src/**"], exclude: ["src/api/gen/**", "src/**/*.gen.ts", "src/routeTree.gen.ts"] },
+    coverage: {
+      include: ["src/**"],
+      exclude: ["src/api/gen/**", "src/**/*.gen.ts", "src/routeTree.gen.ts"],
+    },
   },
 }));

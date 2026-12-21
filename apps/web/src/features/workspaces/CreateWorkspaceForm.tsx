@@ -17,8 +17,13 @@ export function CreateWorkspaceForm() {
   const create = useMutation({
     ...mutations.createWorkspace(),
     onSuccess: async (workspace) => {
-      await queryClient.invalidateQueries({ queryKey: workspacesQuery().queryKey });
-      await navigate({ to: "/w/$workspaceId", params: { workspaceId: workspace.id } });
+      await queryClient.invalidateQueries({
+        queryKey: workspacesQuery().queryKey,
+      });
+      await navigate({
+        to: "/w/$workspaceId",
+        params: { workspaceId: workspace.id },
+      });
     },
     onError: (error) => setFieldErrors(error.fieldErrors),
   });
@@ -35,8 +40,19 @@ export function CreateWorkspaceForm() {
 
   return (
     <Form label="Create a workspace" errors={fieldErrors} onSubmit={submit}>
-      <TextField label="Workspace name" name="name" autoComplete="off" isRequired />
-      <FormError message={create.error && Object.keys(create.error.fieldErrors).length === 0 ? create.error.message : null} />
+      <TextField
+        label="Workspace name"
+        name="name"
+        autoComplete="off"
+        isRequired
+      />
+      <FormError
+        message={
+          create.error && Object.keys(create.error.fieldErrors).length === 0
+            ? create.error.message
+            : null
+        }
+      />
       <Button type="submit" variant="primary" isPending={create.isPending}>
         Create workspace
       </Button>

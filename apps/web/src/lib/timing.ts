@@ -4,7 +4,10 @@ export type Debounced<TArgs extends unknown[]> = ((...args: TArgs) => void) & {
 };
 
 /** Runs `fn` once input pauses for `ms`. `flush` runs a pending call now, for blur and Enter. */
-export function debounce<TArgs extends unknown[]>(ms: number, fn: (...args: TArgs) => void): Debounced<TArgs> {
+export function debounce<TArgs extends unknown[]>(
+  ms: number,
+  fn: (...args: TArgs) => void,
+): Debounced<TArgs> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: TArgs | undefined;
 

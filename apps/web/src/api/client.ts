@@ -1,6 +1,8 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { session } from "../features/auth/session";
 import { toApiError } from "./errors";
 import { client } from "./gen/client.gen";
+import { getConfigOptions } from "./gen/@tanstack/react-query.gen";
 import { getValidRequestBody } from "./gen/core/utils.gen";
 
 const validateResponses = import.meta.env.MODE !== "production";
@@ -20,19 +22,22 @@ async function errorCode(response: Response): Promise<unknown> {
 
 export function configureClient(): void {
   client.setConfig({
-    // The API host comes from GET /api/config once it carries one. Until then the app calls its own origin.
-    baseUrl: "",
-    auth: (auth) => (auth.scheme === "bearer" ? session.accessToken() : undefined),
+    baseUrl: window.location.origin,
+    auth: (auth) =>
+      auth.scheme === "bearer" ? session.accessToken() : undefined,
   });
 
   client.interceptors.request.use((request, options) => {
     // Production skips response validation so that an additive server change cannot break the app.
     if (!validateResponses) options.responseValidator = undefined;
-    return isAuthRoute(request.url) ? new Request(request, { credentials: "include" }) : request;
+    return isAuthRoute(request.url)
+      ? new Request(request, { credentials: "include" })
+      : request;
   });
 
   client.interceptors.response.use(async (response, request, options) => {
-    if (response.status !== 401 || !request.headers.has("Authorization")) return response;
+    if (response.status !== 401 || !request.headers.has("Authorization"))
+      return response;
     if ((await errorCode(response)) !== "token_expired") return response;
     const renewed = await session.refresh();
     if (!renewed) return response;
@@ -49,7 +54,21 @@ export function configureClient(): void {
   });
 
   client.interceptors.error.use((error, response) => {
-    if (error instanceof DOMException && error.name === "AbortError") return error;
+    if (error instanceof DOMException && error.name === "AbortError")
+      return error;
     return toApiError(error, response);
   });
+}
+
+/** The app reads GET /api/config from its own origin. A fixed base URL keeps the query key stable. */
+export const configQuery = () => ({
+  ...getConfigOptions({ baseUrl: window.location.origin }),
+  staleTime: Infinity,
+});
+
+/** Loads the public configuration once, before any other API call. */
+export async function loadClientConfig(
+  queryClient: QueryClient,
+): Promise<void> {
+  await queryClient.query(configQuery());
 }

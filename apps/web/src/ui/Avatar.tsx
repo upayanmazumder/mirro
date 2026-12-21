@@ -10,7 +10,11 @@ export function Avatar({ user }: { user: User }) {
   return src ? (
     <img src={src} alt={user.name} className="size-8 rounded-full" />
   ) : (
-    <span role="img" aria-label={user.name} className="grid size-8 place-items-center rounded-full bg-accent font-bold text-on-accent">
+    <span
+      role="img"
+      aria-label={user.name}
+      className="bg-accent text-on-accent grid size-8 place-items-center rounded-full font-bold"
+    >
       {user.name.charAt(0).toUpperCase()}
     </span>
   );

@@ -8,6 +8,10 @@ export const Route = createFileRoute("/auth/callback")({
   beforeLoad: async ({ search }) => {
     const restored = await session.refresh();
     if (restored) throw redirect({ href: search.next, replace: true });
-    throw redirect({ to: "/login", search: { next: search.next }, replace: true });
+    throw redirect({
+      to: "/login",
+      search: { next: search.next },
+      replace: true,
+    });
   },
 });

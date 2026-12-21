@@ -2,7 +2,10 @@ import { z } from "zod";
 
 /** Accepts only same-origin paths, so a crafted link cannot send the user to another site after sign-in. */
 export function safeNext(value: unknown): string {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")
+  return typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("\\")
     ? value
     : "/";
 }

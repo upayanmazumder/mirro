@@ -29,5 +29,5 @@ COPY --from=build --chown=node:node /app /app
 USER node
 WORKDIR /app/apps/web
 EXPOSE 5173
-# The config runner loads vite.config.ts in memory, because the root file system is read-only.
-CMD ["node_modules/.bin/vite", "preview", "--host", "0.0.0.0", "--configLoader", "runner"]
+# Node loads vite.config.ts directly, so Vite writes no bundled config to the read-only file system.
+CMD ["node_modules/.bin/vite", "preview", "--host", "0.0.0.0", "--configLoader", "native"]

@@ -7,7 +7,12 @@ type PageLayoutProps = {
   children: ReactNode;
 };
 
-export function PageLayout({ header, title, actions, children }: PageLayoutProps) {
+export function PageLayout({
+  header,
+  title,
+  actions,
+  children,
+}: PageLayoutProps) {
   return (
     <div className="min-h-dvh">
       {header}

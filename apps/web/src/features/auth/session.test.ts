@@ -1,22 +1,35 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/errors";
 import type { Session } from "../../api/gen";
-import { createSession, type SessionDeps } from "./session";
+import { createSession, type Message, type SessionDeps } from "./session";
 
 const NOW = Date.parse("2026-12-21T10:00:00Z");
-const user = { id: "6f1c1a5e-0000-4000-8000-000000000001", email: "olive@mirro.demo", name: "Olive", avatar_url: null };
+const user = {
+  id: "6f1c1a5e-0000-4000-8000-000000000001",
+  email: "olive@mirro.demo",
+  name: "Olive",
+  avatar_url: null,
+};
 
 function sessionFor(token: string, minutes: number): Session {
-  return { access_token: token, expires_at: new Date(NOW + minutes * 60_000).toISOString(), user };
+  return {
+    access_token: token,
+    expires_at: new Date(NOW + minutes * 60_000).toISOString(),
+    user,
+  };
 }
 
 class FakeChannel {
   peers: FakeChannel[] = [];
-  listener: ((event: MessageEvent) => void) | null = null;
-  postMessage(data: unknown) {
-    for (const peer of this.peers) peer.listener?.({ data } as MessageEvent);
+  listener: ((event: MessageEvent<Message>) => void) | null = null;
+  postMessage(data: Message) {
+    for (const peer of this.peers)
+      peer.listener?.({ data } as MessageEvent<Message>);
   }
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+  addEventListener(
+    _type: "message",
+    listener: (event: MessageEvent<Message>) => void,
+  ) {
     this.listener = listener;
   }
 }
@@ -24,7 +37,7 @@ class FakeChannel {
 /** One lock shared by every tab in a test, like navigator.locks in one browser profile. */
 function sharedLock() {
   let tail = Promise.resolve();
-  return <T,>(task: () => Promise<T>): Promise<T> => {
+  return <T>(task: () => Promise<T>): Promise<T> => {
     const run = tail.then(task);
     tail = run.then(
       () => undefined,
@@ -56,7 +69,9 @@ describe("session", () => {
   });
 
   it("refreshes a token that expires within a minute", async () => {
-    const { store } = tab({ requestRefresh: vi.fn().mockResolvedValue(sessionFor("b", 10)) });
+    const { store } = tab({
+      requestRefresh: vi.fn().mockResolvedValue(sessionFor("b", 10)),
+    });
     store.signIn(sessionFor("a", 0.5));
     await expect(store.accessToken()).resolves.toBe("b");
   });
@@ -64,17 +79,25 @@ describe("session", () => {
   it("sends one refresh request for concurrent callers in a tab", async () => {
     const requestRefresh = vi.fn().mockResolvedValue(sessionFor("b", 10));
     const { store } = tab({ requestRefresh });
-    const results = await Promise.all([store.refresh(), store.refresh(), store.refresh()]);
+    const results = await Promise.all([
+      store.refresh(),
+      store.refresh(),
+      store.refresh(),
+    ]);
     expect(requestRefresh).toHaveBeenCalledOnce();
-    expect(results.map((result) => result?.access_token)).toEqual(["b", "b", "b"]);
+    expect(results.map((result) => result?.access_token)).toEqual([
+      "b",
+      "b",
+      "b",
+    ]);
   });
 
   it("reuses a token that another tab refreshed while this tab waited for the lock", async () => {
     let now = NOW;
     const withLock = sharedLock();
-    const requestA = vi.fn(async () => {
+    const requestA = vi.fn(() => {
       now += 10;
-      return sessionFor("from-a", 10);
+      return Promise.resolve(sessionFor("from-a", 10));
     });
     const requestB = vi.fn().mockResolvedValue(sessionFor("from-b", 10));
     const a = tab({ requestRefresh: requestA, withLock, now: () => now });
@@ -82,14 +105,21 @@ describe("session", () => {
     a.channel.peers.push(b.channel);
     b.channel.peers.push(a.channel);
 
-    const [first, second] = await Promise.all([a.store.refresh(), b.store.refresh()]);
+    const [first, second] = await Promise.all([
+      a.store.refresh(),
+      b.store.refresh(),
+    ]);
     expect(first?.access_token).toBe("from-a");
     expect(second?.access_token).toBe("from-a");
     expect(requestB).not.toHaveBeenCalled();
   });
 
   it("signs out every tab when the server ends the session", async () => {
-    const a = tab({ requestRefresh: vi.fn().mockRejectedValue(new ApiError("session_revoked")) });
+    const a = tab({
+      requestRefresh: vi
+        .fn()
+        .mockRejectedValue(new ApiError("session_revoked")),
+    });
     const b = tab();
     a.channel.peers.push(b.channel);
     a.store.signIn(sessionFor("a", 0));
@@ -107,14 +137,20 @@ describe("session", () => {
   });
 
   it("keeps the session and rethrows when the refresh fails for another reason", async () => {
-    const { store } = tab({ requestRefresh: vi.fn().mockRejectedValue(new ApiError("network_error")) });
+    const { store } = tab({
+      requestRefresh: vi.fn().mockRejectedValue(new ApiError("network_error")),
+    });
     store.signIn(sessionFor("a", 0));
-    await expect(store.refresh()).rejects.toMatchObject({ code: "network_error" });
+    await expect(store.refresh()).rejects.toMatchObject({
+      code: "network_error",
+    });
     expect(store.user()).toEqual(user);
   });
 
   it("clears the session after sign-out even when the server call fails", async () => {
-    const { store } = tab({ requestLogout: vi.fn().mockRejectedValue(new ApiError("network_error")) });
+    const { store } = tab({
+      requestLogout: vi.fn().mockRejectedValue(new ApiError("network_error")),
+    });
     store.signIn(sessionFor("a", 10));
     await expect(store.signOut()).rejects.toBeInstanceOf(ApiError);
     expect(store.user()).toBeNull();

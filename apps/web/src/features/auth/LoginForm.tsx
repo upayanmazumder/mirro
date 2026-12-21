@@ -7,11 +7,27 @@ import { TextField } from "../../ui/TextField";
 import { useAuthForm } from "./useAuthForm";
 
 export function LoginForm({ next }: { next: string }) {
-  const { submit, fieldErrors, formError, isPending } = useAuthForm(zLoginBody, mutations.login(), next);
+  const { submit, fieldErrors, formError, isPending } = useAuthForm(
+    zLoginBody,
+    mutations.login(),
+    next,
+  );
   return (
     <Form label="Sign in" errors={fieldErrors} onSubmit={submit}>
-      <TextField label="Email" name="email" type="email" autoComplete="email" isRequired />
-      <TextField label="Password" name="password" type="password" autoComplete="current-password" isRequired />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        isRequired
+      />
+      <TextField
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        isRequired
+      />
       <FormError message={formError} />
       <Button type="submit" variant="primary" isPending={isPending}>
         Sign in

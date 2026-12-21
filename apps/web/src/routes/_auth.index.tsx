@@ -6,7 +6,11 @@ import { WorkspaceList } from "../features/workspaces/WorkspaceList";
 import { PageLayout } from "../ui/PageLayout";
 
 export const Route = createFileRoute("/_auth/")({
-  loader: ({ context }) => context.queryClient.ensureInfiniteQueryData(workspacesQuery()),
+  loader: ({ context }) =>
+    context.queryClient.infiniteQuery({
+      ...workspacesQuery(),
+      staleTime: "static",
+    }),
   component: () => (
     <PageLayout header={<AppHeader />} title="Workspaces">
       <WorkspaceList />

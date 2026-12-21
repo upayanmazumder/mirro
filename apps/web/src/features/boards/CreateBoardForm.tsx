@@ -28,7 +28,11 @@ export function CreateBoardForm({ workspaceId }: { workspaceId: string }) {
   const create = useMutation({
     ...mutations.createBoard(),
     onSuccess: async (board) => {
-      await queryClient.invalidateQueries({ queryKey: listBoardsInfiniteQueryKey({ path: { workspace_id: workspaceId } }) });
+      await queryClient.invalidateQueries({
+        queryKey: listBoardsInfiniteQueryKey({
+          path: { workspace_id: workspaceId },
+        }),
+      });
       await navigate({ to: "/b/$boardId", params: { boardId: board.id } });
     },
     onError: (error) => setFieldErrors(error.fieldErrors),
@@ -50,10 +54,26 @@ export function CreateBoardForm({ workspaceId }: { workspaceId: string }) {
   return (
     <Form label="Create a board" errors={fieldErrors} onSubmit={submit}>
       <div className="flex flex-wrap items-start gap-3">
-        <TextField label="Board name" name="name" autoComplete="off" isRequired />
-        <SelectField label="Template" items={templates} value={template} onChange={setTemplate} />
+        <TextField
+          label="Board name"
+          name="name"
+          autoComplete="off"
+          isRequired
+        />
+        <SelectField
+          label="Template"
+          items={templates}
+          value={template}
+          onChange={setTemplate}
+        />
       </div>
-      <FormError message={create.error && Object.keys(create.error.fieldErrors).length === 0 ? create.error.message : null} />
+      <FormError
+        message={
+          create.error && Object.keys(create.error.fieldErrors).length === 0
+            ? create.error.message
+            : null
+        }
+      />
       <Button type="submit" variant="primary" isPending={create.isPending}>
         Create board
       </Button>

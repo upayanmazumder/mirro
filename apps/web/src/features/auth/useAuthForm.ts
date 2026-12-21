@@ -3,14 +3,26 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { z } from "zod";
-import { issueFieldErrors, type ApiError, type FieldErrors } from "../../api/errors";
+import {
+  issueFieldErrors,
+  type ApiError,
+  type FieldErrors,
+} from "../../api/errors";
 import type { Session } from "../../api/gen";
 import { session } from "./session";
 
-type AuthMutation<TBody> = UseMutationOptions<Session, ApiError, { body: TBody }>;
+type AuthMutation<TBody> = UseMutationOptions<
+  Session,
+  ApiError,
+  { body: TBody }
+>;
 
 /** Shared submit flow for the sign-in and sign-up forms. */
-export function useAuthForm<TBody>(schema: z.ZodType<TBody>, options: AuthMutation<TBody>, next: string) {
+export function useAuthForm<TBody>(
+  schema: z.ZodType<TBody>,
+  options: AuthMutation<TBody>,
+  next: string,
+) {
   const navigate = useNavigate();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -22,7 +34,9 @@ export function useAuthForm<TBody>(schema: z.ZodType<TBody>, options: AuthMutati
     },
     onError: (error) => {
       setFieldErrors(error.fieldErrors);
-      setFormError(Object.keys(error.fieldErrors).length > 0 ? null : error.message);
+      setFormError(
+        Object.keys(error.fieldErrors).length > 0 ? null : error.message,
+      );
     },
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Form as AriaForm } from "react-aria-components";
 
 type FormProps = {
@@ -17,7 +17,10 @@ export function Form({ label, errors, onSubmit, children }: FormProps) {
     ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [errors]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: {
+    preventDefault: () => void;
+    currentTarget: HTMLFormElement;
+  }) {
     event.preventDefault();
     const values: Record<string, string> = {};
     for (const [name, value] of new FormData(event.currentTarget)) {

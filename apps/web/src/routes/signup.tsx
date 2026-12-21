@@ -21,7 +21,11 @@ function SignupPage() {
       footer={
         <>
           You have an account?{" "}
-          <Link to="/login" search={{ next }} className="font-bold text-accent underline">
+          <Link
+            to="/login"
+            search={{ next }}
+            className="text-accent font-bold underline"
+          >
             Sign in
           </Link>
         </>

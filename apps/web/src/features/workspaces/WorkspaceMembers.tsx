@@ -1,6 +1,15 @@
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import { issueFieldErrors, toUserMessage, type FieldErrors } from "../../api/errors";
+import {
+  issueFieldErrors,
+  toUserMessage,
+  type FieldErrors,
+} from "../../api/errors";
 import type { Role } from "../../api/gen";
 import { zAddWorkspaceMemberBody } from "../../api/gen/zod.gen";
 import { mutations } from "../../api/mutations";
@@ -18,22 +27,41 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const members = useSuspenseInfiniteQuery(workspaceMembersQuery(workspaceId));
   const canManage = workspace.capabilities.includes("member.manage");
   const [error, setError] = useState<string | null>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: workspaceMembersQuery(workspaceId).queryKey });
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: workspaceMembersQuery(workspaceId).queryKey,
+    });
   const onError = (failure: unknown) => setError(toUserMessage(failure));
 
-  const setRole = useMutation({ ...mutations.setWorkspaceMember(), onSuccess: refresh, onError });
-  const remove = useMutation({ ...mutations.removeWorkspaceMember(), onSuccess: refresh, onError });
-  const path = (userId: string) => ({ workspace_id: workspaceId, user_id: userId });
+  const setRole = useMutation({
+    ...mutations.setWorkspaceMember(),
+    onSuccess: refresh,
+    onError,
+  });
+  const remove = useMutation({
+    ...mutations.removeWorkspaceMember(),
+    onSuccess: refresh,
+    onError,
+  });
+  const path = (userId: string) => ({
+    workspace_id: workspaceId,
+    user_id: userId,
+  });
 
   return (
     <div className="flex flex-col gap-6">
-      {canManage ? <AddMemberForm workspaceId={workspaceId} onAdded={refresh} /> : null}
+      {canManage ? (
+        <AddMemberForm workspaceId={workspaceId} onAdded={refresh} />
+      ) : null}
       <FormError message={error} />
       <ul aria-label="Members" className="flex flex-col gap-2">
         {members.data.pages
           .flatMap((page) => page.items)
           .map((member) => (
-            <li key={member.user.id} className="flex flex-wrap items-end gap-3 rounded-control border border-grid bg-rail p-3">
+            <li
+              key={member.user.id}
+              className="rounded-control border-grid bg-rail flex flex-wrap items-end gap-3 border p-3"
+            >
               <Avatar user={member.user} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-bold">{member.user.name}</span>
@@ -43,12 +71,17 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
                 label={`Role for ${member.user.name}`}
                 value={member.role}
                 isDisabled={!canManage || setRole.isPending}
-                onChange={(role) => setRole.mutate({ path: path(member.user.id), body: { role } })}
+                onChange={(role) =>
+                  setRole.mutate({ path: path(member.user.id), body: { role } })
+                }
               />
               {canManage ? (
                 <Button
                   variant="quiet"
-                  isPending={remove.isPending && remove.variables.path.user_id === member.user.id}
+                  isPending={
+                    remove.isPending &&
+                    remove.variables.path.user_id === member.user.id
+                  }
                   onPress={() => remove.mutate({ path: path(member.user.id) })}
                 >
                   Remove {member.user.name}
@@ -58,7 +91,10 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           ))}
       </ul>
       {members.hasNextPage ? (
-        <Button onPress={() => void members.fetchNextPage()} isPending={members.isFetchingNextPage}>
+        <Button
+          onPress={() => void members.fetchNextPage()}
+          isPending={members.isFetchingNextPage}
+        >
           Show more members
         </Button>
       ) : null}
@@ -66,7 +102,13 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function AddMemberForm({ workspaceId, onAdded }: { workspaceId: string; onAdded: () => Promise<void> }) {
+function AddMemberForm({
+  workspaceId,
+  onAdded,
+}: {
+  workspaceId: string;
+  onAdded: () => Promise<void>;
+}) {
   const [role, setRole] = useState<Role>("editor");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const add = useMutation({
@@ -76,7 +118,10 @@ function AddMemberForm({ workspaceId, onAdded }: { workspaceId: string; onAdded:
   });
 
   function submit(values: Record<string, string>) {
-    const parsed = zAddWorkspaceMemberBody.safeParse({ email: values.email, role });
+    const parsed = zAddWorkspaceMemberBody.safeParse({
+      email: values.email,
+      role,
+    });
     if (!parsed.success) {
       setFieldErrors(issueFieldErrors(parsed.error.issues));
       return;
@@ -88,10 +133,22 @@ function AddMemberForm({ workspaceId, onAdded }: { workspaceId: string; onAdded:
   return (
     <Form label="Add a member" errors={fieldErrors} onSubmit={submit}>
       <div className="flex flex-wrap items-start gap-3">
-        <TextField label="Email" name="email" type="email" autoComplete="email" isRequired />
+        <TextField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          isRequired
+        />
         <RoleSelect label="Role" value={role} onChange={setRole} />
       </div>
-      <FormError message={add.error && Object.keys(add.error.fieldErrors).length === 0 ? add.error.message : null} />
+      <FormError
+        message={
+          add.error && Object.keys(add.error.fieldErrors).length === 0
+            ? add.error.message
+            : null
+        }
+      />
       <Button type="submit" variant="primary" isPending={add.isPending}>
         Add member
       </Button>

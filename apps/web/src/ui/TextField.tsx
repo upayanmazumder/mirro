@@ -16,13 +16,13 @@ export function TextField({ label, description, ...props }: TextFieldProps) {
   return (
     <AriaTextField {...props} className="flex flex-col gap-1">
       <Label className="font-bold">{label}</Label>
-      <Input className="min-h-9 rounded-control border border-grid bg-rail px-2 text-ink invalid:border-danger" />
+      <Input className="rounded-control border-grid bg-rail text-ink invalid:border-danger min-h-9 border px-2" />
       {description ? (
         <Text slot="description" className="text-sm">
           {description}
         </Text>
       ) : null}
-      <FieldError className="text-sm text-danger" />
+      <FieldError className="text-danger text-sm" />
     </AriaTextField>
   );
 }

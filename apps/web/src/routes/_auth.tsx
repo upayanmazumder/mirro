@@ -5,7 +5,8 @@ import { session } from "../features/auth/session";
 export const Route = createFileRoute("/_auth")({
   beforeLoad: ({ location }) => {
     const user = session.user();
-    if (!user) throw redirect({ to: "/login", search: { next: location.href } });
+    if (!user)
+      throw redirect({ to: "/login", search: { next: location.href } });
     return { user };
   },
   component: Outlet,

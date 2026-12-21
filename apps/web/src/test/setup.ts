@@ -1,10 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
-import { client } from "../api/gen/client.gen";
+import { afterEach, vi } from "vitest";
 
-// Node's fetch needs absolute URLs, so tests call a fixed origin that mocked fetch answers.
-client.setConfig({ baseUrl: "http://localhost:3000" });
+// jsdom has no scrolling, and the router calls scrollTo after each navigation.
+window.scrollTo = vi.fn();
 
 afterEach(() => {
   cleanup();

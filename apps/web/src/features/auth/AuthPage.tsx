@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { getConfigOptions } from "../../api/gen/@tanstack/react-query.gen";
-import { Link } from "../../ui/Link";
+import { configQuery } from "../../api/client";
 
 type AuthPageProps = {
   title: string;
@@ -11,7 +10,7 @@ type AuthPageProps = {
 
 /** Layout for the signed-out pages. GitHub sign-in shows only when the server enables it. */
 export function AuthPage({ title, children, footer }: AuthPageProps) {
-  const config = useQuery({ ...getConfigOptions(), staleTime: Infinity });
+  const config = useQuery(configQuery());
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <p className="text-xl font-bold">Mirro</p>
@@ -22,7 +21,7 @@ export function AuthPage({ title, children, footer }: AuthPageProps) {
       {config.data?.github_enabled ? (
         <a
           href="/api/auth/github/start"
-          className="inline-flex min-h-9 items-center justify-center rounded-control border border-grid bg-rail px-3 font-bold"
+          className="rounded-control border-grid bg-rail inline-flex min-h-9 items-center justify-center border px-3 font-bold"
         >
           Continue with GitHub
         </a>
@@ -31,5 +30,3 @@ export function AuthPage({ title, children, footer }: AuthPageProps) {
     </main>
   );
 }
-
-export { Link as AuthLink };

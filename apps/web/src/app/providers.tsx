@@ -4,7 +4,10 @@ import { useEffect } from "react";
 import { session } from "../features/auth/session";
 import type { createAppRouter } from "./router";
 
-type AppProps = { queryClient: QueryClient; router: ReturnType<typeof createAppRouter> };
+type AppProps = {
+  queryClient: QueryClient;
+  router: ReturnType<typeof createAppRouter>;
+};
 
 export function App({ queryClient, router }: AppProps) {
   useEffect(

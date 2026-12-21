@@ -2,7 +2,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configureClient } from "../../api/client";
-import { axeViolations, jsonResponse, renderWithProviders } from "../../test/render";
+import {
+  axeViolations,
+  jsonResponse,
+  renderWithProviders,
+} from "../../test/render";
 import { LoginForm } from "./LoginForm";
 import { session } from "./session";
 
@@ -11,7 +15,12 @@ configureClient();
 const validSession = {
   access_token: "header.payload.signature",
   expires_at: new Date(Date.now() + 600_000).toISOString(),
-  user: { id: "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b", email: "olive@mirro.demo", name: "Olive", avatar_url: null },
+  user: {
+    id: "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+    email: "olive@mirro.demo",
+    name: "Olive",
+    avatar_url: null,
+  },
 };
 
 describe("LoginForm", () => {
@@ -21,7 +30,10 @@ describe("LoginForm", () => {
     const { container } = renderWithProviders(<LoginForm next="/" />);
     const email = await screen.findByLabelText("Email");
     expect(email).toHaveAttribute("autocomplete", "email");
-    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "autocomplete",
+      "current-password",
+    );
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -47,21 +59,35 @@ describe("LoginForm", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        jsonResponse(401, { error: { code: "invalid_credentials", message: "nope", request_id: "r1" } }),
+        jsonResponse(401, {
+          error: {
+            code: "invalid_credentials",
+            message: "nope",
+            request_id: "r1",
+          },
+        }),
       ),
     );
     renderWithProviders(<LoginForm next="/" />);
-    await userEvent.type(await screen.findByLabelText("Email"), "olive@mirro.demo");
+    await userEvent.type(
+      await screen.findByLabelText("Email"),
+      "olive@mirro.demo",
+    );
     await userEvent.type(screen.getByLabelText("Password"), "correct horse");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The email or password is incorrect.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The email or password is incorrect.",
+    );
   });
 
   it("signs in, sends the cookie, and goes to the next page", async () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse(200, validSession));
     vi.stubGlobal("fetch", fetch);
     const { router } = renderWithProviders(<LoginForm next="/w/1" />);
-    await userEvent.type(await screen.findByLabelText("Email"), "olive@mirro.demo");
+    await userEvent.type(
+      await screen.findByLabelText("Email"),
+      "olive@mirro.demo",
+    );
     await userEvent.type(screen.getByLabelText("Password"), "correct horse");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 

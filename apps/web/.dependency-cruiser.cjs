@@ -9,10 +9,17 @@ module.exports = {
     },
     {
       name: "no-cross-feature-internals",
-      comment: "A feature uses another feature only through that feature's session or hooks entry points.",
+      comment:
+        "A feature uses another feature only through that feature's session or hooks entry points.",
       severity: "error",
       from: { path: "^src/features/([^/]+)/" },
-      to: { path: "^src/features/([^/]+)/", pathNot: ["^src/features/$1/", "^src/features/auth/(session|useUser)\\.ts$"] },
+      to: {
+        path: "^src/features/([^/]+)/",
+        pathNot: [
+          "^src/features/$1/",
+          "^src/features/auth/(session|useUser)\\.ts$",
+        ],
+      },
     },
     {
       name: "ui-and-lib-stay-generic",
@@ -29,7 +36,16 @@ module.exports = {
     {
       name: "no-orphans",
       severity: "error",
-      from: { orphan: true, pathNot: ["\\.d\\.ts$", "\\.test\\.tsx?$", "^src/test/", "^src/api/gen/", "\\.gen\\.ts$"] },
+      from: {
+        orphan: true,
+        pathNot: [
+          "\\.d\\.ts$",
+          "\\.test\\.tsx?$",
+          "^src/test/",
+          "^src/api/gen/",
+          "\\.gen\\.ts$",
+        ],
+      },
       to: {},
     },
   ],
@@ -38,6 +54,9 @@ module.exports = {
     exclude: { path: "^src/api/gen/" },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
-    enhancedResolveOptions: { exportsFields: ["exports"], conditionNames: ["import", "require", "node", "default"] },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default"],
+    },
   },
 };

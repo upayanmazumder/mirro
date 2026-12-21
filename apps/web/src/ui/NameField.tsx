@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Input, Label, TextField } from "react-aria-components";
 import { debounce } from "../lib/timing";
 
@@ -10,28 +10,32 @@ type NameFieldProps = {
 };
 
 /** Saves 500 ms after typing stops, and at once on blur or Enter. */
-export function NameField({ label, value, isDisabled, onSave }: NameFieldProps) {
+export function NameField({
+  label,
+  value,
+  isDisabled,
+  onSave,
+}: NameFieldProps) {
   const [draft, setDraft] = useState(value);
-  const latest = useRef({ value, onSave });
-  useEffect(() => {
-    latest.current = { value, onSave };
-  });
+  // Each keystroke passes a commit that holds the current props, so the debounced call never sees stale props.
   const [save] = useState(() =>
-    debounce(500, (name: string) => {
-      const trimmed = name.trim();
-      if (trimmed && trimmed !== latest.current.value) latest.current.onSave(trimmed);
-    }),
+    debounce(500, (commit: () => void) => commit()),
   );
   useEffect(() => () => save.flush(), [save]);
+
+  function change(next: string) {
+    setDraft(next);
+    save(() => {
+      const trimmed = next.trim();
+      if (trimmed && trimmed !== value) onSave(trimmed);
+    });
+  }
 
   return (
     <TextField
       value={draft}
       isDisabled={isDisabled}
-      onChange={(next) => {
-        setDraft(next);
-        save(next);
-      }}
+      onChange={change}
       onBlur={() => save.flush()}
       onKeyDown={(event) => {
         if (event.key === "Enter") save.flush();
@@ -40,7 +44,7 @@ export function NameField({ label, value, isDisabled, onSave }: NameFieldProps) 
       className="flex min-w-0 items-center gap-2"
     >
       <Label className="sr-only">{label}</Label>
-      <Input className="min-w-0 rounded-control bg-transparent px-1 text-lg font-bold hover:bg-grid disabled:hover:bg-transparent" />
+      <Input className="rounded-control hover:bg-grid min-w-0 bg-transparent px-1 text-lg font-bold disabled:hover:bg-transparent" />
     </TextField>
   );
 }

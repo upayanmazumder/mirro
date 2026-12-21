@@ -1,6 +1,15 @@
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import { DialogTrigger, Input, Label, SearchField } from "react-aria-components";
+import {
+  DialogTrigger,
+  Input,
+  Label,
+  SearchField,
+} from "react-aria-components";
 import { toUserMessage } from "../../api/errors";
 import type { Board } from "../../api/gen";
 import { listBoardsInfiniteQueryKey } from "../../api/gen/@tanstack/react-query.gen";
@@ -24,7 +33,11 @@ type BoardListProps = {
   onSearchChange: (search: BoardListSearch) => void;
 };
 
-export function BoardList({ workspaceId, search, onSearchChange }: BoardListProps) {
+export function BoardList({
+  workspaceId,
+  search,
+  onSearchChange,
+}: BoardListProps) {
   const query = useSuspenseInfiniteQuery(boardsQuery(workspaceId, search));
   const boards = query.data.pages.flatMap((page) => page.items);
 
@@ -42,7 +55,7 @@ export function BoardList({ workspaceId, search, onSearchChange }: BoardListProp
           className="flex flex-col gap-1"
         >
           <Label className="font-bold">Search boards</Label>
-          <Input className="min-h-9 rounded-control border border-grid bg-rail px-2" />
+          <Input className="rounded-control border-grid bg-rail min-h-9 border px-2" />
         </SearchField>
         <SelectField
           label="Sort by"
@@ -52,7 +65,11 @@ export function BoardList({ workspaceId, search, onSearchChange }: BoardListProp
         />
       </div>
       {boards.length === 0 ? (
-        <p>{search.q ? "No boards match your search." : "This workspace has no boards. Create one to start."}</p>
+        <p>
+          {search.q
+            ? "No boards match your search."
+            : "This workspace has no boards. Create one to start."}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {boards.map((board) => (
@@ -61,7 +78,10 @@ export function BoardList({ workspaceId, search, onSearchChange }: BoardListProp
         </ul>
       )}
       {query.hasNextPage ? (
-        <Button onPress={() => void query.fetchNextPage()} isPending={query.isFetchingNextPage}>
+        <Button
+          onPress={() => void query.fetchNextPage()}
+          isPending={query.isFetchingNextPage}
+        >
           Show more boards
         </Button>
       ) : null}
@@ -69,19 +89,34 @@ export function BoardList({ workspaceId, search, onSearchChange }: BoardListProp
   );
 }
 
-function BoardRow({ board, workspaceId }: { board: Board; workspaceId: string }) {
+function BoardRow({
+  board,
+  workspaceId,
+}: {
+  board: Board;
+  workspaceId: string;
+}) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const remove = useMutation({
     ...mutations.deleteBoard(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: listBoardsInfiniteQueryKey({ path: { workspace_id: workspaceId } }) }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: listBoardsInfiniteQueryKey({
+          path: { workspace_id: workspaceId },
+        }),
+      }),
     onError: (failure) => setError(toUserMessage(failure)),
   });
 
   return (
-    <li className="flex flex-col gap-1 rounded-control border border-grid bg-rail p-3">
+    <li className="rounded-control border-grid bg-rail flex flex-col gap-1 border p-3">
       <div className="flex items-center justify-between gap-3">
-        <Link to="/b/$boardId" params={{ boardId: board.id }} className="font-bold">
+        <Link
+          to="/b/$boardId"
+          params={{ boardId: board.id }}
+          className="font-bold"
+        >
           {board.name}
         </Link>
         {board.capabilities.includes("board.delete") ? (
@@ -90,13 +125,21 @@ function BoardRow({ board, workspaceId }: { board: Board; workspaceId: string })
             <Dialog title="Delete this board?">
               {({ close }) => (
                 <>
-                  <p>Everyone loses access to {board.name}. You cannot undo this action.</p>
+                  <p>
+                    Everyone loses access to {board.name}. You cannot undo this
+                    action.
+                  </p>
                   <div className="flex justify-end gap-2">
                     <Button onPress={close}>Cancel</Button>
                     <Button
                       variant="danger"
                       isPending={remove.isPending}
-                      onPress={() => remove.mutate({ path: { board_id: board.id } }, { onSettled: close })}
+                      onPress={() =>
+                        remove.mutate(
+                          { path: { board_id: board.id } },
+                          { onSettled: close },
+                        )
+                      }
                     >
                       Delete board
                     </Button>

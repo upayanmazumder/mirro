@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from "react-aria-components";
+import {
+  Dialog as AriaDialog,
+  Heading,
+  Modal,
+  ModalOverlay,
+} from "react-aria-components";
 
 type DialogProps = {
   title: string;
@@ -8,8 +13,11 @@ type DialogProps = {
 
 export function Dialog({ title, children }: DialogProps) {
   return (
-    <ModalOverlay isDismissable className="fixed inset-0 z-20 grid place-items-center bg-ink/30 p-4">
-      <Modal className="max-h-[90dvh] w-full max-w-lg overflow-auto rounded-control bg-rail p-5 text-ink shadow-lg">
+    <ModalOverlay
+      isDismissable
+      className="bg-ink/30 fixed inset-0 z-20 grid place-items-center p-4"
+    >
+      <Modal className="rounded-control bg-rail text-ink max-h-[90dvh] w-full max-w-lg overflow-auto p-5 shadow-lg">
         <AriaDialog className="flex flex-col gap-4 outline-none">
           {({ close }) => (
             <>

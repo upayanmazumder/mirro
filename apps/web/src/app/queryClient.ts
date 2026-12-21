@@ -1,7 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { toApiError } from "../api/errors";
 
-const retry = (failureCount: number, error: unknown) => failureCount < 2 && toApiError(error).retryable;
+const retry = (failureCount: number, error: unknown) =>
+  failureCount < 2 && toApiError(error).retryable;
 
 export function createQueryClient() {
   return new QueryClient({

@@ -61,11 +61,17 @@ export function fieldMessage(
   field: string,
   limits: Limits = {},
 ): string {
-  let message: string = fieldMessages[code].replace("{field}", fieldLabel(field));
-  if (limits.min !== undefined) message = message.replace("{min}", String(limits.min));
-  if (limits.max !== undefined) message = message.replace("{max}", String(limits.max));
+  let message: string = fieldMessages[code].replace(
+    "{field}",
+    fieldLabel(field),
+  );
+  if (limits.min !== undefined)
+    message = message.replace("{min}", String(limits.min));
+  if (limits.max !== undefined)
+    message = message.replace("{max}", String(limits.max));
   // The server sends no limits, so a template with open limits falls back to a generic catalog message.
-  if (message.includes("{")) return fieldMessages.unknown.replace("{field}", fieldLabel(field));
+  if (message.includes("{"))
+    return fieldMessages.unknown.replace("{field}", fieldLabel(field));
   return message;
 }
 
@@ -111,7 +117,9 @@ function issueMessage(issue: z.core.$ZodIssue, field: string): string {
 }
 
 function isZodError(error: unknown): error is z.ZodError {
-  return error instanceof Error && error.name === "ZodError" && "issues" in error;
+  return (
+    error instanceof Error && error.name === "ZodError" && "issues" in error
+  );
 }
 
 /** Normalizes every failure the generated client can raise into one catalog-backed error. */
@@ -120,8 +128,13 @@ export function toApiError(error: unknown, response?: Response): ApiError {
   if (typeof error === "object" && error !== null && "error" in error) {
     const body = (error as { error: Record<string, unknown> }).error;
     const code = isErrorCode(body.code) ? body.code : "internal_error";
-    const requestId = typeof body.request_id === "string" ? body.request_id : null;
-    return new ApiError(code, serverFieldErrors(body.details as FieldError[] | undefined), requestId);
+    const requestId =
+      typeof body.request_id === "string" ? body.request_id : null;
+    return new ApiError(
+      code,
+      serverFieldErrors(body.details as FieldError[] | undefined),
+      requestId,
+    );
   }
   if (isZodError(error)) {
     // A request validator failure means the form sent bad input. A response mismatch means the server drifted.
@@ -133,7 +146,9 @@ export function toApiError(error: unknown, response?: Response): ApiError {
     return new ApiError("request_timeout");
   }
   if (error instanceof TypeError) return new ApiError("network_error");
-  return new ApiError(statusCodes.get(response?.status ?? 0) ?? "internal_error");
+  return new ApiError(
+    statusCodes.get(response?.status ?? 0) ?? "internal_error",
+  );
 }
 
 export function toUserMessage(error: unknown): string {

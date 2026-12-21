@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from "@tanstack/react-query";
 import { toUserMessage } from "../../api/errors";
 import type { Notification } from "../../api/gen";
 import { mutations } from "../../api/mutations";
@@ -17,10 +21,15 @@ export function NotificationList() {
   const queryClient = useQueryClient();
   const query = useSuspenseInfiniteQuery(notificationsQuery());
   const notifications = query.data.pages.flatMap((page) => page.items);
-  const unread = notifications.filter((notification) => notification.read_at === null).map(({ id }) => id);
+  const unread = notifications
+    .filter((notification) => notification.read_at === null)
+    .map(({ id }) => id);
   const read = useMutation({
     ...mutations.readNotifications(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: notificationsQuery().queryKey }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: notificationsQuery().queryKey,
+      }),
   });
 
   return (
@@ -42,20 +51,28 @@ export function NotificationList() {
           {notifications.map((notification) => (
             <li
               key={notification.id}
-              className={`flex flex-col gap-1 rounded-control border border-grid bg-rail p-3 ${notification.read_at ? "" : "border-s-4 border-s-accent"}`}
+              className={`rounded-control border-grid bg-rail flex flex-col gap-1 border p-3 ${notification.read_at ? "" : "border-s-accent border-s-4"}`}
             >
-              <Link to="/b/$boardId" params={{ boardId: notification.board_id }} className="font-bold">
+              <Link
+                to="/b/$boardId"
+                params={{ boardId: notification.board_id }}
+                className="font-bold"
+              >
                 {kinds[notification.kind]}
               </Link>
               <span className="text-sm">
-                {notification.read_at ? "Read" : "Unread"} · {new Date(notification.created_at).toLocaleString()}
+                {notification.read_at ? "Read" : "Unread"} ·{" "}
+                {new Date(notification.created_at).toLocaleString()}
               </span>
             </li>
           ))}
         </ul>
       )}
       {query.hasNextPage ? (
-        <Button onPress={() => void query.fetchNextPage()} isPending={query.isFetchingNextPage}>
+        <Button
+          onPress={() => void query.fetchNextPage()}
+          isPending={query.isFetchingNextPage}
+        >
           Show more notifications
         </Button>
       ) : null}
