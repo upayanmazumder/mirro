@@ -88,6 +88,33 @@ services:
     ports:
       - 127.0.0.1:8091:8080
 
+  ai-worker:
+    build:
+      context: ../..
+      dockerfile: services/ai-worker/Dockerfile
+      target: runtime
+    env_file: ../../.env
+    environment:
+      MIRRO_METRICS_ADDR: 0.0.0.0:9090
+    depends_on:
+      api:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp, /models]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health/live')"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   web:
     build:
       context: ../..
