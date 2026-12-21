@@ -57,7 +57,7 @@ export function BoardCanvas({
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
-  const { doc, scene, store, undo } = session;
+  const { doc, scene, store, undo, motion } = session;
   const [overlay] = useState(emptyOverlay);
   const [message, setMessage] = useState("");
   const help = useId();
@@ -80,7 +80,7 @@ export function BoardCanvas({
       base.current,
       top.current,
       scene,
-      () => ({ ...store.getState(), overlay }),
+      () => ({ ...store.getState(), overlay, motion }),
       readTheme(element),
     );
     const observer = new ResizeObserver(([entry]) => {
@@ -93,6 +93,7 @@ export function BoardCanvas({
     });
     observer.observe(element);
     const stopScene = scene.subscribe((ids) => renderer.forget(ids));
+    const stopMotion = motion.subscribe(() => renderer.invalidate());
     const save = debounce(300, saveCamera);
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) save(boardId, state.camera);
@@ -115,12 +116,24 @@ export function BoardCanvas({
       disconnectUndo();
       stopStore();
       save.flush();
+      stopMotion();
       stopScene();
       observer.disconnect();
       renderer.dispose();
       disconnect();
     };
-  }, [boardId, canEdit, doc, host, overlay, scene, store, undo, userId]);
+  }, [
+    boardId,
+    canEdit,
+    doc,
+    host,
+    motion,
+    overlay,
+    scene,
+    store,
+    undo,
+    userId,
+  ]);
 
   const zoomBy = (factor: number) => {
     const { camera } = store.getState();

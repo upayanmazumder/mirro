@@ -24,6 +24,8 @@ interface BoardShellProps {
   canvas: (canEdit: boolean) => ReactNode;
   /** The content of the Objects tab, which the route also passes. */
   objects: ReactNode;
+  /** The content of the AI tab. */
+  ai: ReactNode;
 }
 
 export function BoardShell({
@@ -31,6 +33,7 @@ export function BoardShell({
   user,
   canvas,
   objects,
+  ai,
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
@@ -94,6 +97,7 @@ export function BoardShell({
           tab={tab}
           onTabChange={setTab}
           objects={objects}
+          ai={ai}
         />
       </div>
     </div>

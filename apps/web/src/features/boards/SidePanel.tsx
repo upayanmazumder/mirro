@@ -8,7 +8,7 @@ export type PanelTab = "objects" | "comments" | "ai" | "history";
 const tabs: { id: PanelTab; name: string; empty: string }[] = [
   { id: "objects", name: "Objects", empty: "" },
   { id: "comments", name: "Comments", empty: "Comment threads show here." },
-  { id: "ai", name: "AI", empty: "The AI facilitator shows here." },
+  { id: "ai", name: "AI", empty: "" },
   { id: "history", name: "History", empty: "Saved versions show here." },
 ];
 
@@ -19,6 +19,8 @@ type SidePanelProps = {
   onTabChange: (tab: PanelTab) => void;
   /** The content of the Objects tab. */
   objects: ReactNode;
+  /** The content of the AI tab. */
+  ai: ReactNode;
 };
 
 export function SidePanel({
@@ -27,6 +29,7 @@ export function SidePanel({
   tab,
   onTabChange,
   objects,
+  ai,
 }: SidePanelProps) {
   if (!isOpen) {
     return (
@@ -73,7 +76,7 @@ export function SidePanel({
         </div>
         {tabs.map(({ id, empty }) => (
           <TabPanel key={id} id={id} className="flex-1 overflow-auto p-3">
-            {id === "objects" ? objects : <p>{empty}</p>}
+            {id === "objects" ? objects : id === "ai" ? ai : <p>{empty}</p>}
           </TabPanel>
         ))}
       </Tabs>

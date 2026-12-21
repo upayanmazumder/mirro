@@ -5,6 +5,8 @@ import type {
 import {
   acceptShareLinkMutation,
   addWorkspaceMemberMutation,
+  cancelAiJobMutation,
+  createAiJobMutation,
   createBoardMutation,
   createShareLinkMutation,
   createWorkspaceMutation,
@@ -13,6 +15,7 @@ import {
   readNotificationsMutation,
   removeBoardMemberMutation,
   removeWorkspaceMemberMutation,
+  revertAiJobMutation,
   revokeShareLinkMutation,
   setBoardMemberMutation,
   setWorkspaceMemberMutation,
@@ -76,4 +79,7 @@ export const mutations = {
   revokeShareLink: () => normalized(revokeShareLinkMutation()),
   acceptShareLink: () => normalized(acceptShareLinkMutation()),
   readNotifications: () => normalized(readNotificationsMutation()),
+  createAiJob: () => idempotent(createAiJobMutation()),
+  cancelAiJob: () => normalized(cancelAiJobMutation()),
+  revertAiJob: () => normalized(revertAiJobMutation()),
 };
