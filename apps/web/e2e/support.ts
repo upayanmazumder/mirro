@@ -159,22 +159,28 @@ export async function person(browser: Browser, name: string): Promise<Person> {
 }
 
 /**
- * The e2e tests import `test` from here. On a failure it prints what each open page shows,
- * because the CI log is the only place where the run can be read.
+ * The e2e tests import `test` from here. On a failure it prints what each page of the test shows,
+ * because the CI log is the only place where the run can be read. Then it closes the contexts
+ * that the test opened, so their sockets do not run into later tests.
  */
 export const test = base.extend<{ report: undefined }>({
   report: [
     async ({ browser }, use, info) => {
+      const before = new Set(browser.contexts());
       await use(undefined);
-      if (info.status === info.expectedStatus) return;
-      for (const context of browser.contexts())
-        for (const page of context.pages()) {
-          const snapshot = await page
-            .locator("body")
-            .ariaSnapshot({ timeout: 2_000 })
-            .catch(() => "(no snapshot)");
-          console.log(`--- ${page.url()}\n${snapshot.slice(0, 6_000)}`);
-        }
+      const opened = browser
+        .contexts()
+        .filter((context) => !before.has(context));
+      if (info.status !== info.expectedStatus)
+        for (const context of opened)
+          for (const page of context.pages()) {
+            const snapshot = await page
+              .locator("body")
+              .ariaSnapshot({ timeout: 2_000 })
+              .catch(() => "(no snapshot)");
+            console.log(`--- ${page.url()}\n${snapshot.slice(0, 6_000)}`);
+          }
+      await Promise.all(opened.map((context) => context.close()));
     },
     { auto: true },
   ],
