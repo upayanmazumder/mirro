@@ -31,11 +31,12 @@ type (
 		codec   *pagination.Codec
 		limiter Limiter
 		sync    Reverter
+		threads Threads
 	}
 )
 
-func NewService(pool *pgxpool.Pool, codec *pagination.Codec, limiter Limiter, sync Reverter) *Service {
-	return &Service{pool: pool, codec: codec, limiter: limiter, sync: sync}
+func NewService(pool *pgxpool.Pool, codec *pagination.Codec, limiter Limiter, sync Reverter, threads Threads) *Service {
+	return &Service{pool: pool, codec: codec, limiter: limiter, sync: sync, threads: threads}
 }
 
 type Audio struct {
@@ -45,7 +46,7 @@ type Audio struct {
 
 func (s *Service) Create(ctx context.Context, boardID, userID uuid.UUID, input map[string]any, audio *Audio) (apigen.AiJob, error) {
 	kind, ok := input["kind"].(string)
-	if !ok || (kind != "cluster" && kind != "diagram" && kind != "summary") {
+	if !ok || (kind != "cluster" && kind != "diagram" && kind != "summary" && kind != "critique" && kind != "voice") {
 		return apigen.AiJob{}, apperr.ValidationError()
 	}
 	allowed, err := s.limiter.Allow(ctx, "ai-jobs", boardID.String(), 10, 10*time.Minute)

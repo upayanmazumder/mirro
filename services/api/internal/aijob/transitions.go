@@ -94,7 +94,11 @@ func (s *Service) Revert(ctx context.Context, id uuid.UUID) (apigen.RevertResult
 		if current.Status != "succeeded" || len(current.Changeset) == 0 {
 			return apperr.NotRevertible()
 		}
-		result.Reverted, result.SkippedConflicts, err = s.sync.RevertChangeset(ctx, uuid.UUID(current.BoardID.Bytes), string(current.Changeset), "ai-revert:"+id.String())
+		if current.Kind == "critique" {
+			result, err = s.revertThreads(ctx, current.Changeset)
+		} else {
+			result.Reverted, result.SkippedConflicts, err = s.sync.RevertChangeset(ctx, uuid.UUID(current.BoardID.Bytes), string(current.Changeset), "ai-revert:"+id.String())
+		}
 		if err != nil {
 			return err
 		}

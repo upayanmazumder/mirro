@@ -65,6 +65,32 @@ func (h *WorkerHandler) FailAiJob(ctx context.Context, r internalapigen.FailAiJo
 	return internalapigen.FailAiJob200JSONResponse(internalJob(job)), nil
 }
 
+func (h *WorkerHandler) CreateInternalThread(ctx context.Context, r internalapigen.CreateInternalThreadRequestObject) (internalapigen.CreateInternalThreadResponseObject, error) {
+	if r.Body == nil {
+		return nil, apperr.ValidationError()
+	}
+	thread, err := h.service.CreateThread(ctx, r.BoardId, apigen.ThreadInput(*r.Body))
+	if err != nil {
+		return nil, err
+	}
+	comments := make([]internalapigen.Comment, len(thread.Comments))
+	for i, comment := range thread.Comments {
+		comments[i] = internalapigen.Comment(comment)
+	}
+	return internalapigen.CreateInternalThread201JSONResponse{
+		Id: thread.Id, BoardId: thread.BoardId, ObjectId: thread.ObjectId,
+		AnchorX: thread.AnchorX, AnchorY: thread.AnchorY, ResolvedAt: thread.ResolvedAt,
+		CreatedBy: thread.CreatedBy, CreatedAt: thread.CreatedAt, Comments: comments,
+	}, nil
+}
+
+func (h *WorkerHandler) DeleteInternalThread(ctx context.Context, r internalapigen.DeleteInternalThreadRequestObject) (internalapigen.DeleteInternalThreadResponseObject, error) {
+	if err := h.service.DeleteThread(ctx, r.ThreadId); err != nil {
+		return nil, err
+	}
+	return internalapigen.DeleteInternalThread204Response{}, nil
+}
+
 func (h *WorkerHandler) GetAiJobAudio(ctx context.Context, r internalapigen.GetAiJobAudioRequestObject) (internalapigen.GetAiJobAudioResponseObject, error) {
 	audio, err := h.service.Audio(ctx, r.Id)
 	if err != nil {

@@ -80,6 +80,7 @@ type fixture struct {
 	public, internal http.Handler
 	board            uuid.UUID
 	sync             *reverter
+	threads          *threadStore
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -115,17 +116,19 @@ func newFixture(t *testing.T) *fixture {
 		}
 	}
 	sync := &reverter{}
-	service := aijob.NewService(pool, pagination.NewCodec("test-cursor"), ratelimit.New(cache.Client), sync)
+	threads := &threadStore{items: map[uuid.UUID]apigen.Thread{}}
+	service := aijob.NewService(pool, pagination.NewCodec("test-cursor"), ratelimit.New(cache.Client), sync, threads)
 	logger := slog.New(slog.DiscardHandler)
 	handler, err := httpapi.New(config.Config{}, httpapi.Dependencies{Auth: resolver{users: users}, AIJob: aijob.NewHandler(service, authz.New(pool)), Database: pool}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	internal, err := httpapi.Internal(logger, "test-internal-token", httpapi.InternalDependencies{AIWorker: aijob.NewWorkerHandler(service)})
+	worker := aijob.NewWorkerHandler(service)
+	internal, err := httpapi.Internal(logger, "test-internal-token", httpapi.InternalDependencies{AIWorker: worker, Threads: worker})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{pool: pool, public: handler, internal: internal, board: board, sync: sync}
+	return &fixture{pool: pool, public: handler, internal: internal, board: board, sync: sync, threads: threads}
 }
 
 func request(t *testing.T, handler http.Handler, method, path, token, body string) *httptest.ResponseRecorder {

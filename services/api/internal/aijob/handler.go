@@ -52,18 +52,23 @@ func (h *Handler) CreateAiJob(ctx context.Context, r apigen.CreateAiJobRequestOb
 	if err != nil {
 		return nil, err
 	}
-	if r.JSONBody == nil {
+	var input map[string]any
+	var audio *Audio
+	if r.MultipartBody != nil {
+		input, audio, err = voiceInput(r.MultipartBody)
+	} else if r.JSONBody != nil {
+		var payload []byte
+		payload, err = json.Marshal(r.JSONBody)
+		if err == nil {
+			err = json.Unmarshal(payload, &input)
+		}
+	} else {
 		return nil, apperr.ValidationError()
 	}
-	payload, err := json.Marshal(r.JSONBody)
 	if err != nil {
 		return nil, err
 	}
-	var input map[string]any
-	if err = json.Unmarshal(payload, &input); err != nil {
-		return nil, err
-	}
-	job, err := h.service.Create(ctx, r.BoardId, userID, input, nil)
+	job, err := h.service.Create(ctx, r.BoardId, userID, input, audio)
 	return apigen.CreateAiJob202JSONResponse(job), err
 }
 
