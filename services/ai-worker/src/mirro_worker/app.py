@@ -10,6 +10,7 @@ from valkey.asyncio import Valkey
 
 from mirro_worker.clients.board_sync import BoardSync, GrpcBoardSync
 from mirro_worker.clients.internal_api import HttpInternalApi, InternalApi
+from mirro_worker.clients.transcription import WhisperTranscriber
 from mirro_worker.config import Config, ConfigError
 from mirro_worker.features import build_features
 from mirro_worker.features.base import Feature
@@ -108,6 +109,9 @@ def build_app(
             internal_api,
             board_sync,
             embedder=embedder,
+            transcriber=WhisperTranscriber(
+                config.whisper_model, config.model_cache_dir
+            ),
         )
     return WorkerApp(
         config,

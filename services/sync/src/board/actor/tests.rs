@@ -70,6 +70,9 @@ impl BoardStore for MemoryStore {
         self.saved.notify_one();
         Ok(Uuid::new_v4())
     }
+    async fn load_version(&self, _: Uuid, _: Uuid) -> Result<Vec<u8>, StoreError> {
+        Err(StoreError::VersionNotFound)
+    }
     async fn ready(&self) -> bool {
         !self.fail.load(Ordering::SeqCst)
     }

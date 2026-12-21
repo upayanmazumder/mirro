@@ -1,0 +1,14 @@
+{{- if .Values.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sync
+  labels:
+    {{- include "mirro.componentLabels" (dict "root" . "component" "sync") | nindent 4 }}
+spec:
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      {{- include "mirro.selectorLabels" (dict "root" . "component" "sync") | nindent 6 }}
+{{- end }}

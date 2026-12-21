@@ -1,16 +1,17 @@
 import { bounds, unionBounds } from "@mirro/board-model";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import * as Y from "yjs";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type * as Y from "yjs";
 import { useStore } from "zustand";
 import { debounce } from "../../lib/timing";
+import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import type { Theme } from "./draw";
 import { attachInput } from "./input";
+import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
-import { loadCamera, saveCamera } from "./persist";
+import { saveCamera } from "./persist";
 import { Renderer } from "./renderer";
-import { Scene } from "./scene";
-import { createCanvasStore } from "./store";
+import { createCanvasSession, type CanvasSession } from "./session";
 import { TextEditor } from "./TextEditor";
 import { ToolRail } from "./ToolRail";
 import { ZoomControls } from "./ZoomControls";
@@ -21,6 +22,8 @@ interface BoardCanvasProps {
   canEdit: boolean;
   /** The board document. Without it the canvas edits a local document. */
   doc?: Y.Doc;
+  /** The state that the canvas shares with the Objects panel. Without it the canvas makes its own. */
+  session?: CanvasSession;
   /**
    * Renders a DOM layer over the canvas, such as remote cursors and selections.
    * A canvas point (px, py) shows at ((px - x) * zoom, (py - y) * zoom) in the layer.
@@ -53,13 +56,16 @@ export function BoardCanvas({
   userId,
   canEdit,
   doc: shared,
+  session: given,
   layer,
 }: BoardCanvasProps) {
-  const [doc] = useState(() => shared ?? new Y.Doc());
-  const [scene] = useState(() => new Scene(doc));
-  const [store] = useState(() => createCanvasStore(loadCamera(boardId)));
+  const [own] = useState(() => createCanvasSession(boardId, shared));
+  const session = given ?? own;
+  const { doc, scene, store, undo } = session;
   const [overlay] = useState(emptyOverlay);
-  const host = useRef<HTMLElement>(null);
+  const [message, setMessage] = useState("");
+  const help = useId();
+  const { host } = session;
   const base = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
@@ -70,6 +76,11 @@ export function BoardCanvas({
     if (element === null || base.current === null || top.current === null)
       return;
     const disconnect = scene.connect();
+    const disconnectUndo = undo.connect();
+    // The live region only speaks when its text changes, so a repeated summary gets a different ending.
+    const announce = (text: string) =>
+      setMessage((previous) => (previous === text ? `${text}\u00a0` : text));
+    const stopAnnouncer = watchRemoteChanges(doc, announce);
     const renderer = new Renderer(
       base.current,
       top.current,
@@ -100,9 +111,13 @@ export function BoardCanvas({
       overlay,
       userId,
       canEdit,
+      undo,
+      announce,
     });
     return () => {
       detach();
+      stopAnnouncer();
+      disconnectUndo();
       stopStore();
       save.flush();
       stopScene();
@@ -110,26 +125,25 @@ export function BoardCanvas({
       renderer.dispose();
       disconnect();
     };
-  }, [boardId, canEdit, doc, overlay, scene, store, userId]);
+  }, [boardId, canEdit, doc, host, overlay, scene, store, undo, userId]);
 
   const zoomBy = (factor: number) => {
-    const { camera, setCamera } = store.getState();
+    const { camera } = store.getState();
     const element = host.current;
     if (element === null) return;
     const middle = { x: element.clientWidth / 2, y: element.clientHeight / 2 };
-    setCamera(zoomAt(camera, middle, camera.zoom * factor));
+    animateCamera(store, zoomAt(camera, middle, camera.zoom * factor));
   };
   const fit = () => {
     const element = host.current;
     if (element === null) return;
     const box = unionBounds(scene.all().map(bounds));
-    store
-      .getState()
-      .setCamera(
-        box === null
-          ? DEFAULT_CAMERA
-          : fitRect(box, element.clientWidth, element.clientHeight),
-      );
+    animateCamera(
+      store,
+      box === null
+        ? DEFAULT_CAMERA
+        : fitRect(box, element.clientWidth, element.clientHeight),
+    );
   };
 
   return (
@@ -137,9 +151,24 @@ export function BoardCanvas({
       <ToolRail store={store} canEdit={canEdit} />
       <section
         ref={host}
+        role="application"
+        aria-roledescription="whiteboard"
         aria-label="Canvas"
-        className="bg-paper relative min-w-0 flex-1 touch-none overflow-hidden select-none"
+        aria-describedby={help}
+        tabIndex={0}
+        data-canvas-keys
+        className="bg-paper relative min-w-0 flex-1 touch-none overflow-hidden outline-offset-[-2px] select-none"
       >
+        <p id={help} hidden>
+          Use the Objects panel to find objects. Press Enter on an object there
+          to show it here. Press the arrow keys to move the selected object 8
+          pixels. Hold Shift to move it 1 pixel. Press Enter to edit its text.
+          Press Delete to remove it. Press Control Z to undo and Control Shift Z
+          to redo. Press Escape to clear the selection.
+        </p>
+        <p role="status" className="sr-only">
+          {message}
+        </p>
         <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
         <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
         {layer === undefined ? null : (

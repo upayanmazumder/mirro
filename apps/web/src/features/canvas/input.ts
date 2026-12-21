@@ -10,6 +10,7 @@ import { startSelect } from "./select-tool";
 import { runShortcut } from "./shortcuts";
 import type { CanvasStore } from "./store";
 import type { ToolId } from "./tools";
+import type { AppUndoStack } from "./undo";
 
 export interface InputOptions {
   surface: HTMLElement;
@@ -20,6 +21,8 @@ export interface InputOptions {
   overlay: OverlayState;
   userId: string;
   canEdit: boolean;
+  undo: AppUndoStack;
+  announce: (message: string) => void;
 }
 
 /** Pixels per wheel line, for mice that report wheel deltas in lines. */
@@ -45,10 +48,28 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+/** Keys go to the canvas when focus is on the page body, or on an element marked data-canvas-keys. */
+function inCanvas(target: EventTarget | null): boolean {
+  return (
+    target === document.body ||
+    (target instanceof Element && target.closest("[data-canvas-keys]") !== null)
+  );
+}
+
 /** Connects pointer, wheel, and keyboard input to the tools. Returns a function that disconnects it. */
 export function attachInput(options: InputOptions): () => void {
-  const { surface, doc, scene, store, renderer, overlay, userId, canEdit } =
-    options;
+  const {
+    surface,
+    doc,
+    scene,
+    store,
+    renderer,
+    overlay,
+    userId,
+    canEdit,
+    undo,
+    announce,
+  } = options;
   let gesture: Gesture | null = null;
   let panFrom: Point | null = null;
   let spaceHeld = false;
@@ -141,7 +162,7 @@ export function attachInput(options: InputOptions): () => void {
 
   const onKey = (event: KeyboardEvent) => {
     if (isTyping(event.target) || event.defaultPrevented) return;
-    if (event.key === " ") {
+    if (event.key === " " && inCanvas(event.target)) {
       event.preventDefault();
       spaceHeld = true;
       return;
@@ -150,7 +171,16 @@ export function attachInput(options: InputOptions): () => void {
       gesture?.cancel();
       gesture = null;
     }
-    runShortcut(event, { doc, scene, store, userId, canEdit });
+    runShortcut(event, {
+      doc,
+      scene,
+      store,
+      userId,
+      canEdit,
+      undo,
+      announce,
+      inCanvas: inCanvas(event.target),
+    });
     renderer.invalidate();
   };
   const onKeyUp = (event: KeyboardEvent) => {

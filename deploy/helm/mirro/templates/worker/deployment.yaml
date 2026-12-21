@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-worker
+  labels:
+    {{- include "mirro.componentLabels" (dict "root" . "component" "ai-worker") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.worker }}
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "mirro.selectorLabels" (dict "root" . "component" "ai-worker") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mirro.componentLabels" (dict "root" . "component" "ai-worker") | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      {{- include "mirro.affinity" (dict "root" . "component" "ai-worker") | nindent 6 }}
+      securityContext:
+        {{- include "mirro.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: ai-worker
+          image: {{ include "mirro.image" .Values.images.worker }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 8082
+            - name: metrics
+              containerPort: 9090
+          envFrom:
+            {{- include "mirro.envFrom" . | nindent 12 }}
+          env:
+            {{- include "mirro.instanceEnv" . | nindent 12 }}
+          securityContext:
+            {{- include "mirro.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.worker | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            periodSeconds: 30
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

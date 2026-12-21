@@ -17,10 +17,7 @@ import { HistoryPanel } from "../history/HistoryPanel";
 import { useHistoryEvents } from "../history/useHistoryEvents";
 import { PeopleList } from "../presence/PeopleList";
 import { ConnectionStatus } from "../realtime/ConnectionStatus";
-import {
-  useBoardRealtime,
-  type BoardRealtime,
-} from "../realtime/useBoardRealtime";
+import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
@@ -33,12 +30,21 @@ interface BoardShellProps {
    * The route passes it, so boards does not import canvas internals.
    */
   canvas: (view: { canEdit: boolean; realtime: BoardRealtime }) => ReactNode;
+  /** The realtime doc, which the route opens. It is null until the doc opens. */
+  realtime: BoardRealtime | null;
+  /** The content of the Objects tab, which the route also passes. */
+  objects: ReactNode;
 }
 
-export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
+export function BoardShell({
+  boardId,
+  user,
+  canvas,
+  objects,
+  realtime,
+}: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
-  const realtime = useBoardRealtime(boardId);
   useHistoryEvents(boardId, realtime?.provider ?? null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tab, setTab] = useState<PanelTab>("objects");
@@ -117,6 +123,7 @@ export function BoardShell({ boardId, user, canvas }: BoardShellProps) {
               canRestore={can("version.restore")}
             />
           }
+          objects={objects}
         />
       </div>
     </div>
