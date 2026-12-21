@@ -45,3 +45,12 @@ sql:
         out: internal/member/db
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations/00001_initial.sql
+    queries: internal/sharelink/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/sharelink/db
+        sql_package: pgx/v5
+        emit_empty_slices: true
