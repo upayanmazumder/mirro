@@ -46,6 +46,8 @@ paths:
     $ref: ./paths/health_ready.yaml
   /api/config:
     $ref: ./paths/config.yaml
+  /api/templates:
+    $ref: ./paths/templates.yaml
   /api/auth/signup:
     $ref: ./paths/auth_signup.yaml
   /api/auth/login:

@@ -25,6 +25,7 @@ type ShareLink interface {
 }
 
 type Board interface {
+	ListTemplates(context.Context, apigen.ListTemplatesRequestObject) (apigen.ListTemplatesResponseObject, error)
 	ListBoards(context.Context, apigen.ListBoardsRequestObject) (apigen.ListBoardsResponseObject, error)
 	CreateBoard(context.Context, apigen.CreateBoardRequestObject) (apigen.CreateBoardResponseObject, error)
 	GetBoard(context.Context, apigen.GetBoardRequestObject) (apigen.GetBoardResponseObject, error)
