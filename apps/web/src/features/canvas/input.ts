@@ -1,0 +1,185 @@
+import type { Point } from "@mirro/board-model";
+import type * as Y from "yjs";
+import { panBy, toCanvas, wheelZoomFactor, zoomAt } from "./camera";
+import { startConnector, startShape } from "./create-tool";
+import { idle, type Gesture, type Pointer, type ToolContext } from "./gesture";
+import type { OverlayState } from "./overlay";
+import type { Renderer } from "./renderer";
+import type { Scene } from "./scene";
+import { startSelect } from "./select-tool";
+import { runShortcut } from "./shortcuts";
+import type { CanvasStore } from "./store";
+import type { ToolId } from "./tools";
+
+export interface InputOptions {
+  surface: HTMLElement;
+  doc: Y.Doc;
+  scene: Scene;
+  store: CanvasStore;
+  renderer: Renderer;
+  overlay: OverlayState;
+  userId: string;
+  canEdit: boolean;
+}
+
+/** Pixels per wheel line, for mice that report wheel deltas in lines. */
+const LINE_PIXELS = 16;
+
+const CURSORS: Partial<Record<ToolId, string>> = {
+  pan: "grab",
+  select: "default",
+};
+
+function startTool(ctx: ToolContext, tool: ToolId, pointer: Pointer): Gesture {
+  if (tool === "select" || !ctx.canEdit) return startSelect(ctx, pointer);
+  if (tool === "connector") return startConnector(ctx, pointer);
+  if (tool === "pan") return idle;
+  return startShape(ctx, tool, pointer);
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
+}
+
+/** Connects pointer, wheel, and keyboard input to the tools. Returns a function that disconnects it. */
+export function attachInput(options: InputOptions): () => void {
+  const { surface, doc, scene, store, renderer, overlay, userId, canEdit } =
+    options;
+  let gesture: Gesture | null = null;
+  let panFrom: Point | null = null;
+  let spaceHeld = false;
+
+  const local = (event: MouseEvent): Point => {
+    const box = surface.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  };
+  const pointer = (event: PointerEvent): Pointer => ({
+    point: toCanvas(store.getState().camera, local(event)),
+    shift: event.shiftKey,
+    alt: event.altKey,
+  });
+  const context = (): ToolContext => {
+    const state = store.getState();
+    return {
+      doc,
+      scene,
+      userId,
+      canEdit,
+      overlay,
+      zoom: state.camera.zoom,
+      selection: state.selection,
+      select: state.select,
+      setTool: state.setTool,
+      edit: state.edit,
+    };
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (gesture !== null || panFrom !== null) return;
+    const { tool } = store.getState();
+    if (
+      event.button === 1 ||
+      (event.button === 0 && (tool === "pan" || spaceHeld))
+    ) {
+      event.preventDefault();
+      panFrom = local(event);
+    } else if (event.button === 0) {
+      gesture = startTool(context(), tool, pointer(event));
+    } else return;
+    surface.setPointerCapture(event.pointerId);
+    renderer.invalidate();
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    if (panFrom !== null) {
+      const next = local(event);
+      const { camera, setCamera } = store.getState();
+      setCamera(panBy(camera, next.x - panFrom.x, next.y - panFrom.y));
+      panFrom = next;
+    } else if (gesture !== null) {
+      gesture.move(pointer(event));
+      renderer.invalidate();
+    }
+  };
+  const onPointerUp = (event: PointerEvent) => {
+    if (gesture !== null) {
+      if (event.type === "pointercancel") gesture.cancel();
+      else gesture.end(pointer(event));
+    }
+    gesture = null;
+    panFrom = null;
+    renderer.invalidate();
+  };
+  const onDoubleClick = (event: MouseEvent) => {
+    const state = store.getState();
+    const hit = scene.hitAt(
+      toCanvas(state.camera, local(event)),
+      4 / state.camera.zoom,
+    );
+    if (!canEdit || hit === null || hit.type === "connector") return;
+    state.select([hit.id]);
+    state.edit(hit.id);
+  };
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    const unit =
+      event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PIXELS : 1;
+    const { camera, setCamera } = store.getState();
+    if (event.ctrlKey || event.metaKey)
+      setCamera(
+        zoomAt(
+          camera,
+          local(event),
+          camera.zoom * wheelZoomFactor(event.deltaY * unit),
+        ),
+      );
+    else setCamera(panBy(camera, -event.deltaX * unit, -event.deltaY * unit));
+  };
+
+  const onKey = (event: KeyboardEvent) => {
+    if (isTyping(event.target) || event.defaultPrevented) return;
+    if (event.key === " ") {
+      event.preventDefault();
+      spaceHeld = true;
+      return;
+    }
+    if (event.key === "Escape") {
+      gesture?.cancel();
+      gesture = null;
+    }
+    runShortcut(event, { doc, scene, store, userId, canEdit });
+    renderer.invalidate();
+  };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === " ") spaceHeld = false;
+  };
+
+  const unsubscribe = store.subscribe((state) => {
+    surface.style.cursor = CURSORS[state.tool] ?? "crosshair";
+    renderer.invalidate();
+  });
+  surface.style.cursor = CURSORS[store.getState().tool] ?? "crosshair";
+  surface.addEventListener("pointerdown", onPointerDown);
+  surface.addEventListener("pointermove", onPointerMove);
+  surface.addEventListener("pointerup", onPointerUp);
+  surface.addEventListener("pointercancel", onPointerUp);
+  surface.addEventListener("dblclick", onDoubleClick);
+  surface.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("keyup", onKeyUp);
+  return () => {
+    gesture?.cancel();
+    unsubscribe();
+    surface.removeEventListener("pointerdown", onPointerDown);
+    surface.removeEventListener("pointermove", onPointerMove);
+    surface.removeEventListener("pointerup", onPointerUp);
+    surface.removeEventListener("pointercancel", onPointerUp);
+    surface.removeEventListener("dblclick", onDoubleClick);
+    surface.removeEventListener("wheel", onWheel);
+    window.removeEventListener("keydown", onKey);
+    window.removeEventListener("keyup", onKeyUp);
+  };
+}

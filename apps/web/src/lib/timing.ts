@@ -35,3 +35,34 @@ export function debounce<TArgs extends unknown[]>(
   };
   return debounced;
 }
+
+/** Runs `fn` at most once per animation frame with the latest arguments. */
+export function throttleRaf<TArgs extends unknown[]>(
+  fn: (...args: TArgs) => void,
+): Debounced<TArgs> {
+  let frame: number | undefined;
+  let pending: TArgs | undefined;
+
+  const run = () => {
+    frame = undefined;
+    if (!pending) return;
+    const args = pending;
+    pending = undefined;
+    fn(...args);
+  };
+
+  const throttled = (...args: TArgs) => {
+    pending = args;
+    frame ??= requestAnimationFrame(run);
+  };
+  throttled.cancel = () => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    pending = undefined;
+  };
+  throttled.flush = () => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    run();
+  };
+  return throttled;
+}
