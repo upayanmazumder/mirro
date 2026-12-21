@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { debounce } from "./timing";
+import { debounce, throttleRaf } from "./timing";
 
 describe("debounce", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -39,5 +39,52 @@ describe("debounce", () => {
     debounced.cancel();
     vi.advanceTimersByTime(1000);
     expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+describe("throttleRaf", () => {
+  let frames: FrameRequestCallback[] = [];
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      frames[id - 1] = () => undefined;
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const tick = () => {
+    const due = frames;
+    frames = [];
+    for (const frame of due) frame(0);
+  };
+
+  it("runs once per frame with the latest arguments", () => {
+    const fn = vi.fn();
+    const throttled = throttleRaf(fn);
+    throttled(1);
+    throttled(2);
+    expect(fn).not.toHaveBeenCalled();
+    tick();
+    expect(fn).toHaveBeenCalledExactlyOnceWith(2);
+    throttled(3);
+    tick();
+    expect(fn).toHaveBeenLastCalledWith(3);
+  });
+
+  it("runs at once on flush and drops the call on cancel", () => {
+    const fn = vi.fn();
+    const throttled = throttleRaf(fn);
+    throttled(1);
+    throttled.flush();
+    expect(fn).toHaveBeenCalledExactlyOnceWith(1);
+    throttled(2);
+    throttled.cancel();
+    tick();
+    throttled.flush();
+    expect(fn).toHaveBeenCalledOnce();
   });
 });

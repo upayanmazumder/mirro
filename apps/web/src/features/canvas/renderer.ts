@@ -1,0 +1,155 @@
+import { connectorPath, type ShapeObject } from "@mirro/board-model";
+import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
+import { viewport, zoomBucket, type Camera } from "./camera";
+import { paintConnector, paintShape, type Theme } from "./draw";
+import { paintOverlay, type OverlayState } from "./overlay";
+import type { Scene } from "./scene";
+
+export interface RenderState {
+  camera: Camera;
+  selection: readonly string[];
+  editing: string | null;
+  overlay: OverlayState;
+}
+
+/** Room around a cached shape for its stroke, in canvas units. */
+const PAD = 2;
+/** Larger bitmaps cost more memory than they save, so such shapes paint directly. */
+const MAX_BITMAP_SIDE = 4096;
+
+function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  return canvas.getContext("2d");
+}
+
+/**
+ * Paints the base canvas from cached shape bitmaps and the overlay canvas from gesture state.
+ * It paints on the next animation frame, and only after something marked it dirty.
+ */
+export class Renderer {
+  private readonly cache = new LruCache<HTMLCanvasElement>(MAX_CACHE_BYTES);
+  private frame: number | undefined;
+  private width = 0;
+  private height = 0;
+  private ratio = 1;
+
+  constructor(
+    private readonly base: HTMLCanvasElement,
+    private readonly top: HTMLCanvasElement,
+    private readonly scene: Scene,
+    private readonly state: () => RenderState,
+    private readonly theme: Theme,
+  ) {}
+
+  get size(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  resize(width: number, height: number, ratio: number): void {
+    this.width = width;
+    this.height = height;
+    this.ratio = ratio;
+    for (const canvas of [this.base, this.top]) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    this.invalidate();
+  }
+
+  /** Drops the cached bitmaps of changed objects. */
+  forget(ids: Iterable<string>): void {
+    for (const id of ids) this.cache.deletePrefix(`${id}|`);
+    this.invalidate();
+  }
+
+  invalidate(): void {
+    this.frame ??= requestAnimationFrame(() => {
+      this.frame = undefined;
+      this.paint();
+    });
+  }
+
+  dispose(): void {
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    this.cache.clear();
+  }
+
+  private paint(): void {
+    const state = this.state();
+    const { camera } = state;
+    const base = context(this.base);
+    const top = context(this.top);
+    if (base === null || top === null) return;
+    const scale = camera.zoom * this.ratio;
+    base.setTransform(1, 0, 0, 1, 0, 0);
+    base.clearRect(0, 0, this.base.width, this.base.height);
+    base.setTransform(scale, 0, 0, scale, -camera.x * scale, -camera.y * scale);
+    for (const object of this.scene.inRect(
+      viewport(camera, this.width, this.height),
+    )) {
+      if (object.type === "connector")
+        paintConnector(
+          base,
+          connectorPath(object, this.scene.get),
+          this.theme.ink,
+        );
+      else this.paintCached(base, object, scale, state.editing !== object.id);
+    }
+    top.setTransform(1, 0, 0, 1, 0, 0);
+    top.clearRect(0, 0, this.top.width, this.top.height);
+    top.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    const selected = state.selection.flatMap((id) => this.scene.get(id) ?? []);
+    paintOverlay(
+      top,
+      camera,
+      selected,
+      this.scene.get,
+      state.overlay,
+      this.theme,
+    );
+  }
+
+  private bitmap(
+    object: ShapeObject,
+    bucket: number,
+    showText: boolean,
+  ): HTMLCanvasElement | null {
+    const width = Math.ceil((object.w + PAD * 2) * bucket);
+    const height = Math.ceil((object.h + PAD * 2) * bucket);
+    if (width > MAX_BITMAP_SIDE || height > MAX_BITMAP_SIDE) return null;
+    // The style joins the hash, so a color change also makes a new bitmap.
+    const content = textHash(
+      `${object.type}|${showText ? object.text : ""}|${JSON.stringify(object.style)}`,
+    );
+    const key = cacheKey(object.id, content, object.w, object.h, bucket);
+    const cached = this.cache.get(key);
+    if (cached !== undefined) return cached;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = context(canvas);
+    if (ctx === null) return null;
+    ctx.scale(bucket, bucket);
+    ctx.translate(PAD, PAD);
+    paintShape(ctx, object, this.theme, showText);
+    this.cache.set(key, canvas, width * height * 4);
+    return canvas;
+  }
+
+  private paintCached(
+    ctx: CanvasRenderingContext2D,
+    object: ShapeObject,
+    scale: number,
+    showText: boolean,
+  ): void {
+    ctx.save();
+    ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
+    ctx.rotate((object.rotation * Math.PI) / 180);
+    ctx.translate(-object.w / 2, -object.h / 2);
+    const bitmap = this.bitmap(object, zoomBucket(scale), showText);
+    if (bitmap === null) paintShape(ctx, object, this.theme, showText);
+    else
+      ctx.drawImage(bitmap, -PAD, -PAD, object.w + PAD * 2, object.h + PAD * 2);
+    ctx.restore();
+  }
+}
