@@ -1,12 +1,45 @@
 package config
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"maps"
 	"testing"
 )
 
+func encodePrivateKey(t *testing.T, private ed25519.PrivateKey) string {
+	t.Helper()
+	der, err := x509.MarshalPKCS8PrivateKey(private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+}
+
+func encodePublicKey(t *testing.T, public ed25519.PublicKey) string {
+	t.Helper()
+	der, err := x509.MarshalPKIXPublicKey(public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}))
+}
+
+func testKeys(t *testing.T) (string, string) {
+	t.Helper()
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return encodePrivateKey(t, private), encodePublicKey(t, public)
+}
+
 func TestParse(t *testing.T) {
-	valid := map[string]string{"MIRRO_DATABASE_URL": "postgres://mirro:mirro@localhost/mirro", "MIRRO_VALKEY_URL": "redis://localhost:6379", "MIRRO_INTERNAL_TOKEN": "test-token", "MIRRO_REALTIME_TICKET_SECRET": "test-secret", "MIRRO_CURSOR_KEY": "test-cursor"}
+	privateKey, publicKey := testKeys(t)
+	valid := map[string]string{"MIRRO_DATABASE_URL": "postgres://mirro:mirro@localhost/mirro", "MIRRO_VALKEY_URL": "redis://localhost:6379", "MIRRO_INTERNAL_TOKEN": "test-token", "MIRRO_REALTIME_TICKET_SECRET": "test-secret", "MIRRO_CURSOR_KEY": "test-cursor", "MIRRO_ACCESS_TOKEN_KEY": privateKey}
 	for _, tc := range []struct {
 		name, key, value string
 		fail             bool
@@ -30,6 +63,16 @@ func TestParse(t *testing.T) {
 		{"github", "MIRRO_GITHUB_CLIENT_ID", "client", true},
 		{"otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "file:///tmp/traces", true},
 		{"valid-otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318", false},
+		{"missing-access-key", "MIRRO_ACCESS_TOKEN_KEY", "", true},
+		{"invalid-access-key", "MIRRO_ACCESS_TOKEN_KEY", "not-base64", true},
+		{"public-key-as-private", "MIRRO_ACCESS_TOKEN_KEY", publicKey, true},
+		{"previous-key", "MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY", publicKey, false},
+		{"invalid-previous-key", "MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY", "not-base64", true},
+		{"private-key-as-previous", "MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY", privateKey, true},
+		{"access-ttl", "MIRRO_ACCESS_TOKEN_TTL", "soon", true},
+		{"access-ttl-zero", "MIRRO_ACCESS_TOKEN_TTL", "0s", true},
+		{"refresh-ttl", "MIRRO_REFRESH_TOKEN_TTL", "-1h", true},
+		{"valid-ttl", "MIRRO_ACCESS_TOKEN_TTL", "5s", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env := map[string]string{}
@@ -43,6 +86,9 @@ func TestParse(t *testing.T) {
 			}
 			if !tc.fail && cfg.HTTPAddr != ":8080" {
 				t.Fatal(cfg.HTTPAddr)
+			}
+			if !tc.fail && tc.name == "valid-ttl" && cfg.AccessTokenTTL.String() != "5s" {
+				t.Fatal(cfg.AccessTokenTTL)
 			}
 		})
 	}

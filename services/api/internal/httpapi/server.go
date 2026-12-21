@@ -7,37 +7,71 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/google/uuid"
 	middleware "github.com/oapi-codegen/nethttp-middleware"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen/spec"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
+	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/config"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
 )
 
 type (
-	Pinger       interface{ Ping(context.Context) error }
-	Dependencies struct{ Postgres, Valkey, Sync Pinger }
-	Server       struct {
+	Pinger interface{ Ping(context.Context) error }
+	Auth   interface {
+		Signup(context.Context, apigen.SignupRequestObject) (apigen.SignupResponseObject, error)
+		Login(context.Context, apigen.LoginRequestObject) (apigen.LoginResponseObject, error)
+		Refresh(context.Context, apigen.RefreshRequestObject) (apigen.RefreshResponseObject, error)
+		Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error)
+		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
+		Resolve(context.Context, string) (auth.Identity, error)
+	}
+	Dependencies struct {
+		Postgres, Valkey, Sync Pinger
+		Auth                   Auth
+		Database               idempotency.Queryer
+	}
+	Server struct {
 		unimplemented
+		Auth
 		dependencies Dependencies
 		config       config.Config
 	}
 )
+
+var publicRoutes = map[string]struct{}{
+	"GET /api/health/live":          {},
+	"GET /api/health/ready":         {},
+	"GET /api/config":               {},
+	"POST /api/auth/signup":         {},
+	"POST /api/auth/login":          {},
+	"POST /api/auth/refresh":        {},
+	"POST /api/auth/logout":         {},
+	"GET /api/auth/github/start":    {},
+	"GET /api/auth/github/callback": {},
+	"POST /api/eval/session":        {},
+}
 
 func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handler, error) {
 	document, err := openapi3.NewLoader().LoadFromData(spec.Public)
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
 	responseError := func(w http.ResponseWriter, r *http.Request, err error) { writeError(logger, w, r, err) }
 	strict := apigen.NewStrictHandlerWithOptions(server, []apigen.StrictMiddlewareFunc{recordOperation}, apigen.StrictHTTPServerOptions{RequestErrorHandlerFunc: requestError, ResponseErrorHandlerFunc: responseError})
 	routes := apigen.HandlerWithOptions(strict, apigen.StdHTTPServerOptions{ErrorHandlerFunc: requestError})
+	handler := withRequest(routes)
+	if deps.Database != nil {
+		handler = idempotency.NewMiddleware(deps.Database, logger, userIDFromContext, responseError).Wrap(handler)
+	}
+	handler = authenticate(server.Auth, logger, handler)
 	validator := middleware.OapiRequestValidatorWithOptions(document, &middleware.Options{DoNotValidateServers: true, Options: openapi3filter.Options{AuthenticationFunc: func(context.Context, *openapi3filter.AuthenticationInput) error { return nil }, MultiError: true}, ErrorHandlerWithOpts: func(_ context.Context, err error, w http.ResponseWriter, r *http.Request, opts middleware.ErrorHandlerOpts) {
 		if opts.StatusCode == http.StatusNotFound {
 			writeError(logger, w, r, apperr.NotFound())
@@ -45,7 +79,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 		}
 		requestError(w, r, err)
 	}})
-	handler := validator(routes)
+	handler = validator(handler)
 	handler = bodyLimit(logger, handler)
 	handler = security(cfg, logger, handler)
 	handler = otelhttp.NewHandler(handler, "mirro-api")
@@ -61,4 +95,34 @@ func (s *Server) GetConfig(_ context.Context, _ apigen.GetConfigRequestObject) (
 
 func Internal(logger *slog.Logger) http.Handler {
 	return identify(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { writeError(logger, w, r, apperr.NotFound()) }))
+}
+
+func withRequest(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(auth.WithRequest(r.Context(), r)))
+	})
+}
+
+func authenticate(resolver Auth, logger *slog.Logger, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := publicRoutes[r.Method+" "+r.URL.Path]; ok {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if resolver == nil {
+			writeError(logger, w, r, apperr.Unauthenticated())
+			return
+		}
+		identity, err := resolver.Resolve(r.Context(), r.Header.Get("Authorization"))
+		if err != nil {
+			writeError(logger, w, r, err)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(auth.WithIdentity(r.Context(), identity)))
+	})
+}
+
+func userIDFromContext(ctx context.Context) (uuid.UUID, bool) {
+	identity, ok := auth.IdentityFrom(ctx)
+	return identity.UserID, ok
 }

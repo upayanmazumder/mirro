@@ -28,22 +28,6 @@ func (unimplemented) StartGithubSignIn(context.Context, apigen.StartGithubSignIn
 	return nil, pendingFeature{}
 }
 
-func (unimplemented) Login(context.Context, apigen.LoginRequestObject) (apigen.LoginResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) Refresh(context.Context, apigen.RefreshRequestObject) (apigen.RefreshResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) Signup(context.Context, apigen.SignupRequestObject) (apigen.SignupResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
 func (unimplemented) DeleteBoard(context.Context, apigen.DeleteBoardRequestObject) (apigen.DeleteBoardResponseObject, error) {
 	return nil, pendingFeature{}
 }
@@ -137,10 +121,6 @@ func (unimplemented) UpdateComment(context.Context, apigen.UpdateCommentRequestO
 }
 
 func (unimplemented) CreateEvalSession(context.Context, apigen.CreateEvalSessionRequestObject) (apigen.CreateEvalSessionResponseObject, error) {
-	return nil, pendingFeature{}
-}
-
-func (unimplemented) GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error) {
 	return nil, pendingFeature{}
 }
 
