@@ -1,0 +1,17 @@
+type: object
+properties:
+  id:
+    type: string
+    enum:
+      - retro
+      - user-journey
+  name:
+    type: string
+  objects:
+    type: array
+    items:
+      $ref: ./BoardObject.yaml
+required:
+  - id
+  - name
+  - objects

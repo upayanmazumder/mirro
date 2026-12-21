@@ -99,6 +99,66 @@ export const zConfig = z.object({
   github_enabled: z.boolean(),
 });
 
+export const zStyle = z.object({
+  fill: z.string().max(100).optional(),
+  stroke: z.string().max(100).optional(),
+  fontSize: z.number().gte(1).lte(1000).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+});
+
+export const zEndpoint = z.object({
+  objectId: z.string().nullable(),
+  anchor: z.enum(["top", "right", "bottom", "left", "center"]),
+  x: z.number().gte(-10000000).lte(10000000),
+  y: z.number().gte(-10000000).lte(10000000),
+});
+
+export const zBoardObject = z.object({
+  id: z.string(),
+  type: z.enum(["sticky", "rect", "ellipse", "text", "connector", "frame"]),
+  x: z.number().gte(-10000000).lte(10000000),
+  y: z.number().gte(-10000000).lte(10000000),
+  w: z.number().gte(0).lte(10000000),
+  h: z.number().gte(0).lte(10000000),
+  text: z.string().max(10000),
+  rotation: z.number().gte(-10000000).lte(10000000).optional(),
+  parent: z.string().nullish(),
+  style: zStyle.optional(),
+  from: zEndpoint.optional(),
+  to: zEndpoint.optional(),
+  z: z.string().optional(),
+  createdBy: z.uuid().optional(),
+  createdAt: z.coerce
+    .bigint()
+    .min(BigInt("-9223372036854775808"), {
+      error: "Invalid value: Expected int64 to be >= -9223372036854775808",
+    })
+    .max(BigInt("9223372036854775807"), {
+      error: "Invalid value: Expected int64 to be <= 9223372036854775807",
+    })
+    .optional(),
+  updatedAt: z.coerce
+    .bigint()
+    .min(BigInt("-9223372036854775808"), {
+      error: "Invalid value: Expected int64 to be >= -9223372036854775808",
+    })
+    .max(BigInt("9223372036854775807"), {
+      error: "Invalid value: Expected int64 to be <= 9223372036854775807",
+    })
+    .optional(),
+});
+
+export const zTemplate = z.object({
+  id: z.enum(["retro", "user-journey"]),
+  name: z.string(),
+  objects: z.array(zBoardObject),
+});
+
+export const zTemplateList = z.object({
+  items: z.array(zTemplate),
+  next_cursor: z.string().nullable(),
+});
+
 export const zSignupInput = z.object({
   email: z.email().max(254),
   password: z.string().min(10).max(128),
@@ -241,55 +301,6 @@ export const zCreatedShareLink = z.object({
 export const zRealtimeTicket = z.object({
   ticket: z.string(),
   expires_at: z.iso.datetime(),
-});
-
-export const zStyle = z.object({
-  fill: z.string().max(100).optional(),
-  stroke: z.string().max(100).optional(),
-  fontSize: z.number().gte(1).lte(1000).optional(),
-  align: z.enum(["left", "center", "right"]).optional(),
-});
-
-export const zEndpoint = z.object({
-  objectId: z.string().nullable(),
-  anchor: z.enum(["top", "right", "bottom", "left", "center"]),
-  x: z.number().gte(-10000000).lte(10000000),
-  y: z.number().gte(-10000000).lte(10000000),
-});
-
-export const zBoardObject = z.object({
-  id: z.string(),
-  type: z.enum(["sticky", "rect", "ellipse", "text", "connector", "frame"]),
-  x: z.number().gte(-10000000).lte(10000000),
-  y: z.number().gte(-10000000).lte(10000000),
-  w: z.number().gte(0).lte(10000000),
-  h: z.number().gte(0).lte(10000000),
-  text: z.string().max(10000),
-  rotation: z.number().gte(-10000000).lte(10000000).optional(),
-  parent: z.string().nullish(),
-  style: zStyle.optional(),
-  from: zEndpoint.optional(),
-  to: zEndpoint.optional(),
-  z: z.string().optional(),
-  createdBy: z.uuid().optional(),
-  createdAt: z.coerce
-    .bigint()
-    .min(BigInt("-9223372036854775808"), {
-      error: "Invalid value: Expected int64 to be >= -9223372036854775808",
-    })
-    .max(BigInt("9223372036854775807"), {
-      error: "Invalid value: Expected int64 to be <= 9223372036854775807",
-    })
-    .optional(),
-  updatedAt: z.coerce
-    .bigint()
-    .min(BigInt("-9223372036854775808"), {
-      error: "Invalid value: Expected int64 to be >= -9223372036854775808",
-    })
-    .max(BigInt("9223372036854775807"), {
-      error: "Invalid value: Expected int64 to be <= 9223372036854775807",
-    })
-    .optional(),
 });
 
 export const zObjects = z.object({
@@ -700,6 +711,11 @@ export const zGetReadinessResponse = zReadiness;
  * Successful response.
  */
 export const zGetConfigResponse = zConfig;
+
+/**
+ * Successful response.
+ */
+export const zListTemplatesResponse = zTemplateList;
 
 export const zSignupBody = zSignupInput;
 
