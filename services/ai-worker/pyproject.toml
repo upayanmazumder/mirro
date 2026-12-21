@@ -2,7 +2,17 @@
 name = "mirro-worker"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "grpcio>=1.86.1",
+    "protobuf>=7.37.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+namespace = true
 
 [dependency-groups]
 dev = [
@@ -15,6 +25,8 @@ dev = [
 [tool.ruff]
 target-version = "py314"
 src = ["src", "tests"]
+extend-exclude = ["src/mirro_worker/gen/sync"]
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
@@ -26,6 +38,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 include = ["src", "tests"]
+exclude = ["src/mirro_worker/gen/sync"]
 venvPath = "."
 venv = ".venv"
 
