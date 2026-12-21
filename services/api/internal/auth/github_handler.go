@@ -27,6 +27,7 @@ func (h *Handler) CompleteGithubSignIn(ctx context.Context, request apigen.Compl
 	if err != nil {
 		return nil, err
 	}
+	h.provision(ctx, result)
 	refresh := refreshCookieValue(result.RefreshToken, h.service.cfg.RefreshTokenTTL)
 	return githubRedirectResponse{
 		location: h.service.callbackRedirectURL(),

@@ -97,6 +97,7 @@ func (e AiJobUpdatedEventType) Valid() bool {
 const (
 	BoardTemplateRetro       BoardTemplate = "retro"
 	BoardTemplateUserJourney BoardTemplate = "user-journey"
+	BoardTemplateWelcome     BoardTemplate = "welcome"
 )
 
 // Valid indicates whether the value is a known member of the BoardTemplate enum.
@@ -105,6 +106,8 @@ func (e BoardTemplate) Valid() bool {
 	case BoardTemplateRetro:
 		return true
 	case BoardTemplateUserJourney:
+		return true
+	case BoardTemplateWelcome:
 		return true
 	default:
 		return false
@@ -283,6 +286,7 @@ func (e CommentUpdatedEventType) Valid() bool {
 const (
 	CreateBoardInputTemplateRetro       CreateBoardInputTemplate = "retro"
 	CreateBoardInputTemplateUserJourney CreateBoardInputTemplate = "user-journey"
+	CreateBoardInputTemplateWelcome     CreateBoardInputTemplate = "welcome"
 )
 
 // Valid indicates whether the value is a known member of the CreateBoardInputTemplate enum.
@@ -291,6 +295,8 @@ func (e CreateBoardInputTemplate) Valid() bool {
 	case CreateBoardInputTemplateRetro:
 		return true
 	case CreateBoardInputTemplateUserJourney:
+		return true
+	case CreateBoardInputTemplateWelcome:
 		return true
 	default:
 		return false
@@ -814,6 +820,7 @@ func (e SummaryInput1Scope) Valid() bool {
 const (
 	TemplateIdRetro       TemplateId = "retro"
 	TemplateIdUserJourney TemplateId = "user-journey"
+	TemplateIdWelcome     TemplateId = "welcome"
 )
 
 // Valid indicates whether the value is a known member of the TemplateId enum.
@@ -822,6 +829,8 @@ func (e TemplateId) Valid() bool {
 	case TemplateIdRetro:
 		return true
 	case TemplateIdUserJourney:
+		return true
+	case TemplateIdWelcome:
 		return true
 	default:
 		return false
@@ -1180,6 +1189,7 @@ func (e ListBoardsParamsSort) Valid() bool {
 const (
 	ListBoardsParamsTemplateRetro       ListBoardsParamsTemplate = "retro"
 	ListBoardsParamsTemplateUserJourney ListBoardsParamsTemplate = "user-journey"
+	ListBoardsParamsTemplateWelcome     ListBoardsParamsTemplate = "welcome"
 )
 
 // Valid indicates whether the value is a known member of the ListBoardsParamsTemplate enum.
@@ -1188,6 +1198,8 @@ func (e ListBoardsParamsTemplate) Valid() bool {
 	case ListBoardsParamsTemplateRetro:
 		return true
 	case ListBoardsParamsTemplateUserJourney:
+		return true
+	case ListBoardsParamsTemplateWelcome:
 		return true
 	default:
 		return false

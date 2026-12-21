@@ -64,6 +64,8 @@ MIRRO_EVAL_HOOKS_ENABLED=true
 
 Then run `make seed`.
 The seed is idempotent and creates `owner@mirro.demo`, `editor@mirro.demo`, `commenter@mirro.demo`, `viewer@mirro.demo`, the system user `mirro-ai@mirro.local`, the workspace `Mirro demo`, and the boards `Sprint 42 retro` and `URL shortener design`.
+Empty demo boards get a filled retrospective and a URL shortener diagram.
+Run the sync service before seeding. Seeding leaves existing board content unchanged.
 The demo password is public by design.
 
 Set `MIRRO_EVAL_HOOKS_ENABLED=true` to enable `POST /api/eval/session`.

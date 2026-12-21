@@ -3,8 +3,8 @@ package board_test
 import (
 	"crypto/ed25519"
 	"crypto/rand"
-	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -40,11 +40,11 @@ func TestSignupProvisionsWelcomeOnce(t *testing.T) {
 	}
 	codec := pagination.NewCodec("onboarding-test")
 	provisioner := onboarding.NewProvisioner(workspace.NewService(f.pool, codec), board.NewService(f.pool, codec, f.applier))
-	handler := auth.NewHandler(service, provisioner, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	handler := auth.NewHandler(service, provisioner, slog.New(slog.DiscardHandler))
 	input := apigen.SignupInput{Email: types.Email("welcome@example.com"), Name: "  Ada Lovelace  ", Password: "supersecret-password"}
 	keyID := uuid.New()
 	request := apigen.SignupRequestObject{Body: &input, Params: apigen.SignupParams{IdempotencyKey: &keyID}}
-	ctx := auth.WithRequest(t.Context(), httptest.NewRequest("POST", "/api/auth/signup", nil))
+	ctx := auth.WithRequest(t.Context(), httptest.NewRequest(http.MethodPost, "/api/auth/signup", nil))
 	for range 2 {
 		response, signupErr := handler.Signup(ctx, request)
 		if signupErr != nil {

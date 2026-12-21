@@ -47,6 +47,7 @@ get:
         enum:
           - retro
           - user-journey
+          - welcome
 post:
   operationId: createBoard
   summary: Create a board

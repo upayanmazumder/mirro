@@ -86,7 +86,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	service.now = func() time.Time { return f.now }
 	f.service = service
-	f.handler = NewHandler(service)
+	f.handler = NewHandler(service, nil, nil)
 	return f
 }
 

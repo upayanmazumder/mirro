@@ -1,0 +1,189 @@
+{
+  "id": "sprint-42-retro",
+  "name": "Sprint 42 retro",
+  "objects": [
+    {
+      "id": "retro-frame-0",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "w": 496,
+      "h": 620,
+      "text": "Went well"
+    },
+    {
+      "id": "retro-note-0-0",
+      "type": "sticky",
+      "x": 24,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "Release went out on Friday with no rollback",
+      "parent": "retro-frame-0",
+      "style": {
+        "fill": "#FFE38A"
+      }
+    },
+    {
+      "id": "retro-note-0-1",
+      "type": "sticky",
+      "x": 260,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "New on-call guide helped",
+      "parent": "retro-frame-0",
+      "style": {
+        "fill": "#FFB4A2"
+      }
+    },
+    {
+      "id": "retro-note-0-2",
+      "type": "sticky",
+      "x": 24,
+      "y": 248,
+      "w": 212,
+      "h": 144,
+      "text": "Pairing on the parser",
+      "parent": "retro-frame-0",
+      "style": {
+        "fill": "#B6E8C8"
+      }
+    },
+    {
+      "id": "retro-note-0-3",
+      "type": "sticky",
+      "x": 260,
+      "y": 248,
+      "w": 212,
+      "h": 144,
+      "text": "Support joined our planning session",
+      "parent": "retro-frame-0",
+      "style": {
+        "fill": "#B8D8FF"
+      }
+    },
+    {
+      "id": "retro-note-0-4",
+      "type": "sticky",
+      "x": 24,
+      "y": 416,
+      "w": 212,
+      "h": 144,
+      "text": "Smaller pull requests were easier to review",
+      "parent": "retro-frame-0",
+      "style": {
+        "fill": "#D9C9FF"
+      }
+    },
+    {
+      "id": "retro-frame-1",
+      "type": "frame",
+      "x": 520,
+      "y": 0,
+      "w": 496,
+      "h": 620,
+      "text": "Could improve"
+    },
+    {
+      "id": "retro-note-1-0",
+      "type": "sticky",
+      "x": 544,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "Flaky checkout test",
+      "parent": "retro-frame-1",
+      "style": {
+        "fill": "#FFB4A2"
+      }
+    },
+    {
+      "id": "retro-note-1-1",
+      "type": "sticky",
+      "x": 780,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "Too many meetings on Tuesday",
+      "parent": "retro-frame-1",
+      "style": {
+        "fill": "#B6E8C8"
+      }
+    },
+    {
+      "id": "retro-note-1-2",
+      "type": "sticky",
+      "x": 544,
+      "y": 248,
+      "w": 212,
+      "h": 144,
+      "text": "Staging data was out of date",
+      "parent": "retro-frame-1",
+      "style": {
+        "fill": "#B8D8FF"
+      }
+    },
+    {
+      "id": "retro-note-1-3",
+      "type": "sticky",
+      "x": 780,
+      "y": 248,
+      "w": 212,
+      "h": 144,
+      "text": "Release notes needed a last-minute rewrite",
+      "parent": "retro-frame-1",
+      "style": {
+        "fill": "#D9C9FF"
+      }
+    },
+    {
+      "id": "retro-frame-2",
+      "type": "frame",
+      "x": 1040,
+      "y": 0,
+      "w": 496,
+      "h": 620,
+      "text": "Actions"
+    },
+    {
+      "id": "retro-note-2-0",
+      "type": "sticky",
+      "x": 1064,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "Fix the flaky test (Eddie)",
+      "parent": "retro-frame-2",
+      "style": {
+        "fill": "#B6E8C8"
+      }
+    },
+    {
+      "id": "retro-note-2-1",
+      "type": "sticky",
+      "x": 1300,
+      "y": 80,
+      "w": 212,
+      "h": 144,
+      "text": "Move standup to 10:00",
+      "parent": "retro-frame-2",
+      "style": {
+        "fill": "#B8D8FF"
+      }
+    },
+    {
+      "id": "retro-note-2-2",
+      "type": "sticky",
+      "x": 1064,
+      "y": 248,
+      "w": 212,
+      "h": 144,
+      "text": "Refresh staging data every Monday (Olive)",
+      "parent": "retro-frame-2",
+      "style": {
+        "fill": "#D9C9FF"
+      }
+    }
+  ]
+}

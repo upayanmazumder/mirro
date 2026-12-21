@@ -7,12 +7,9 @@ import { getTemplate, templates } from "./templates";
 import { OBJECT_TYPES } from "./types";
 
 describe("templates", () => {
-  it("holds the retro and user-journey templates", () => {
-    expect(templates.map((template) => template.id)).toEqual([
-      "retro",
-      "user-journey",
-    ]);
+  it("finds catalog templates by id", () => {
     expect(getTemplate("retro")?.name).toBe("Retrospective");
+    expect(getTemplate("welcome")?.name).toBe("Welcome to Mirro");
     expect(getTemplate("missing")).toBeUndefined();
   });
 

@@ -171,7 +171,7 @@ export type BoardObject = {
 };
 
 export type Template = {
-  id: "retro" | "user-journey";
+  id: "retro" | "user-journey" | "welcome";
   name: string;
   objects: Array<BoardObject>;
 };
@@ -267,7 +267,7 @@ export type Board = {
   id: string;
   workspace_id: string;
   name: string;
-  template: "retro" | "user-journey";
+  template: "retro" | "user-journey" | "welcome";
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -282,7 +282,7 @@ export type BoardList = {
 
 export type CreateBoardInput = {
   name: string;
-  template?: "retro" | "user-journey";
+  template?: "retro" | "user-journey" | "welcome";
 };
 
 export type ShareLink = {
@@ -1709,7 +1709,7 @@ export type ListBoardsData = {
     /**
      * Filter by template.
      */
-    template?: "retro" | "user-journey";
+    template?: "retro" | "user-journey" | "welcome";
   };
   url: "/api/workspaces/{workspace_id}/boards";
 };
