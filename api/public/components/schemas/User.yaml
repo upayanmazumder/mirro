@@ -1,0 +1,21 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  email:
+    type: string
+    format: email
+  name:
+    type: string
+  avatar_url:
+    type:
+      - string
+      - "null"
+    format: uri
+    pattern: ^https://
+required:
+  - id
+  - email
+  - name
+  - avatar_url

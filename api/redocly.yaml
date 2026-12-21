@@ -1,0 +1,54 @@
+apis:
+  public@v1:
+    root: public/openapi.yaml
+  internal@v1:
+    root: internal/openapi.yaml
+extends:
+  - recommended
+rules:
+  operation-operationId: error
+  operation-4xx-response: error
+  no-unused-components: error
+  tags-alphabetical: off
+  # OAuth operations return a redirect, not a 2xx response.
+  operation-2xx-response: off
+  rule/success-response:
+    subject:
+      type: Responses
+    assertions:
+      requireAny:
+        - "200"
+        - "201"
+        - "202"
+        - "204"
+        - "302"
+  rule/path-kebab:
+    subject:
+      type: Paths
+    assertions:
+      pattern: ^/(?:[a-z][a-z0-9-]*|\{[a-z][a-z0-9_]*\})(?:/(?:[a-z][a-z0-9-]*|\{[a-z][a-z0-9_]*\}))*$
+  rule/consumers-required:
+    subject:
+      type: Operation
+      property: x-consumers
+    assertions:
+      defined: true
+      nonEmpty: true
+      enum:
+        - web
+        - worker
+        - evaluator
+    message: Declare consumers from web, worker, and evaluator.
+  rule/one-feature-tag:
+    subject:
+      type: Operation
+      property: tags
+    assertions:
+      minLength: 1
+      maxLength: 1
+  rule/operation-camel-case:
+    subject:
+      type: Operation
+      property: operationId
+    assertions:
+      pattern: ^[a-z]+(?:[A-Z][a-zA-Z0-9]*)*$

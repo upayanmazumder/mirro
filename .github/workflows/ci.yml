@@ -84,6 +84,15 @@ jobs:
               - 'tools/codegen/**'
               - 'buf*.yaml'
               - 'apps/web/openapi-ts.config.ts'
+              - 'apps/web/package.json'
+              - 'apps/web/src/api/**'
+              - 'packages/board-model/src/templates.gen.ts'
+              - 'services/api/internal/{apigen,internalapigen,apperr,authz,board}/**/*.gen.go'
+              - 'services/api/internal/{apigen,internalapigen}/spec/**'
+              - 'services/{ai-worker,sync}/**/gen/**'
+              - 'scripts/check-routes.mjs'
+              - 'scripts/env*.sh'
+              - '.env.example'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.mise.toml'
@@ -119,10 +128,10 @@ jobs:
         run: |
           changed() { jq -e --arg area "$1" '.[$area] == "true"' <<< "$FILTERS" >/dev/null; }
           emit() { printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; }
-          emit web "$([ -f apps/web/package.json ] && changed web && echo true || echo false)"
-          emit api "$([ -f services/api/go.mod ] && changed api && echo true || echo false)"
+          emit web "$([ -f apps/web/src/app/router.tsx ] && changed web && echo true || echo false)"
+          emit api "$([ -f services/api/cmd/mirro-api/main.go ] && changed api && echo true || echo false)"
           emit sync "$([ -f services/sync/Cargo.toml ] && changed sync && echo true || echo false)"
-          emit worker "$([ -d services/ai-worker/src/mirro_worker ] && changed worker && echo true || echo false)"
+          emit worker "$([ -f services/ai-worker/src/mirro_worker/app.py ] && changed worker && echo true || echo false)"
           emit contracts "$({ [ -f api/public/openapi.yaml ] || [ -f buf.yaml ] || [ -f tools/codegen/go.mod ]; } && changed contracts && echo true || echo false)"
           emit helm "$([ -f deploy/helm/mirro/Chart.yaml ] && changed helm && echo true || echo false)"
           emit images "$(compgen -G 'services/*/Dockerfile' >/dev/null && changed images && echo true || echo false)"
@@ -229,7 +238,7 @@ jobs:
           fetch-depth: 0
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: node pnpm go buf python uv go:github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
+          install_args: node pnpm go buf python uv golangci-lint go:github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
       - run: pnpm install --frozen-lockfile
       - if: hashFiles('services/ai-worker/uv.lock') != ''
         run: uv sync --frozen --directory services/ai-worker
@@ -243,7 +252,28 @@ jobs:
           if git cat-file -e origin/main:buf.yaml 2>/dev/null; then
             buf breaking --against '.git#branch=origin/main'
           fi
+      - run: rustup show
       - run: make gen
+      - if: hashFiles('services/api/internal/apigen/*.gen.go') != ''
+        name: Build and vet generated Go contracts
+        working-directory: services/api
+        run: |
+          go build ./internal/apigen ./internal/internalapigen ./internal/apperr ./internal/authz ./internal/board
+          go vet ./internal/apigen ./internal/internalapigen ./internal/apperr ./internal/authz ./internal/board
+      - if: hashFiles('apps/web/src/api/gen/index.ts') != ''
+        name: Typecheck generated web contracts
+        run: pnpm --filter web exec tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM src/api/gen/index.ts src/api/gen/@tanstack/react-query.gen.ts
+      - if: hashFiles('services/ai-worker/src/mirro_worker/gen/*.py') != ''
+        name: Parse generated Python contracts
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          for path in Path("services/ai-worker/src/mirro_worker/gen").glob("*.py"):
+              ast.parse(path.read_text(), filename=str(path))
+          PY
+      - run: scripts/env-test.sh
       - name: Check generated files
         run: |
           git diff --exit-code

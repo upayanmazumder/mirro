@@ -1,0 +1,13 @@
+type: object
+properties:
+  email:
+    type: string
+    format: email
+    maxLength: 254
+  password:
+    type: string
+    minLength: 10
+    maxLength: 128
+required:
+  - email
+  - password

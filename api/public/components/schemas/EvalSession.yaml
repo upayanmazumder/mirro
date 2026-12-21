@@ -1,0 +1,20 @@
+type: object
+properties:
+  board_id:
+    type: string
+    format: uuid
+  owner_token:
+    type: string
+  editor_token:
+    type: string
+  commenter_token:
+    type: string
+  viewer_token:
+    type: string
+required:
+  - board_id
+  - owner_token
+  - editor_token
+  - commenter_token
+  - viewer_token
+additionalProperties: false

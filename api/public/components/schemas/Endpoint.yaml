@@ -1,0 +1,27 @@
+type: object
+properties:
+  objectId:
+    type:
+      - string
+      - "null"
+  anchor:
+    type: string
+    enum:
+      - top
+      - right
+      - bottom
+      - left
+      - center
+  x:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  y:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+required:
+  - objectId
+  - anchor
+  - x
+  - y

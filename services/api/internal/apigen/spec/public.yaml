@@ -1,0 +1,4552 @@
+openapi: 3.1.0
+info:
+  title: Mirro public API
+  version: 1.0.0
+  description: Mirro HTTP contract. Errors use the shared catalog.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://api-mirro.upayan.dev
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+    description: health operations.
+  - name: config
+    description: config operations.
+  - name: auth
+    description: auth operations.
+  - name: oauth
+    description: oauth operations.
+  - name: workspace
+    description: workspace operations.
+  - name: board
+    description: board operations.
+  - name: sharelink
+    description: sharelink operations.
+  - name: realtime
+    description: realtime operations.
+  - name: object
+    description: object operations.
+  - name: version
+    description: version operations.
+  - name: comment
+    description: comment operations.
+  - name: notification
+    description: notification operations.
+  - name: aijob
+    description: aijob operations.
+  - name: eval
+    description: eval operations.
+paths:
+  /api/health/live:
+    get:
+      operationId: getLiveness
+      summary: Get Liveness
+      tags:
+        - health
+      x-consumers:
+        - web
+        - evaluator
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+  /api/health/ready:
+    get:
+      operationId: getReadiness
+      summary: Get Readiness
+      tags:
+        - health
+      x-consumers:
+        - web
+        - evaluator
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+  /api/config:
+    get:
+      operationId: getConfig
+      summary: Get Config
+      tags:
+        - config
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Config"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+      x-realtime-events:
+        oneOf:
+          - $ref: "#/components/schemas/AiJobUpdatedEvent"
+          - $ref: "#/components/schemas/CommentCreatedEvent"
+          - $ref: "#/components/schemas/CommentUpdatedEvent"
+          - $ref: "#/components/schemas/CommentDeletedEvent"
+          - $ref: "#/components/schemas/ThreadUpdatedEvent"
+          - $ref: "#/components/schemas/VersionCreatedEvent"
+          - $ref: "#/components/schemas/BoardRestoredEvent"
+          - $ref: "#/components/schemas/MembershipChangedEvent"
+          - $ref: "#/components/schemas/SessionRevokedEvent"
+          - $ref: "#/components/schemas/BoardDeletedEvent"
+          - $ref: "#/components/schemas/ErrorEvent"
+          - $ref: "#/components/schemas/NotificationCreatedEvent"
+        discriminator:
+          propertyName: type
+          mapping:
+            ai_job.updated: "#/components/schemas/AiJobUpdatedEvent"
+            comment.created: "#/components/schemas/CommentCreatedEvent"
+            comment.updated: "#/components/schemas/CommentUpdatedEvent"
+            comment.deleted: "#/components/schemas/CommentDeletedEvent"
+            thread.updated: "#/components/schemas/ThreadUpdatedEvent"
+            version.created: "#/components/schemas/VersionCreatedEvent"
+            board.restored: "#/components/schemas/BoardRestoredEvent"
+            membership.changed: "#/components/schemas/MembershipChangedEvent"
+            session.revoked: "#/components/schemas/SessionRevokedEvent"
+            board.deleted: "#/components/schemas/BoardDeletedEvent"
+            error: "#/components/schemas/ErrorEvent"
+            notification.created: "#/components/schemas/NotificationCreatedEvent"
+  /api/auth/signup:
+    post:
+      operationId: signup
+      summary: Signup
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          headers:
+            Set-Cookie:
+              description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupInput"
+      x-idempotent: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Login
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          headers:
+            Set-Cookie:
+              description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+  /api/auth/refresh:
+    post:
+      operationId: refresh
+      summary: Refresh
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          headers:
+            Set-Cookie:
+              description: Secure HttpOnly SameSite=Strict refresh cookie. Path=/api/auth. Concurrent refresh grace responses omit this header.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security:
+        - refreshCookie: []
+  /api/auth/logout:
+    post:
+      operationId: logout
+      summary: Logout
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security:
+        - refreshCookie: []
+  /api/auth/github/start:
+    get:
+      operationId: startGithubSignIn
+      summary: Start Github Sign In
+      tags:
+        - oauth
+      x-consumers:
+        - web
+      responses:
+        "302":
+          description: Successful response.
+          headers:
+            Location:
+              description: Redirect destination.
+              schema:
+                type: string
+                format: uri
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+  /api/auth/github/callback:
+    get:
+      operationId: completeGithubSignIn
+      summary: Complete Github Sign In
+      tags:
+        - oauth
+      x-consumers:
+        - web
+      responses:
+        "302":
+          description: Successful response.
+          headers:
+            Location:
+              description: Redirect destination.
+              schema:
+                type: string
+                format: uri
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          description: GitHub authorization code.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: OAuth state value.
+          schema:
+            type: string
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Get Me
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+  /api/workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: List Workspaces
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListWorkspacesSort"
+    post:
+      operationId: createWorkspace
+      summary: Create Workspace
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameInput"
+      x-idempotent: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/workspaces/{workspace_id}:
+    get:
+      operationId: getWorkspace
+      summary: Get Workspace
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+    patch:
+      operationId: updateWorkspace
+      summary: Update Workspace
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameInput"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+  /api/workspaces/{workspace_id}/members:
+    get:
+      operationId: listWorkspaceMembers
+      summary: List Workspace Members
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceMemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListWorkspaceMembersSort"
+        - name: role
+          in: query
+          description: Filter by role.
+          schema:
+            $ref: "#/components/schemas/Role"
+        - name: q
+          in: query
+          description: Filter by q.
+          schema:
+            type: string
+            maxLength: 100
+    post:
+      operationId: addWorkspaceMember
+      summary: Add Workspace Member
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+  /api/workspaces/{workspace_id}/members/{user_id}:
+    patch:
+      operationId: setWorkspaceMember
+      summary: Set Workspace Member
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleInput"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: path
+          required: true
+          description: The user id.
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: removeWorkspaceMember
+      summary: Remove Workspace Member
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: path
+          required: true
+          description: The user id.
+          schema:
+            type: string
+            format: uuid
+  /api/boards/{board_id}/members:
+    get:
+      operationId: listBoardMembers
+      summary: List Board Members
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardMemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListBoardMembersSort"
+        - name: role
+          in: query
+          description: Filter by role.
+          schema:
+            $ref: "#/components/schemas/Role"
+        - name: q
+          in: query
+          description: Filter by q.
+          schema:
+            type: string
+            maxLength: 100
+  /api/boards/{board_id}/members/{user_id}:
+    put:
+      operationId: setBoardMember
+      summary: Set Board Member
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleInput"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: path
+          required: true
+          description: The user id.
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: removeBoardMember
+      summary: Remove Board Member
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: path
+          required: true
+          description: The user id.
+          schema:
+            type: string
+            format: uuid
+  /api/workspaces/{workspace_id}/boards:
+    get:
+      operationId: listBoards
+      summary: List Boards
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListBoardsSort"
+        - name: q
+          in: query
+          description: Filter by q.
+          schema:
+            type: string
+            maxLength: 100
+        - name: template
+          in: query
+          description: Filter by template.
+          schema:
+            type: string
+            enum:
+              - retro
+              - user-journey
+    post:
+      operationId: createBoard
+      summary: Create Board
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardInput"
+      x-idempotent: true
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/boards/{board_id}:
+    get:
+      operationId: getBoard
+      summary: Get Board
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+    patch:
+      operationId: updateBoard
+      summary: Update Board
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameInput"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: deleteBoard
+      summary: Delete Board
+      tags:
+        - board
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+  /api/boards/{board_id}/share-links:
+    get:
+      operationId: listShareLinks
+      summary: List Share Links
+      tags:
+        - sharelink
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLinkList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListShareLinksSort"
+    post:
+      operationId: createShareLink
+      summary: Create Share Link
+      tags:
+        - sharelink
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedShareLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareLinkInput"
+      x-idempotent: true
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/boards/{board_id}/share-links/{link_id}:
+    delete:
+      operationId: revokeShareLink
+      summary: Revoke Share Link
+      tags:
+        - sharelink
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: link_id
+          in: path
+          required: true
+          description: The link id.
+          schema:
+            type: string
+            format: uuid
+  /api/share-links/{token}/accept:
+    post:
+      operationId: acceptShareLink
+      summary: Accept Share Link
+      tags:
+        - sharelink
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: The token.
+          schema:
+            type: string
+  /api/boards/{board_id}/realtime-tickets:
+    post:
+      operationId: createBoardRealtimeTicket
+      summary: Create Board Realtime Ticket
+      tags:
+        - realtime
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealtimeTicket"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+  /api/notifications/realtime-tickets:
+    post:
+      operationId: createNotificationRealtimeTicket
+      summary: Create Notification Realtime Ticket
+      tags:
+        - realtime
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealtimeTicket"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+  /api/boards/{board_id}/objects:
+    get:
+      operationId: listBoardObjects
+      summary: List Board Objects
+      tags:
+        - object
+      x-consumers:
+        - web
+        - evaluator
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Objects"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+    post:
+      operationId: createBoardObject
+      summary: Create Board Object
+      tags:
+        - object
+      x-consumers:
+        - web
+        - evaluator
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectID"
+          headers:
+            Location:
+              description: Created object URL.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateObjectInput"
+      x-idempotent: true
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/boards/{board_id}/objects/{id}:
+    patch:
+      operationId: updateBoardObject
+      summary: Update Board Object
+      tags:
+        - object
+      x-consumers:
+        - web
+        - evaluator
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchObjectInput"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          description: The id.
+          schema:
+            type: string
+    delete:
+      operationId: deleteBoardObject
+      summary: Delete Board Object
+      tags:
+        - object
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          description: The id.
+          schema:
+            type: string
+  /api/boards/{board_id}/versions:
+    get:
+      operationId: listVersions
+      summary: List Versions
+      tags:
+        - version
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListVersionsSort"
+        - name: kind
+          in: query
+          description: Filter by kind.
+          schema:
+            $ref: "#/components/schemas/VersionKind"
+    post:
+      operationId: saveVersion
+      summary: Save Version
+      tags:
+        - version
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveVersionInput"
+      x-idempotent: true
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/boards/{board_id}/versions/{version_id}/restore:
+    post:
+      operationId: restoreVersion
+      summary: Restore Version
+      tags:
+        - version
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RestoreResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - name: version_id
+          in: path
+          required: true
+          description: The version id.
+          schema:
+            type: string
+            format: uuid
+  /api/boards/{board_id}/threads:
+    get:
+      operationId: listThreads
+      summary: List Threads
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThreadList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListThreadsSort"
+        - name: object_id
+          in: query
+          description: Filter by object_id.
+          schema:
+            type: string
+        - name: resolved
+          in: query
+          description: Filter by resolved.
+          schema:
+            type: boolean
+    post:
+      operationId: createThread
+      summary: Create Thread
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Thread"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ThreadInput"
+      x-idempotent: true
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/threads/{thread_id}:
+    patch:
+      operationId: updateThread
+      summary: Update Thread
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Thread"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ThreadPatch"
+      parameters:
+        - name: thread_id
+          in: path
+          required: true
+          description: The thread id.
+          schema:
+            type: string
+            format: uuid
+  /api/threads/{thread_id}/comments:
+    post:
+      operationId: createComment
+      summary: Create Comment
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      x-idempotent: true
+      parameters:
+        - name: thread_id
+          in: path
+          required: true
+          description: The thread id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/comments/{comment_id}:
+    patch:
+      operationId: updateComment
+      summary: Update Comment
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      parameters:
+        - name: comment_id
+          in: path
+          required: true
+          description: The comment id.
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: deleteComment
+      summary: Delete Comment
+      tags:
+        - comment
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: comment_id
+          in: path
+          required: true
+          description: The comment id.
+          schema:
+            type: string
+            format: uuid
+  /api/notifications:
+    get:
+      operationId: listNotifications
+      summary: List Notifications
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListNotificationsSort"
+        - name: unread
+          in: query
+          description: Filter by unread.
+          schema:
+            type: boolean
+  /api/notifications/read:
+    post:
+      operationId: readNotifications
+      summary: Read Notifications
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadNotificationsInput"
+  /api/boards/{board_id}/ai-jobs:
+    get:
+      operationId: listAiJobs
+      summary: List Ai Jobs
+      tags:
+        - aijob
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJobList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/ListAiJobsSort"
+        - name: status
+          in: query
+          description: Filter by status.
+          schema:
+            $ref: "#/components/schemas/AiJobStatus"
+        - name: kind
+          in: query
+          description: Filter by kind.
+          schema:
+            $ref: "#/components/schemas/AiJobKind"
+    post:
+      operationId: createAiJob
+      summary: Create Ai Job
+      tags:
+        - aijob
+      x-consumers:
+        - web
+      responses:
+        "202":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiJobInput"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VoiceInput"
+            encoding:
+              audio:
+                contentType: audio/webm, audio/ogg
+      x-idempotent: true
+      parameters:
+        - name: board_id
+          in: path
+          required: true
+          description: The board id.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IdempotencyKey"
+  /api/ai-jobs/{job_id}:
+    get:
+      operationId: getAiJob
+      summary: Get Ai Job
+      tags:
+        - aijob
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: The job id.
+          schema:
+            type: string
+            format: uuid
+  /api/ai-jobs/{job_id}/cancel:
+    post:
+      operationId: cancelAiJob
+      summary: Cancel Ai Job
+      tags:
+        - aijob
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: The job id.
+          schema:
+            type: string
+            format: uuid
+  /api/ai-jobs/{job_id}/revert:
+    post:
+      operationId: revertAiJob
+      summary: Revert Ai Job
+      tags:
+        - aijob
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevertResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: The job id.
+          schema:
+            type: string
+            format: uuid
+  /api/eval/session:
+    post:
+      operationId: createEvalSession
+      summary: Create Eval Session
+      tags:
+        - eval
+      x-consumers:
+        - evaluator
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvalSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+      security: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Ed25519 access JWT or mro_ evaluator API token.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: mirro_refresh
+      description: HttpOnly Secure SameSite=Strict cookie. Requests require an allowed Origin.
+  schemas:
+    RealtimeEvent:
+      oneOf:
+        - $ref: "#/components/schemas/AiJobUpdatedEvent"
+        - $ref: "#/components/schemas/CommentCreatedEvent"
+        - $ref: "#/components/schemas/CommentUpdatedEvent"
+        - $ref: "#/components/schemas/CommentDeletedEvent"
+        - $ref: "#/components/schemas/ThreadUpdatedEvent"
+        - $ref: "#/components/schemas/VersionCreatedEvent"
+        - $ref: "#/components/schemas/BoardRestoredEvent"
+        - $ref: "#/components/schemas/MembershipChangedEvent"
+        - $ref: "#/components/schemas/SessionRevokedEvent"
+        - $ref: "#/components/schemas/BoardDeletedEvent"
+        - $ref: "#/components/schemas/ErrorEvent"
+        - $ref: "#/components/schemas/NotificationCreatedEvent"
+      discriminator:
+        propertyName: type
+        mapping:
+          ai_job.updated: "#/components/schemas/AiJobUpdatedEvent"
+          comment.created: "#/components/schemas/CommentCreatedEvent"
+          comment.updated: "#/components/schemas/CommentUpdatedEvent"
+          comment.deleted: "#/components/schemas/CommentDeletedEvent"
+          thread.updated: "#/components/schemas/ThreadUpdatedEvent"
+          version.created: "#/components/schemas/VersionCreatedEvent"
+          board.restored: "#/components/schemas/BoardRestoredEvent"
+          membership.changed: "#/components/schemas/MembershipChangedEvent"
+          session.revoked: "#/components/schemas/SessionRevokedEvent"
+          board.deleted: "#/components/schemas/BoardDeletedEvent"
+          error: "#/components/schemas/ErrorEvent"
+          notification.created: "#/components/schemas/NotificationCreatedEvent"
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+      required:
+        - status
+    ErrorCode:
+      enum:
+        - internal_error
+        - validation_error
+        - unauthenticated
+        - token_expired
+        - invalid_credentials
+        - session_expired
+        - session_revoked
+        - csrf_origin_mismatch
+        - forbidden
+        - email_taken
+        - oauth_state_mismatch
+        - oauth_provider_unavailable
+        - oauth_email_unverified
+        - workspace_not_found
+        - board_not_found
+        - user_not_found
+        - member_not_found
+        - member_exists
+        - last_owner
+        - link_not_found
+        - link_expired
+        - object_not_found
+        - board_full
+        - version_not_found
+        - version_restore_conflict
+        - thread_not_found
+        - comment_not_found
+        - ai_job_not_found
+        - ai_job_state_conflict
+        - not_revertible
+        - ai_provider_unavailable
+        - ai_output_invalid
+        - ai_job_timeout
+        - ai_job_retries_exhausted
+        - audio_too_large
+        - unsupported_audio_type
+        - rate_limited
+        - invalid_cursor
+        - idempotency_key_mismatch
+        - idempotency_in_progress
+        - read_only
+        - frame_too_large
+        - not_found
+        - service_unavailable
+        - request_too_large
+        - network_error
+        - request_timeout
+        - invalid_response
+      type: string
+    FieldErrorCode:
+      enum:
+        - required
+        - too_short
+        - too_long
+        - invalid_format
+        - out_of_range
+        - invalid_enum
+        - unknown
+      type: string
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          $ref: "#/components/schemas/FieldErrorCode"
+        message:
+          type: string
+      required:
+        - field
+        - code
+        - message
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: "#/components/schemas/FieldError"
+            request_id:
+              type: string
+          required:
+            - code
+            - message
+            - request_id
+      required:
+        - error
+    Config:
+      type: object
+      properties:
+        sync_url:
+          type: string
+          format: uri
+        github_enabled:
+          type: boolean
+      required:
+        - sync_url
+        - github_enabled
+    SignupInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - email
+        - password
+        - name
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        avatar_url:
+          type:
+            - string
+            - "null"
+          format: uri
+          pattern: ^https://
+      required:
+        - id
+        - email
+        - name
+        - avatar_url
+    Session:
+      type: object
+      properties:
+        access_token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - access_token
+        - expires_at
+        - user
+    LoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+      required:
+        - email
+        - password
+    Role:
+      enum:
+        - owner
+        - editor
+        - commenter
+        - viewer
+      type: string
+    Capability:
+      enum:
+        - ai.revert
+        - ai.run
+        - board.delete
+        - board.edit
+        - board.read
+        - board.rename
+        - comment.write
+        - member.manage
+        - presence.write
+        - share.manage
+        - version.restore
+        - version.save
+      type: string
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        role:
+          $ref: "#/components/schemas/Role"
+        capabilities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Capability"
+      required:
+        - id
+        - name
+        - created_by
+        - created_at
+        - role
+        - capabilities
+    WorkspaceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workspace"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    NameInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - name
+    Member:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        role:
+          $ref: "#/components/schemas/Role"
+      required:
+        - user
+        - role
+    WorkspaceMemberList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    MemberInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          $ref: "#/components/schemas/Role"
+      required:
+        - email
+        - role
+    RoleInput:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
+      required:
+        - role
+    BoardMemberList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    Board:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspace_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        template:
+          type:
+            - string
+            - "null"
+          enum:
+            - retro
+            - user-journey
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        role:
+          $ref: "#/components/schemas/Role"
+        capabilities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Capability"
+      required:
+        - id
+        - workspace_id
+        - name
+        - template
+        - created_by
+        - created_at
+        - updated_at
+        - role
+        - capabilities
+    BoardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Board"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    CreateBoardInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        template:
+          type: string
+          enum:
+            - retro
+            - user-journey
+      required:
+        - name
+    ShareLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/Role"
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - board_id
+        - role
+        - expires_at
+        - revoked_at
+        - created_by
+        - created_at
+    ShareLinkList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShareLink"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    ShareLinkInput:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - role
+    CreatedShareLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/Role"
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        token:
+          type: string
+      required:
+        - id
+        - board_id
+        - role
+        - expires_at
+        - revoked_at
+        - created_by
+        - created_at
+        - token
+    RealtimeTicket:
+      type: object
+      properties:
+        ticket:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+        - ticket
+        - expires_at
+    Style:
+      type: object
+      properties:
+        fill:
+          type: string
+          maxLength: 100
+        stroke:
+          type: string
+          maxLength: 100
+        fontSize:
+          type: number
+          minimum: 1
+          maximum: 1000
+        align:
+          type: string
+          enum:
+            - left
+            - center
+            - right
+      required: []
+    Endpoint:
+      type: object
+      properties:
+        objectId:
+          type:
+            - string
+            - "null"
+        anchor:
+          type: string
+          enum:
+            - top
+            - right
+            - bottom
+            - left
+            - center
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+      required:
+        - objectId
+        - anchor
+        - x
+        - "y"
+    BoardObject:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - sticky
+            - rect
+            - ellipse
+            - text
+            - connector
+            - frame
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        w:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        h:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        text:
+          type: string
+          maxLength: 10000
+        rotation:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        parent:
+          type:
+            - string
+            - "null"
+        style:
+          $ref: "#/components/schemas/Style"
+        from:
+          $ref: "#/components/schemas/Endpoint"
+        to:
+          $ref: "#/components/schemas/Endpoint"
+        z:
+          type: string
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: integer
+          format: int64
+        updatedAt:
+          type: integer
+          format: int64
+      required:
+        - id
+        - type
+        - x
+        - "y"
+        - w
+        - h
+        - text
+    Objects:
+      type: object
+      properties:
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardObject"
+      required:
+        - objects
+    CreateObjectInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - sticky
+            - rect
+            - ellipse
+            - text
+            - connector
+            - frame
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        w:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        h:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        text:
+          type: string
+          maxLength: 10000
+        rotation:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        parent:
+          type:
+            - string
+            - "null"
+        style:
+          $ref: "#/components/schemas/Style"
+        from:
+          $ref: "#/components/schemas/Endpoint"
+        to:
+          $ref: "#/components/schemas/Endpoint"
+      required:
+        - type
+        - x
+        - "y"
+        - w
+        - h
+        - text
+      additionalProperties: true
+      description: Unknown fields are ignored. Numbers must be finite. The board supports at most 20,000 objects.
+    ObjectID:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    PatchObjectInput:
+      type: object
+      properties:
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        w:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        h:
+          type: number
+          minimum: 0
+          maximum: 10000000
+        text:
+          type: string
+          maxLength: 10000
+        rotation:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        parent:
+          type:
+            - string
+            - "null"
+        style:
+          $ref: "#/components/schemas/Style"
+        from:
+          $ref: "#/components/schemas/Endpoint"
+        to:
+          $ref: "#/components/schemas/Endpoint"
+      required: []
+      additionalProperties: true
+      description: Only supplied supported fields change. Unknown fields are ignored.
+    VersionKind:
+      type: string
+      enum:
+        - auto
+        - manual
+        - pre_restore
+    Version:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        name:
+          type:
+            - string
+            - "null"
+        kind:
+          $ref: "#/components/schemas/VersionKind"
+        object_count:
+          type: integer
+          minimum: 0
+        created_by:
+          type:
+            - string
+            - "null"
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - board_id
+        - name
+        - kind
+        - object_count
+        - created_by
+        - created_at
+    VersionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Version"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    SaveVersionInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - name
+    RestoreResult:
+      type: object
+      properties:
+        pre_restore_version_id:
+          type: string
+          format: uuid
+      required:
+        - pre_restore_version_id
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        body:
+          type: string
+          maxLength: 4000
+        mentions:
+          type: array
+          items:
+            type: string
+            format: uuid
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - id
+        - thread_id
+        - author_id
+        - body
+        - mentions
+        - created_at
+        - edited_at
+        - deleted_at
+    Thread:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        object_id:
+          type:
+            - string
+            - "null"
+        anchor_x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        anchor_y:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        resolved_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required:
+        - id
+        - board_id
+        - object_id
+        - anchor_x
+        - anchor_y
+        - resolved_at
+        - created_by
+        - created_at
+        - comments
+    ThreadList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Thread"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    ThreadInput:
+      type: object
+      properties:
+        object_id:
+          type:
+            - string
+            - "null"
+        anchor_x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        anchor_y:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Mentions use @[Name](user:<uuid>). Notify members only.
+      required:
+        - anchor_x
+        - anchor_y
+        - body
+    ThreadPatch:
+      type: object
+      properties:
+        resolved:
+          type: boolean
+      required:
+        - resolved
+    CommentInput:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Mentions use @[Name](user:<uuid>). Notify members only.
+      required:
+        - body
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - mention
+            - reply
+            - ai_job
+        board_id:
+          type: string
+          format: uuid
+        thread_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        comment_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        ai_job_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        actor_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        read_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - kind
+        - board_id
+        - thread_id
+        - comment_id
+        - ai_job_id
+        - actor_id
+        - read_at
+        - created_at
+    NotificationList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    ReadNotificationsInput:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 200
+      required:
+        - ids
+    AiJobStatus:
+      type: string
+      enum:
+        - queued
+        - running
+        - succeeded
+        - failed
+        - canceled
+        - reverted
+    AiJobKind:
+      type: string
+      enum:
+        - cluster
+        - diagram
+        - summary
+        - critique
+        - voice
+    AiJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/AiJobKind"
+        status:
+          $ref: "#/components/schemas/AiJobStatus"
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        stage:
+          type: string
+        input:
+          type: object
+          additionalProperties: true
+        result:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+        changeset:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+        error:
+          anyOf:
+            - $ref: "#/components/schemas/ErrorCode"
+            - type: "null"
+        attempts:
+          type: integer
+          minimum: 0
+        requested_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - id
+        - board_id
+        - kind
+        - status
+        - progress
+        - stage
+        - input
+        - result
+        - changeset
+        - error
+        - attempts
+        - requested_by
+        - created_at
+        - started_at
+        - finished_at
+    AiJobList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiJob"
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+    ClusterInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - cluster
+        object_ids:
+          type: array
+          items:
+            type: string
+          minItems: 3
+          maxItems: 300
+          uniqueItems: true
+      required:
+        - kind
+        - object_ids
+    DiagramInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - diagram
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 2000
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+      required:
+        - kind
+        - prompt
+        - x
+        - "y"
+    SummaryInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - summary
+        scope:
+          type: string
+          enum:
+            - board
+            - selection
+        object_ids:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 300
+          uniqueItems: true
+      required:
+        - kind
+        - scope
+      description: object_ids is required when scope is selection.
+      oneOf:
+        - properties:
+            scope:
+              type: string
+              enum:
+                - board
+          required:
+            - scope
+        - properties:
+            scope:
+              type: string
+              enum:
+                - selection
+          required:
+            - scope
+            - object_ids
+    CritiqueInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - critique
+        scope:
+          type: string
+          enum:
+            - board
+      required:
+        - kind
+        - scope
+    AiJobInput:
+      oneOf:
+        - $ref: "#/components/schemas/ClusterInput"
+        - $ref: "#/components/schemas/DiagramInput"
+        - $ref: "#/components/schemas/SummaryInput"
+        - $ref: "#/components/schemas/CritiqueInput"
+      discriminator:
+        propertyName: kind
+        mapping:
+          cluster: "#/components/schemas/ClusterInput"
+          diagram: "#/components/schemas/DiagramInput"
+          summary: "#/components/schemas/SummaryInput"
+          critique: "#/components/schemas/CritiqueInput"
+    VoiceInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - voice
+        audio:
+          type: string
+          format: binary
+          maxLength: 2097152
+          description: At most 2 MiB. Content type must be audio/webm or audio/ogg.
+        x:
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+        "y":
+          type: number
+          minimum: -10000000
+          maximum: 10000000
+      required:
+        - kind
+        - audio
+        - x
+        - "y"
+    RevertResult:
+      type: object
+      properties:
+        reverted:
+          type: integer
+          minimum: 0
+        skipped_conflicts:
+          type: integer
+          minimum: 0
+      required:
+        - reverted
+        - skipped_conflicts
+    EvalSession:
+      type: object
+      properties:
+        board_id:
+          type: string
+          format: uuid
+        owner_token:
+          type: string
+        editor_token:
+          type: string
+        commenter_token:
+          type: string
+        viewer_token:
+          type: string
+      required:
+        - board_id
+        - owner_token
+        - editor_token
+        - commenter_token
+        - viewer_token
+      additionalProperties: false
+    AiJobUpdatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - ai_job.updated
+        job_id:
+          type: string
+          format: uuid
+        board_id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/AiJobStatus"
+      required:
+        - type
+        - job_id
+        - board_id
+        - status
+    CommentCreatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - comment.created
+        board_id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        comment_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - thread_id
+        - comment_id
+    CommentUpdatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - comment.updated
+        board_id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        comment_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - thread_id
+        - comment_id
+    CommentDeletedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - comment.deleted
+        board_id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        comment_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - thread_id
+        - comment_id
+    ThreadUpdatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - thread.updated
+        board_id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - thread_id
+    VersionCreatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - version.created
+        board_id:
+          type: string
+          format: uuid
+        version_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - version_id
+    BoardRestoredEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - board.restored
+        board_id:
+          type: string
+          format: uuid
+        version_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+        - version_id
+    MembershipChangedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - membership.changed
+        board_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        caps:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/Capability"
+      required:
+        - type
+        - board_id
+        - user_id
+        - caps
+    SessionRevokedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - session.revoked
+        sid:
+          type: string
+          format: uuid
+      required:
+        - type
+        - sid
+    BoardDeletedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - board.deleted
+        board_id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - board_id
+    ErrorEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - error
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+      required:
+        - type
+        - code
+    NotificationCreatedEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - notification.created
+        notification:
+          $ref: "#/components/schemas/Notification"
+      required:
+        - type
+        - notification
+  responses:
+    BadRequest:
+      description: HTTP 400. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: HTTP 401. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: HTTP 403. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: HTTP 404. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: HTTP 409. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        Retry-After:
+          description: Seconds before retry.
+          schema:
+            type: integer
+            minimum: 1
+    Gone:
+      description: HTTP 410. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: HTTP 413. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: HTTP 422. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: HTTP 429. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        Retry-After:
+          description: Seconds before retry.
+          schema:
+            type: integer
+            minimum: 1
+    Internal:
+      description: HTTP 500. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadGateway:
+      description: HTTP 502. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: HTTP 503. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    GatewayTimeout:
+      description: HTTP 504. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: UUID per user action. Reuse for retries within 24 hours. Optional for evaluator clients.
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque keyset cursor. Reuse only with the same sort and filters.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      description: Maximum page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    ListWorkspacesSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - name
+          - -created_at
+    ListWorkspaceMembersSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - name
+          - -created_at
+    ListBoardMembersSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - name
+          - -created_at
+    ListBoardsSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -updated_at
+          - name
+          - -created_at
+    ListShareLinksSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -created_at
+    ListVersionsSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -created_at
+    ListThreadsSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -created_at
+    ListNotificationsSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -created_at
+    ListAiJobsSort:
+      name: sort
+      in: query
+      description: Stable sort order. The id breaks ties.
+      schema:
+        type: string
+        enum:
+          - -created_at

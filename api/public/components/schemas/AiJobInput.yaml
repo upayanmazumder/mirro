@@ -1,0 +1,12 @@
+oneOf:
+  - $ref: ./ClusterInput.yaml
+  - $ref: ./DiagramInput.yaml
+  - $ref: ./SummaryInput.yaml
+  - $ref: ./CritiqueInput.yaml
+discriminator:
+  propertyName: kind
+  mapping:
+    cluster: ./ClusterInput.yaml
+    diagram: ./DiagramInput.yaml
+    summary: ./SummaryInput.yaml
+    critique: ./CritiqueInput.yaml

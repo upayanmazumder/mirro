@@ -53,19 +53,27 @@ ifneq ($(wildcard api/public/openapi.yaml),)
 	$(MISE) pnpm exec redocly bundle api/public/openapi.yaml -o api/.bundled/public.yaml
 	$(MISE) pnpm exec redocly bundle api/internal/openapi.yaml -o api/.bundled/internal.yaml
 ifneq ($(wildcard $(api_marker)),)
-	$(MISE) oapi-codegen -generate types,strict-server,std-http -package apigen -o services/api/internal/apigen/apigen.gen.go api/.bundled/public.yaml
-	$(MISE) oapi-codegen -generate types,strict-server,std-http -package internalapigen -o services/api/internal/internalapigen/internalapigen.gen.go api/.bundled/internal.yaml
+	cd services/api && $(MISE) oapi-codegen -config ../../api/public/oapi-codegen.yaml ../../api/.bundled/public.yaml
+	cd services/api && $(MISE) oapi-codegen -config ../../api/internal/oapi-codegen.yaml ../../api/.bundled/internal.yaml
+	mkdir -p services/api/internal/apigen/spec services/api/internal/internalapigen/spec
+	cp api/.bundled/public.yaml services/api/internal/apigen/spec/public.yaml
+	cp api/.bundled/internal.yaml services/api/internal/internalapigen/spec/internal.yaml
 endif
 ifneq ($(wildcard apps/web/openapi-ts.config.ts),)
 	$(MISE) pnpm --filter web exec openapi-ts
 endif
 ifneq ($(wildcard $(worker_marker)),)
-	$(MISE) uv run --directory services/ai-worker datamodel-codegen --input ../../api/.bundled/internal.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --output src/mirro_worker/gen/internal_api.py
+	$(MISE) uvx --from datamodel-code-generator==0.115.0 --with ruff==0.17.8 datamodel-codegen --input api/.bundled/internal.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --disable-timestamp --formatters ruff-check ruff-format --enum-field-as-literal all --use-standard-collections --output services/ai-worker/src/mirro_worker/gen/internal_api.py
 endif
 endif
 ifneq ($(wildcard buf.gen.yaml),)
 	$(MISE) buf generate
 endif
+	$(MISE) pnpm exec prettier --write "api/**/*.yaml" "services/api/internal/apigen/spec/*.yaml" "services/api/internal/internalapigen/spec/*.yaml" "apps/web/src/api/gen/**/*.ts" "apps/web/src/api/*.gen.ts" "apps/web/openapi-ts.config.ts" "packages/board-model/src/*.gen.ts" "deploy/helm/mirro/files/*.yaml" docs/reference/configuration.md docs/reference/errors.md
+	$(MISE) uvx --from ruff==0.17.8 ruff format services/ai-worker/src/mirro_worker/gen
+	$(MISE) uvx --from ruff==0.17.8 ruff check --fix services/ai-worker/src/mirro_worker/gen
+	rustfmt --edition 2024 services/sync/src/gen/errors.rs
+	cd services/api && $(MISE) golangci-lint fmt internal/apigen/apigen.gen.go internal/internalapigen/internalapigen.gen.go internal/apperr/catalog.gen.go internal/authz/capabilities.gen.go internal/board/templates.gen.go
 
 .PHONY: dev
 dev: .env ## Start the stack with hot reload (needs only Docker and make)
@@ -156,7 +164,10 @@ worker-check: lint-worker test-worker ## Lint and test the AI worker
 .PHONY: lint-contracts contracts-check
 lint-contracts:
 	cd api && $(MISE) pnpm exec redocly lint
+ifneq ($(wildcard buf.yaml),)
 	$(MISE) buf lint
+endif
+	node scripts/check-routes.mjs
 contracts-check: lint-contracts ## Lint the contracts and check that generated files are current
 	$(MAKE) gen
 	git diff --exit-code

@@ -1,0 +1,12 @@
+type: object
+properties:
+  progress:
+    type: integer
+    minimum: 0
+    maximum: 100
+  stage:
+    type: string
+    maxLength: 200
+required:
+  - progress
+  - stage

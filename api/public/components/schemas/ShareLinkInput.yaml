@@ -1,0 +1,11 @@
+type: object
+properties:
+  role:
+    $ref: ./Role.yaml
+  expires_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+required:
+  - role

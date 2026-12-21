@@ -1,0 +1,49 @@
+get:
+  operationId: listNotifications
+  summary: List Notifications
+  tags:
+    - notification
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/NotificationList.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "410":
+      $ref: ../components/responses/Gone.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+    "502":
+      $ref: ../components/responses/BadGateway.yaml
+    "503":
+      $ref: ../components/responses/Unavailable.yaml
+    "504":
+      $ref: ../components/responses/GatewayTimeout.yaml
+  parameters:
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/ListNotificationsSort.yaml
+    - name: unread
+      in: query
+      description: Filter by unread.
+      schema:
+        type: boolean

@@ -1,0 +1,20 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - comment.updated
+  board_id:
+    type: string
+    format: uuid
+  thread_id:
+    type: string
+    format: uuid
+  comment_id:
+    type: string
+    format: uuid
+required:
+  - type
+  - board_id
+  - thread_id
+  - comment_id

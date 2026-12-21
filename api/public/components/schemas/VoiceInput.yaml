@@ -1,0 +1,24 @@
+type: object
+properties:
+  kind:
+    type: string
+    enum:
+      - voice
+  audio:
+    type: string
+    format: binary
+    maxLength: 2097152
+    description: At most 2 MiB. Content type must be audio/webm or audio/ogg.
+  x:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  y:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+required:
+  - kind
+  - audio
+  - x
+  - y

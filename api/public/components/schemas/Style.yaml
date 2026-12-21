@@ -1,0 +1,19 @@
+type: object
+properties:
+  fill:
+    type: string
+    maxLength: 100
+  stroke:
+    type: string
+    maxLength: 100
+  fontSize:
+    type: number
+    minimum: 1
+    maximum: 1000
+  align:
+    type: string
+    enum:
+      - left
+      - center
+      - right
+required: []

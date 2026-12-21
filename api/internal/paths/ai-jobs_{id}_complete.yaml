@@ -1,0 +1,54 @@
+post:
+  operationId: completeAiJob
+  summary: complete Ai Job
+  tags:
+    - aijob
+  x-consumers:
+    - worker
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../../public/components/schemas/AiJob.yaml
+    "400":
+      $ref: ../../public/components/responses/BadRequest.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../../public/components/responses/Forbidden.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "409":
+      $ref: ../../public/components/responses/Conflict.yaml
+    "410":
+      $ref: ../../public/components/responses/Gone.yaml
+    "413":
+      $ref: ../../public/components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../../public/components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml
+    "502":
+      $ref: ../../public/components/responses/BadGateway.yaml
+    "503":
+      $ref: ../../public/components/responses/Unavailable.yaml
+    "504":
+      $ref: ../../public/components/responses/GatewayTimeout.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CompleteInput.yaml

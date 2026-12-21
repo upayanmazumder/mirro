@@ -1,0 +1,6 @@
+name: Idempotency-Key
+in: header
+description: UUID per user action. Reuse for retries within 24 hours. Optional for evaluator clients.
+schema:
+  type: string
+  format: uuid

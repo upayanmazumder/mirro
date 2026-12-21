@@ -1,0 +1,28 @@
+oneOf:
+  - $ref: ./AiJobUpdatedEvent.yaml
+  - $ref: ./CommentCreatedEvent.yaml
+  - $ref: ./CommentUpdatedEvent.yaml
+  - $ref: ./CommentDeletedEvent.yaml
+  - $ref: ./ThreadUpdatedEvent.yaml
+  - $ref: ./VersionCreatedEvent.yaml
+  - $ref: ./BoardRestoredEvent.yaml
+  - $ref: ./MembershipChangedEvent.yaml
+  - $ref: ./SessionRevokedEvent.yaml
+  - $ref: ./BoardDeletedEvent.yaml
+  - $ref: ./ErrorEvent.yaml
+  - $ref: ./NotificationCreatedEvent.yaml
+discriminator:
+  propertyName: type
+  mapping:
+    ai_job.updated: ./AiJobUpdatedEvent.yaml
+    comment.created: ./CommentCreatedEvent.yaml
+    comment.updated: ./CommentUpdatedEvent.yaml
+    comment.deleted: ./CommentDeletedEvent.yaml
+    thread.updated: ./ThreadUpdatedEvent.yaml
+    version.created: ./VersionCreatedEvent.yaml
+    board.restored: ./BoardRestoredEvent.yaml
+    membership.changed: ./MembershipChangedEvent.yaml
+    session.revoked: ./SessionRevokedEvent.yaml
+    board.deleted: ./BoardDeletedEvent.yaml
+    error: ./ErrorEvent.yaml
+    notification.created: ./NotificationCreatedEvent.yaml

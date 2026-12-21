@@ -1,0 +1,9 @@
+name: sort
+in: query
+description: Stable sort order. The id breaks ties.
+schema:
+  type: string
+  enum:
+    - -updated_at
+    - name
+    - -created_at

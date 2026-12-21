@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: Mirro public API
+  version: 1.0.0
+  description: Mirro HTTP contract. Errors use the shared catalog.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://api-mirro.upayan.dev
+tags:
+  - name: health
+    description: health operations.
+  - name: config
+    description: config operations.
+  - name: auth
+    description: auth operations.
+  - name: oauth
+    description: oauth operations.
+  - name: workspace
+    description: workspace operations.
+  - name: board
+    description: board operations.
+  - name: sharelink
+    description: sharelink operations.
+  - name: realtime
+    description: realtime operations.
+  - name: object
+    description: object operations.
+  - name: version
+    description: version operations.
+  - name: comment
+    description: comment operations.
+  - name: notification
+    description: notification operations.
+  - name: aijob
+    description: aijob operations.
+  - name: eval
+    description: eval operations.
+security:
+  - bearerAuth: []
+paths:
+  /api/health/live:
+    $ref: ./paths/health_live.yaml
+  /api/health/ready:
+    $ref: ./paths/health_ready.yaml
+  /api/config:
+    $ref: ./paths/config.yaml
+  /api/auth/signup:
+    $ref: ./paths/auth_signup.yaml
+  /api/auth/login:
+    $ref: ./paths/auth_login.yaml
+  /api/auth/refresh:
+    $ref: ./paths/auth_refresh.yaml
+  /api/auth/logout:
+    $ref: ./paths/auth_logout.yaml
+  /api/auth/github/start:
+    $ref: ./paths/auth_github_start.yaml
+  /api/auth/github/callback:
+    $ref: ./paths/auth_github_callback.yaml
+  /api/me:
+    $ref: ./paths/me.yaml
+  /api/workspaces:
+    $ref: ./paths/workspaces.yaml
+  /api/workspaces/{workspace_id}:
+    $ref: ./paths/workspaces_{workspace_id}.yaml
+  /api/workspaces/{workspace_id}/members:
+    $ref: ./paths/workspaces_{workspace_id}_members.yaml
+  /api/workspaces/{workspace_id}/members/{user_id}:
+    $ref: ./paths/workspaces_{workspace_id}_members_{user_id}.yaml
+  /api/boards/{board_id}/members:
+    $ref: ./paths/boards_{board_id}_members.yaml
+  /api/boards/{board_id}/members/{user_id}:
+    $ref: ./paths/boards_{board_id}_members_{user_id}.yaml
+  /api/workspaces/{workspace_id}/boards:
+    $ref: ./paths/workspaces_{workspace_id}_boards.yaml
+  /api/boards/{board_id}:
+    $ref: ./paths/boards_{board_id}.yaml
+  /api/boards/{board_id}/share-links:
+    $ref: ./paths/boards_{board_id}_share-links.yaml
+  /api/boards/{board_id}/share-links/{link_id}:
+    $ref: ./paths/boards_{board_id}_share-links_{link_id}.yaml
+  /api/share-links/{token}/accept:
+    $ref: ./paths/share-links_{token}_accept.yaml
+  /api/boards/{board_id}/realtime-tickets:
+    $ref: ./paths/boards_{board_id}_realtime-tickets.yaml
+  /api/notifications/realtime-tickets:
+    $ref: ./paths/notifications_realtime-tickets.yaml
+  /api/boards/{board_id}/objects:
+    $ref: ./paths/boards_{board_id}_objects.yaml
+  /api/boards/{board_id}/objects/{id}:
+    $ref: ./paths/boards_{board_id}_objects_{id}.yaml
+  /api/boards/{board_id}/versions:
+    $ref: ./paths/boards_{board_id}_versions.yaml
+  /api/boards/{board_id}/versions/{version_id}/restore:
+    $ref: ./paths/boards_{board_id}_versions_{version_id}_restore.yaml
+  /api/boards/{board_id}/threads:
+    $ref: ./paths/boards_{board_id}_threads.yaml
+  /api/threads/{thread_id}:
+    $ref: ./paths/threads_{thread_id}.yaml
+  /api/threads/{thread_id}/comments:
+    $ref: ./paths/threads_{thread_id}_comments.yaml
+  /api/comments/{comment_id}:
+    $ref: ./paths/comments_{comment_id}.yaml
+  /api/notifications:
+    $ref: ./paths/notifications.yaml
+  /api/notifications/read:
+    $ref: ./paths/notifications_read.yaml
+  /api/boards/{board_id}/ai-jobs:
+    $ref: ./paths/boards_{board_id}_ai-jobs.yaml
+  /api/ai-jobs/{job_id}:
+    $ref: ./paths/ai-jobs_{job_id}.yaml
+  /api/ai-jobs/{job_id}/cancel:
+    $ref: ./paths/ai-jobs_{job_id}_cancel.yaml
+  /api/ai-jobs/{job_id}/revert:
+    $ref: ./paths/ai-jobs_{job_id}_revert.yaml
+  /api/eval/session:
+    $ref: ./paths/eval_session.yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ./components/securitySchemes/bearerAuth.yaml
+    refreshCookie:
+      $ref: ./components/securitySchemes/refreshCookie.yaml
+  schemas:
+    RealtimeEvent:
+      $ref: ./components/schemas/RealtimeEvent.yaml

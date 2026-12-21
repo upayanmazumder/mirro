@@ -1,0 +1,23 @@
+type: object
+properties:
+  object_id:
+    type:
+      - string
+      - "null"
+  anchor_x:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  anchor_y:
+    type: number
+    minimum: -10000000
+    maximum: 10000000
+  body:
+    type: string
+    minLength: 1
+    maxLength: 4000
+    description: "Mentions use @[Name](user:<uuid>). Notify members only."
+required:
+  - anchor_x
+  - anchor_y
+  - body

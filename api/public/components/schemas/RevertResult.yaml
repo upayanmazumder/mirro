@@ -1,0 +1,11 @@
+type: object
+properties:
+  reverted:
+    type: integer
+    minimum: 0
+  skipped_conflicts:
+    type: integer
+    minimum: 0
+required:
+  - reverted
+  - skipped_conflicts

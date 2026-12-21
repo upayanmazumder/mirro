@@ -1,0 +1,33 @@
+type: object
+properties:
+  kind:
+    type: string
+    enum:
+      - summary
+  scope:
+    type: string
+    enum:
+      - board
+      - selection
+  object_ids:
+    type: array
+    items:
+      type: string
+    minItems: 1
+    maxItems: 300
+    uniqueItems: true
+required:
+  - kind
+  - scope
+description: object_ids is required when scope is selection.
+oneOf:
+  - properties:
+      scope:
+        type: string
+        enum: [board]
+    required: [scope]
+  - properties:
+      scope:
+        type: string
+        enum: [selection]
+    required: [scope, object_ids]

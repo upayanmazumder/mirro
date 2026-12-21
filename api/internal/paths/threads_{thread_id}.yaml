@@ -1,0 +1,44 @@
+delete:
+  operationId: deleteInternalThread
+  summary: delete Internal Thread
+  tags:
+    - comment
+  x-consumers:
+    - worker
+  parameters:
+    - name: thread_id
+      in: path
+      required: true
+      description: The thread_id.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    "204":
+      description: Successful response.
+    "400":
+      $ref: ../../public/components/responses/BadRequest.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../../public/components/responses/Forbidden.yaml
+    "404":
+      $ref: ../../public/components/responses/NotFound.yaml
+    "409":
+      $ref: ../../public/components/responses/Conflict.yaml
+    "410":
+      $ref: ../../public/components/responses/Gone.yaml
+    "413":
+      $ref: ../../public/components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../../public/components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../../public/components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml
+    "502":
+      $ref: ../../public/components/responses/BadGateway.yaml
+    "503":
+      $ref: ../../public/components/responses/Unavailable.yaml
+    "504":
+      $ref: ../../public/components/responses/GatewayTimeout.yaml

@@ -1,19 +1,99 @@
 # HTTP API
 
-This page explains how to read the OpenAPI specs in `api/public`.
-Evaluators and web contributors read it to find an operation.
-Issue #38 (I37) completes this page.
+Read the split OpenAPI files in `api/public` for the public contract.
+Read `api/internal` for worker routes and internal token security.
+Change a source schema, then run `make gen` to update all clients.
 
-## Scope
+## Files and ownership
 
-This page covers these topics:
+Each path item has one file under `paths/`.
+Reusable schemas, parameters, responses, and security schemes live under `components/`.
+`api/redocly.yaml` validates both APIs.
+Every operation declares one feature tag and its `x-consumers`.
 
-- How each tag maps to a Go feature package.
-- Pagination, idempotency, and the error format.
-- The evaluator contract.
+| Tag            | Go package              |
+| -------------- | ----------------------- |
+| health, config | `internal/httpapi`      |
+| auth           | `internal/auth`         |
+| oauth          | `internal/oauth`        |
+| workspace      | `internal/workspace`    |
+| board          | `internal/board`        |
+| sharelink      | `internal/sharelink`    |
+| realtime       | `internal/realtime`     |
+| object         | `internal/object`       |
+| version        | `internal/version`      |
+| comment        | `internal/comment`      |
+| notification   | `internal/notification` |
+| aijob          | `internal/aijob`        |
+| eval           | `internal/eval`         |
+
+The tags use singular Go package names, not plural resource names.
+The generated strict server requires handlers for each operation.
+`RealtimeEvent` is a discriminated union under `components/schemas`.
+`GET /api/config` references it through `x-realtime-events` so generators retain it.
+
+## Authentication
+
+Public resource routes accept an access JWT or an `mro_` evaluator token in `Authorization: Bearer`.
+Signup, login, GitHub redirects, health, config, and evaluator session creation do not require a token.
+The evaluator session route exists only when eval hooks are enabled.
+Refresh and logout use the `mirro_refresh` cookie and require an allowed `Origin`.
+The cookie is HttpOnly, Secure, SameSite Strict, and scoped to `/api/auth`.
+The internal API requires `X-Mirro-Internal-Token` and is not public.
+Board access failures return 404 for non-members and 403 for members without the required capability.
+
+## Lists
+
+Paginated lists accept an opaque `cursor`, `limit` from 1 to 200, and an operation-specific `sort` enum.
+The default limit is 50.
+The response is `{items, next_cursor}` with a null cursor on the last page.
+The server uses keyset ordering with an id tie-breaker.
+A cursor is bound to its sort order and filters.
+List filters are typed in each path file.
+The evaluator object list is an exception and always returns `{objects}` without pagination.
+
+## Idempotency
+
+Operations with `x-idempotent: true` accept an optional UUID `Idempotency-Key` header.
+Use one key per user action and reuse it for retries for up to 24 hours.
+The same key and request return the stored status and body with `Idempotent-Replayed: true`.
+A key with different input returns 422 `idempotency_key_mismatch`.
+An in-flight replay returns 409 `idempotency_in_progress` and `Retry-After: 1`.
+The header stays optional for evaluator compatibility.
+
+## Errors
+
+All error responses use `{error: {code, message, details?, request_id}}`.
+`details` contains typed field errors.
+The [error catalog](errors.md) owns status codes and display messages.
+Clients map `code` to that catalog and do not display a server-supplied message.
+Unexpected causes remain in server logs with the request id.
+
+## Generation and checks
+
+`make gen` runs catalog generation before bundling the public and internal specs.
+It then generates the Go strict servers, TypeScript SDK, Zod schemas, query options, and Python internal models.
+It copies bundled specs beside the Go generated packages for later embedding.
+Generator versions are pinned in `.mise.toml`, workspace manifests, or the Makefile.
+Generated files are committed.
+`make contracts-check` lints the contracts, checks web consumers, regenerates outputs, and rejects drift.
+The web consumer gate starts when `apps/web/src/features` exists.
+It requires a production call to each web operation's SDK function or generated query or mutation options.
+Worker-only and evaluator-only operations do not need web call sites.
+
+## Evaluator invariants
+
+There is no version prefix or response envelope.
+`POST /api/eval/session` returns exactly five fields: `board_id`, `owner_token`, `editor_token`, `commenter_token`, and `viewer_token`.
+Object creation returns 201 with `{id}` and a `Location` header.
+The object GET returns `{objects: [...]}`.
+Create and patch ignore unknown fields and validate the supported finite coordinates and text limits.
+Object changes must use the same CRDT as browser changes.
+No templates route exists because templates are generated from the catalog.
 
 ## Related
 
-- [Evaluator API contract](../project/requirements.md#6-exact-evaluator-api-contract)
+- [Exact evaluator contract](../project/requirements.md#6-exact-evaluator-api-contract)
 - [Roles](roles.md)
 - [Realtime protocol](realtime-protocol.md)
+- [Configuration](configuration.md)

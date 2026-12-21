@@ -1,0 +1,43 @@
+roles:
+  - owner
+  - editor
+  - commenter
+  - viewer
+capabilities:
+  board.read:
+    - owner
+    - editor
+    - commenter
+    - viewer
+  presence.write:
+    - owner
+    - editor
+    - commenter
+    - viewer
+  board.edit:
+    - owner
+    - editor
+  comment.write:
+    - owner
+    - editor
+    - commenter
+  ai.run:
+    - owner
+    - editor
+  ai.revert:
+    - owner
+    - editor
+  version.save:
+    - owner
+    - editor
+  version.restore:
+    - owner
+    - editor
+  share.manage:
+    - owner
+  member.manage:
+    - owner
+  board.rename:
+    - owner
+  board.delete:
+    - owner

@@ -1,0 +1,33 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  board_id:
+    type: string
+    format: uuid
+  name:
+    type:
+      - string
+      - "null"
+  kind:
+    $ref: ./VersionKind.yaml
+  object_count:
+    type: integer
+    minimum: 0
+  created_by:
+    type:
+      - string
+      - "null"
+    format: uuid
+  created_at:
+    type: string
+    format: date-time
+required:
+  - id
+  - board_id
+  - name
+  - kind
+  - object_count
+  - created_by
+  - created_at

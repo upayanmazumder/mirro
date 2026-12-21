@@ -1,0 +1,19 @@
+type: object
+properties:
+  type:
+    type: string
+    enum:
+      - ai_job.updated
+  job_id:
+    type: string
+    format: uuid
+  board_id:
+    type: string
+    format: uuid
+  status:
+    $ref: ./AiJobStatus.yaml
+required:
+  - type
+  - job_id
+  - board_id
+  - status

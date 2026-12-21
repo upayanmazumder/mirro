@@ -1,0 +1,11 @@
+type: object
+properties:
+  ids:
+    type: array
+    items:
+      type: string
+      format: uuid
+    minItems: 1
+    maxItems: 200
+required:
+  - ids

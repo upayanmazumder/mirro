@@ -1,0 +1,5 @@
+type: string
+enum:
+  - auto
+  - manual
+  - pre_restore

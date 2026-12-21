@@ -1,0 +1,52 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  kind:
+    type: string
+    enum:
+      - mention
+      - reply
+      - ai_job
+  board_id:
+    type: string
+    format: uuid
+  thread_id:
+    type:
+      - string
+      - "null"
+    format: uuid
+  comment_id:
+    type:
+      - string
+      - "null"
+    format: uuid
+  ai_job_id:
+    type:
+      - string
+      - "null"
+    format: uuid
+  actor_id:
+    type:
+      - string
+      - "null"
+    format: uuid
+  read_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  created_at:
+    type: string
+    format: date-time
+required:
+  - id
+  - kind
+  - board_id
+  - thread_id
+  - comment_id
+  - ai_job_id
+  - actor_id
+  - read_at
+  - created_at

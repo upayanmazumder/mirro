@@ -1,0 +1,70 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  board_id:
+    type: string
+    format: uuid
+  kind:
+    $ref: ./AiJobKind.yaml
+  status:
+    $ref: ./AiJobStatus.yaml
+  progress:
+    type: integer
+    minimum: 0
+    maximum: 100
+  stage:
+    type: string
+  input:
+    type: object
+    additionalProperties: true
+  result:
+    type:
+      - object
+      - "null"
+    additionalProperties: true
+  changeset:
+    type:
+      - object
+      - "null"
+    additionalProperties: true
+  error:
+    anyOf:
+      - $ref: ./ErrorCode.yaml
+      - type: "null"
+  attempts:
+    type: integer
+    minimum: 0
+  requested_by:
+    type: string
+    format: uuid
+  created_at:
+    type: string
+    format: date-time
+  started_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+  finished_at:
+    type:
+      - string
+      - "null"
+    format: date-time
+required:
+  - id
+  - board_id
+  - kind
+  - status
+  - progress
+  - stage
+  - input
+  - result
+  - changeset
+  - error
+  - attempts
+  - requested_by
+  - created_at
+  - started_at
+  - finished_at

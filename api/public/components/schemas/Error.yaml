@@ -1,0 +1,21 @@
+type: object
+properties:
+  error:
+    type: object
+    properties:
+      code:
+        $ref: ./ErrorCode.yaml
+      message:
+        type: string
+      details:
+        type: array
+        items:
+          $ref: ./FieldError.yaml
+      request_id:
+        type: string
+    required:
+      - code
+      - message
+      - request_id
+required:
+  - error

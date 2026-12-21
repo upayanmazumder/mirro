@@ -1,0 +1,11 @@
+type: object
+properties:
+  result:
+    type: object
+    additionalProperties: true
+  changeset:
+    type: object
+    additionalProperties: true
+required:
+  - result
+  - changeset

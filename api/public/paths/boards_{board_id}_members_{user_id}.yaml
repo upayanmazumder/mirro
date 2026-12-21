@@ -1,0 +1,112 @@
+put:
+  operationId: setBoardMember
+  summary: Set Board Member
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Member.yaml
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "410":
+      $ref: ../components/responses/Gone.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+    "502":
+      $ref: ../components/responses/BadGateway.yaml
+    "503":
+      $ref: ../components/responses/Unavailable.yaml
+    "504":
+      $ref: ../components/responses/GatewayTimeout.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/RoleInput.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - name: user_id
+      in: path
+      required: true
+      description: The user id.
+      schema:
+        type: string
+        format: uuid
+delete:
+  operationId: removeBoardMember
+  summary: Remove Board Member
+  tags:
+    - board
+  x-consumers:
+    - web
+  responses:
+    "204":
+      description: No content.
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "409":
+      $ref: ../components/responses/Conflict.yaml
+    "410":
+      $ref: ../components/responses/Gone.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "429":
+      $ref: ../components/responses/TooManyRequests.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+    "502":
+      $ref: ../components/responses/BadGateway.yaml
+    "503":
+      $ref: ../components/responses/Unavailable.yaml
+    "504":
+      $ref: ../components/responses/GatewayTimeout.yaml
+  parameters:
+    - name: board_id
+      in: path
+      required: true
+      description: The board id.
+      schema:
+        type: string
+        format: uuid
+    - name: user_id
+      in: path
+      required: true
+      description: The user id.
+      schema:
+        type: string
+        format: uuid

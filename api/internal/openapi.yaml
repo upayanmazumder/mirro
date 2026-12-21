@@ -1,0 +1,39 @@
+openapi: 3.1.0
+info:
+  title: Mirro internal API
+  version: 1.0.0
+  description: Mirro HTTP contract. Errors use the shared catalog.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://api:8081
+tags:
+  - name: aijob
+    description: aijob operations.
+  - name: comment
+    description: comment operations.
+security:
+  - internalToken: []
+paths:
+  /internal/ai-jobs/{id}/start:
+    $ref: ./paths/ai-jobs_{id}_start.yaml
+  /internal/ai-jobs/{id}/progress:
+    $ref: ./paths/ai-jobs_{id}_progress.yaml
+  /internal/ai-jobs/{id}/complete:
+    $ref: ./paths/ai-jobs_{id}_complete.yaml
+  /internal/ai-jobs/{id}/fail:
+    $ref: ./paths/ai-jobs_{id}_fail.yaml
+  /internal/ai-jobs/{id}/audio:
+    $ref: ./paths/ai-jobs_{id}_audio.yaml
+  /internal/boards/{board_id}/threads:
+    $ref: ./paths/boards_{board_id}_threads.yaml
+  /internal/threads/{thread_id}:
+    $ref: ./paths/threads_{thread_id}.yaml
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Mirro-Internal-Token
+      description: Private worker service token.
