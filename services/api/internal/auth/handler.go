@@ -124,10 +124,10 @@ func metaFromRequest(r *http.Request) RequestMeta {
 	if r == nil {
 		return RequestMeta{}
 	}
-	return RequestMeta{UserAgent: r.UserAgent(), IP: clientIP(r)}
+	return RequestMeta{UserAgent: r.UserAgent(), IP: ClientIP(r)}
 }
 
-func clientIP(r *http.Request) string {
+func ClientIP(r *http.Request) string {
 	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
 		first, _, _ := strings.Cut(forwarded, ",")
 		if ip := strings.TrimSpace(first); net.ParseIP(ip) != nil {
