@@ -77,7 +77,8 @@ describe("Renderer", () => {
           h: 100,
           text: `Note ${index}`,
         },
-        { createdBy: "u" },
+        // Old notes, so the appear motion that new notes play does not keep a frame scheduled.
+        { createdBy: "u", now: 0 },
       );
     const scene = new Scene(doc);
     scene.connect();
