@@ -112,6 +112,8 @@ interface SelectionToolbarProps {
   onComment?: (at: Point) => void;
   /** Opens the context menu of the selection at the point. */
   onMore: (at: Point) => void;
+  /** Renders the reaction control for the selected sticky notes. Without it the toolbar has none. */
+  react?: (ids: readonly string[]) => ReactNode;
 }
 
 /** Where a pressed button sits in the canvas element, so a popup can open below it. */
@@ -131,6 +133,7 @@ export function SelectionToolbar({
   selection,
   onComment,
   onMore,
+  react,
 }: SelectionToolbarProps) {
   const { doc, scene, host } = session;
   const all = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -257,6 +260,9 @@ export function SelectionToolbar({
         movable={unlocked.length}
       />,
     );
+  const stickies = objects.filter((object) => object.type === "sticky");
+  if (react !== undefined && stickies.length > 0)
+    groups.push(<div key="react">{react(ids(stickies))}</div>);
   const locking = unlocked.length > 0;
   groups.push(
     <div key="actions" className="flex gap-0.5">

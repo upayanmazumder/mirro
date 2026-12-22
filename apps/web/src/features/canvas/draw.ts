@@ -273,6 +273,36 @@ export function paintInitials(
   ctx.fillText(initials, object.w - 8, object.h - 6);
 }
 
+/** The vote badge never gets smaller than this on screen, in px, so it stays readable when zoomed out. */
+const BADGE_SCREEN_RADIUS = 9;
+const BADGE_RADIUS = 11;
+
+/** Paints the number of votes in the top right corner of a sticky at the context origin. */
+export function paintVoteBadge(
+  ctx: CanvasRenderingContext2D,
+  object: ShapeObject,
+  votes: number,
+  theme: Theme,
+  zoom: number,
+): void {
+  if (object.type !== "sticky") return;
+  const radius = Math.max(BADGE_RADIUS, BADGE_SCREEN_RADIUS / zoom);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(object.w - 4, 4, radius, 0, Math.PI * 2);
+  ctx.fillStyle = theme.accent;
+  ctx.fill();
+  ctx.lineWidth = radius / 6;
+  ctx.strokeStyle = theme.surface;
+  ctx.stroke();
+  ctx.font = `bold ${radius * 1.1}px ${FONT_FAMILY}`;
+  ctx.fillStyle = theme.paper;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(votes), object.w - 4, 4 + radius * 0.05);
+  ctx.restore();
+}
+
 /** Paints a pen path at the context origin with midpoint smoothing. */
 export function paintPath(
   ctx: CanvasRenderingContext2D,
