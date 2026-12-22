@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import {
   getBoardOptions,
   listBoardMembersInfiniteOptions,
@@ -9,7 +9,10 @@ import { zListBoardsQuery } from "../../api/gen/zod.gen";
 import { withCursorPages } from "../../api/pages";
 
 /** The board list keeps sort and search in the URL. The generated schema validates both. */
-export const boardListSearch = zListBoardsQuery.pick({ sort: true, q: true });
+export const boardListSearch = z.pick(zListBoardsQuery, {
+  sort: true,
+  q: true,
+});
 export type BoardListSearch = z.infer<typeof boardListSearch>;
 
 export const boardsQuery = (workspaceId: string, search: BoardListSearch) =>

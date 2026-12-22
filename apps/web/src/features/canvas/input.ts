@@ -11,6 +11,7 @@ import type { Scene } from "./scene";
 import { startSelect } from "./select-tool";
 import { runShortcut } from "./shortcuts";
 import type { CanvasStore } from "./store";
+import { createLongPress, pinchCamera } from "./touch";
 import type { ToolId } from "./tools";
 import type { AppUndoStack } from "./undo";
 
@@ -25,6 +26,8 @@ export interface InputOptions {
   canEdit: boolean;
   undo: AppUndoStack;
   announce: (message: string) => void;
+  /** A finger rested on the canvas. The point is in canvas element pixels. */
+  onLongPress?: (at: Point) => void;
 }
 
 /** Keys that do nothing on their own, so they keep following someone. */
@@ -73,10 +76,21 @@ export function attachInput(options: InputOptions): () => void {
     canEdit,
     undo,
     announce,
+    onLongPress,
   } = options;
   let gesture: Gesture | null = null;
   let panFrom: Point | null = null;
   let spaceHeld = false;
+  // Touches in the order they landed. Two of them pinch, and the first finger stays down until all lift.
+  const fingers = new Map<number, Point>();
+  let pinching = false;
+  const longPress = createLongPress((at) => {
+    // The press is a menu now, so the drag that it began ends without a change.
+    gesture?.cancel();
+    gesture = null;
+    renderer.invalidate();
+    onLongPress?.(at);
+  });
 
   const local = (event: MouseEvent): Point => {
     const box = surface.getBoundingClientRect();
@@ -104,6 +118,20 @@ export function attachInput(options: InputOptions): () => void {
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === "touch") {
+      fingers.set(event.pointerId, local(event));
+      if (fingers.size === 2) {
+        gesture?.cancel();
+        gesture = null;
+        panFrom = null;
+        pinching = true;
+        longPress.cancel();
+        surface.setPointerCapture(event.pointerId);
+        renderer.invalidate();
+        return;
+      }
+      if (pinching) return;
+    }
     if (gesture !== null || panFrom !== null) return;
     const { tool } = store.getState();
     if (
@@ -114,11 +142,33 @@ export function attachInput(options: InputOptions): () => void {
       panFrom = local(event);
     } else if (event.button === 0) {
       gesture = startTool(context(), tool, pointer(event));
+      if (
+        onLongPress !== undefined &&
+        event.pointerType === "touch" &&
+        tool === "select"
+      )
+        longPress.start(local(event));
     } else return;
     surface.setPointerCapture(event.pointerId);
     renderer.invalidate();
   };
   const onPointerMove = (event: PointerEvent) => {
+    if (fingers.has(event.pointerId)) {
+      const before = [...fingers.values()];
+      const now = local(event);
+      fingers.set(event.pointerId, now);
+      if (pinching) {
+        const after = [...fingers.values()];
+        const [a, b] = before;
+        const [c, d] = after;
+        if (a && b && c && d) {
+          const { camera, setCamera } = store.getState();
+          setCamera(pinchCamera(camera, [a, b], [c, d]));
+        }
+        return;
+      }
+      longPress.move(now);
+    }
     if (panFrom !== null) {
       const next = local(event);
       const { camera, setCamera } = store.getState();
@@ -130,6 +180,13 @@ export function attachInput(options: InputOptions): () => void {
     }
   };
   const onPointerUp = (event: PointerEvent) => {
+    fingers.delete(event.pointerId);
+    if (pinching) {
+      if (fingers.size === 0) pinching = false;
+      renderer.invalidate();
+      return;
+    }
+    longPress.cancel();
     if (gesture !== null) {
       if (event.type === "pointercancel") gesture.cancel();
       else gesture.end(pointer(event));
@@ -218,6 +275,7 @@ export function attachInput(options: InputOptions): () => void {
   window.addEventListener("keyup", onKeyUp);
   return () => {
     gesture?.cancel();
+    longPress.cancel();
     unsubscribe();
     surface.removeEventListener("pointerdown", onPointerDown);
     surface.removeEventListener("pointermove", onPointerMove);

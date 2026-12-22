@@ -1,0 +1,91 @@
+import { expect, type Page } from "@playwright/test";
+import { canvas, openBoard, person, test } from "./support";
+
+const PHONE = {
+  viewport: { width: 375, height: 740 },
+  hasTouch: true,
+  isMobile: true,
+  reducedMotion: "reduce",
+} as const;
+
+interface Touch {
+  x: number;
+  y: number;
+  id: number;
+}
+
+/** Playwright has no long press or pinch, so the test sends raw touch events to the page. */
+async function touches(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: Touch[],
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map((point) => ({ ...point, force: 1 })),
+    });
+  return { send };
+}
+
+test("on a phone, Panels opens the sheet, a long press opens the menu, and two fingers zoom", async ({
+  browser,
+}) => {
+  const { page, api } = await person(browser, "Phone", PHONE);
+  const boardId = await api.board(await api.workspace());
+  await api.sticky(boardId, 0, 0, "Hold me");
+  await openBoard(page, boardId);
+
+  // The header keeps only the back button, the name, the people, and the account.
+  await expect(page.getByRole("button", { name: "Account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ask Mo" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Panels" }).tap();
+  const sheet = page.getByRole("dialog", { name: "Panels" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("tab", { name: "Objects" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await page.getByRole("button", { name: "Fit the board" }).tap();
+  const box = await canvas(page).boundingBox();
+  if (box === null) throw new Error("The canvas has no box.");
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const { send } = await touches(page);
+
+  // A press that ends early is a tap, so it opens no menu.
+  await send("touchStart", [{ ...middle, id: 1 }]);
+  await send("touchEnd", []);
+  await page.waitForTimeout(700);
+  await expect(page.getByRole("menu")).toBeHidden();
+
+  await send("touchStart", [{ ...middle, id: 1 }]);
+  await page.waitForTimeout(700);
+  await send("touchEnd", []);
+  await expect(
+    page.getByRole("menu", { name: "Selection actions" }),
+  ).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+  await expect(
+    page.getByRole("toolbar", { name: "Selection tools" }),
+  ).toBeHidden();
+  await page.keyboard.press("Escape");
+
+  const zoom = page.getByLabel("Zoom level");
+  const before = Number.parseInt((await zoom.textContent()) ?? "0", 10);
+  const left = { x: middle.x - 40, y: middle.y };
+  const right = { x: middle.x + 40, y: middle.y };
+  await send("touchStart", [
+    { ...left, id: 1 },
+    { ...right, id: 2 },
+  ]);
+  await send("touchMove", [
+    { x: left.x - 40, y: left.y, id: 1 },
+    { x: right.x + 40, y: right.y, id: 2 },
+  ]);
+  await send("touchEnd", []);
+  await expect
+    .poll(async () => Number.parseInt((await zoom.textContent()) ?? "0", 10))
+    .toBeGreaterThan(before);
+});

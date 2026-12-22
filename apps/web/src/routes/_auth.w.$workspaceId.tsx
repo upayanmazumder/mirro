@@ -55,7 +55,7 @@ function WorkspacePage() {
               to="/w/$workspaceId/settings"
               params={{ workspaceId }}
               aria-label="Workspace settings"
-              className="rounded-control hovered:bg-line/60 focus-visible:ring-accent grid size-10 place-items-center outline-none focus-visible:ring-2"
+              className="rounded-control hovered:bg-line/60 focus-visible:ring-accent grid size-10 place-items-center outline-none focus-visible:ring-2 pointer-coarse:size-11"
             >
               <Settings aria-hidden size={20} />
             </Link>

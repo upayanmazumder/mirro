@@ -175,7 +175,7 @@ export function BoardShell({
             to="/w/$workspaceId"
             params={{ workspaceId: board.workspace_id }}
             aria-label={back}
-            className="rounded-control text-ink hovered:bg-paper grid size-10 shrink-0 place-items-center transition-colors duration-(--dur-fast)"
+            className="rounded-control text-ink hovered:bg-paper grid size-10 shrink-0 place-items-center transition-colors duration-(--dur-fast) pointer-coarse:size-11"
           >
             <ArrowLeft aria-hidden size={20} />
           </Link>
@@ -212,15 +212,14 @@ export function BoardShell({
           <div className="flex items-center max-md:hidden">
             <NotificationBell />
           </div>
-          {can("share.manage") ? <ShareDialog board={board} /> : null}
-          <Button
-            aria-label="Ask Mo"
-            className="max-md:size-10 max-md:px-0"
-            onPress={() => open("ai")}
-          >
-            <Logo size={22} decorative />
-            <span className="max-md:hidden">Ask Mo</span>
-          </Button>
+          {/* Phones keep the header to the back button, the name, the people, and the account. Share and Ask Mo wait in Panels. */}
+          <div className="flex items-center gap-2 max-md:hidden">
+            {can("share.manage") ? <ShareDialog board={board} /> : null}
+            <Button aria-label="Ask Mo" onPress={() => open("ai")}>
+              <Logo size={22} decorative />
+              Ask Mo
+            </Button>
+          </div>
           <AccountMenu user={user} />
         </div>
       </header>
