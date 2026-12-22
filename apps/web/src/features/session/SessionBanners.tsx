@@ -10,7 +10,7 @@ interface SessionBannersProps {
   doc: Y.Doc;
   userId: string;
   canEdit: boolean;
-  /** True while a banner of someone else's view sits at the top, so these move below it. */
+  /** True while another banner sits at the top, such as following someone or a result from Mo, so these move below it. */
   lowered?: boolean;
 }
 
@@ -128,7 +128,7 @@ export function SessionBanners({
   const timer = useTimer(doc);
   return (
     <div
-      className={`pointer-events-none absolute left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-2 @max-3xl:max-w-[calc(100%-1.5rem)] ${lowered ? "top-14 @max-3xl:top-28" : "top-3"}`}
+      className={`pointer-events-none absolute left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-2 @max-3xl:max-w-[calc(100%-1.5rem)] ${lowered ? "top-16 @max-3xl:top-28" : "top-3"}`}
     >
       <VotingBanner doc={doc} userId={userId} canEdit={canEdit} />
       {timer === null ? null : (

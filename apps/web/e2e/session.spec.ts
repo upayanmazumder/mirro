@@ -95,7 +95,10 @@ test("dot voting caps each person's votes and shows the totals when it ends", as
   }
   // The notes with votes come first in the Objects panel.
   await expect(
-    owner.page.getByRole("grid", { name: "Objects" }).getByRole("row").first(),
+    owner.page
+      .getByRole("grid", { name: "Objects" })
+      .getByRole("row", { name: /^Sticky note/ })
+      .first(),
   ).toHaveAccessibleName(/^Sticky note: Alpha, 3 votes/);
 });
 
@@ -103,13 +106,15 @@ test("a one minute timer counts down for everyone and ends with Time's up", asyn
   browser,
 }) => {
   const { owner, guest, boardId } = await twoEditors(browser);
-  for (const { page } of [owner, guest]) await page.clock.install();
-  await openBoard(owner.page, boardId);
-  await openBoard(guest.page, boardId);
+  // openBoard polls on the page clock, so these pages wait for the notes instead.
+  for (const { page } of [owner, guest]) {
+    await page.clock.install();
+    await page.goto(`/b/${boardId}`);
+  }
   await open(owner, guest);
 
   await owner.page.getByRole("button", { name: "Timer" }).click();
-  await owner.page.getByRole("radio", { name: "1 min" }).check();
+  await owner.page.getByText("1 min", { exact: true }).click();
   await owner.page.getByRole("button", { name: "Start" }).click();
   for (const { page } of [owner, guest])
     await expect(page.getByRole("timer", { name: "Time left" })).toHaveText(

@@ -166,7 +166,7 @@ function BoardPage() {
                 doc={open.doc}
                 userId={user.id}
                 canEdit={canEdit}
-                lowered={following !== null}
+                lowered={following !== null || result !== null}
               />
               <FollowBanner
                 awareness={open.awareness}
