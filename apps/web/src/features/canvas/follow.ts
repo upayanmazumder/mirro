@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { prefersReducedMotion } from "../../lib/motion";
 import { clampZoom, type Camera } from "./camera";
@@ -50,8 +50,10 @@ export function followView(
     followCamera(target);
     return;
   }
+  // A new camera object stops a running zoom or fit animation, which would otherwise end following.
+  let last = { ...from };
+  followCamera(last);
   const start = performance.now();
-  let last = from;
   let frame = requestAnimationFrame(function step(now) {
     const state = store.getState();
     if (state.following === null || state.camera !== last) return;
@@ -64,10 +66,18 @@ export function followView(
   gliding.set(store, () => cancelAnimationFrame(frame));
 }
 
+/** Fits the leader's view into this canvas at its current size. */
+function fitLeader(session: CanvasSession, view: LeaderView): void {
+  const element = session.host.current;
+  if (element !== null)
+    followView(session.store, view, element.clientWidth, element.clientHeight);
+}
+
 /** The follow state of one canvas, with the handlers that the people list and the banner need. */
 export function useFollow(session: CanvasSession) {
-  const { store, host } = session;
+  const { store } = session;
   const following = useStore(store, (state) => state.following);
+  const latest = useRef<LeaderView | null>(null);
   const onFollow = useCallback(
     (clientId: number | null) => store.getState().follow(clientId),
     [store],
@@ -75,11 +85,23 @@ export function useFollow(session: CanvasSession) {
   const onStop = useCallback(() => store.getState().follow(null), [store]);
   const onView = useCallback(
     (view: LeaderView) => {
-      const element = host.current;
-      if (element !== null)
-        followView(store, view, element.clientWidth, element.clientHeight);
+      latest.current = view;
+      fitLeader(session, view);
     },
-    [store, host],
+    [session],
   );
+  // The leader may stand still while this canvas changes size, so the view fits again.
+  useEffect(() => {
+    const element = session.host.current;
+    if (following === null || element === null) return;
+    const observer = new ResizeObserver(() => {
+      if (latest.current !== null) fitLeader(session, latest.current);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      latest.current = null;
+    };
+  }, [following, session]);
   return { following, onFollow, onStop, onView };
 }

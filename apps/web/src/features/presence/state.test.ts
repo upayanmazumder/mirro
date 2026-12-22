@@ -31,6 +31,7 @@ describe("parsePresence", () => {
       { ...view, w: -1 },
       { ...view, x: "1" },
       { ...view, h: Number.POSITIVE_INFINITY },
+      { ...view, x: 1e20 },
       "view",
     ])
       expect(parsePresence({ user, view: bad })).not.toHaveProperty("view");
@@ -90,13 +91,14 @@ describe("createLocalPresence", () => {
     presence.start();
     const view = (x: number) => ({ x, y: 0, zoom: 1, w: 800, h: 600 });
 
+    // A cursor move just before keeps the cursor throttle busy. The view still goes out at once.
+    presence.setCursor({ x: 1, y: 1 });
     presence.setView(view(1));
-    vi.advanceTimersByTime(PRESENCE_INTERVAL_MS);
     expect(awareness.getLocalState()).toMatchObject({ view: view(1) });
     for (let x = 2; x <= 5; x += 1) presence.setView(view(x));
-    vi.advanceTimersByTime(PRESENCE_INTERVAL_MS * 2);
+    vi.advanceTimersByTime(VIEW_INTERVAL_MS - 1);
     expect(awareness.getLocalState()).toMatchObject({ view: view(1) });
-    vi.advanceTimersByTime(VIEW_INTERVAL_MS);
+    vi.advanceTimersByTime(1);
     expect(awareness.getLocalState()).toMatchObject({ view: view(5) });
     presence.stop();
     awareness.destroy();

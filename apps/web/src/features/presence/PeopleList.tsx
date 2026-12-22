@@ -1,7 +1,10 @@
-import { ToggleButton } from "react-aria-components";
+import { MenuTrigger, ToggleButton } from "react-aria-components";
 import type { Awareness } from "y-protocols/awareness";
 import type { User } from "../../api/gen";
 import { Avatar } from "../../ui/Avatar";
+import { Button } from "../../ui/Button";
+import { Menu, MenuItem } from "../../ui/Menu";
+import { Popover } from "../../ui/Popover";
 import { Tooltip } from "../../ui/Tooltip";
 import { usePeers } from "./hooks";
 import { colorFor, type Peer, type PresenceUser } from "./state";
@@ -21,11 +24,66 @@ export type FollowControl = {
   onFollow: (clientId: number | null) => void;
 };
 
-/** A person can have the board open in several tabs. Following picks a tab that sends its view. */
+/**
+ * A person can have the board open in several tabs. Following picks a tab that sends its view.
+ * Older clients send none, so a person with only those cannot be followed.
+ */
 function leadClient(person: Person): number | undefined {
+  return person.clients.find((peer) => peer.view !== undefined)?.clientId;
+}
+
+function PersonAvatar({ user }: { user: PresenceUser }) {
   return (
-    person.clients.find((peer) => peer.view !== undefined) ?? person.clients[0]
-  )?.clientId;
+    <li
+      title={user.name}
+      className="rounded-full"
+      style={ringStyle(user.color)}
+    >
+      <Avatar user={user} size={32} color={user.color} />
+    </li>
+  );
+}
+
+const countClass =
+  "bg-paper text-ink border-line grid size-8 place-items-center rounded-full border text-xs font-bold";
+
+/** The people past the shown avatars, in a menu so each can still be followed. */
+function MorePeople({
+  people,
+  follow,
+}: {
+  people: Person[];
+  follow: FollowControl;
+}) {
+  const label = `${people.length} more people`;
+  return (
+    <MenuTrigger>
+      <Button aria-label={label} className={`${countClass} min-h-0 px-0`}>
+        +{people.length}
+      </Button>
+      <Popover className="min-w-44">
+        <Menu
+          aria-label={label}
+          onAction={(key) => {
+            const person = people.find((entry) => entry.user.id === key);
+            if (person !== undefined)
+              follow.onFollow(leadClient(person) ?? null);
+          }}
+        >
+          {people.map((person) => (
+            <MenuItem
+              key={person.user.id}
+              id={person.user.id}
+              isDisabled={leadClient(person) === undefined}
+            >
+              <Avatar user={person.user} size={24} color={person.user.color} />
+              Follow {person.user.name}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
 }
 
 function FollowButton({
@@ -100,15 +158,8 @@ export function PeopleList({
         <Avatar user={self} size={32} color={colorFor(self.id)} />
       </li>
       {others.slice(0, MAX_SHOWN).map((person) =>
-        follow === undefined ? (
-          <li
-            key={person.user.id}
-            title={person.user.name}
-            className="rounded-full"
-            style={ringStyle(person.user.color)}
-          >
-            <Avatar user={person.user} size={32} color={person.user.color} />
-          </li>
+        follow === undefined || leadClient(person) === undefined ? (
+          <PersonAvatar key={person.user.id} user={person.user} />
         ) : (
           <li key={person.user.id}>
             <FollowButton person={person} follow={follow} />
@@ -117,13 +168,17 @@ export function PeopleList({
       )}
       {hidden > 0 ? (
         <li>
-          <span
-            role="img"
-            aria-label={`${hidden} more people`}
-            className="bg-paper text-ink border-line grid size-8 place-items-center rounded-full border text-xs font-bold"
-          >
-            +{hidden}
-          </span>
+          {follow === undefined ? (
+            <span
+              role="img"
+              aria-label={`${hidden} more people`}
+              className={countClass}
+            >
+              +{hidden}
+            </span>
+          ) : (
+            <MorePeople people={others.slice(MAX_SHOWN)} follow={follow} />
+          )}
         </li>
       ) : null}
     </ul>

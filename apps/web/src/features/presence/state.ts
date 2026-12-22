@@ -1,4 +1,4 @@
-import type { Point } from "@mirro/board-model";
+import { MAX_COORDINATE, type Point } from "@mirro/board-model";
 import type { Awareness } from "y-protocols/awareness";
 
 export type PresenceUser = { id: string; name: string; color: string };
@@ -38,15 +38,25 @@ function isPoint(value: unknown): value is Point {
   );
 }
 
+/** No screen is this many pixels wide, so a larger view size is not real. */
+const MAX_VIEW_PIXELS = 100_000;
+
+const within = (value: unknown, min: number, max: number): boolean =>
+  typeof value === "number" && value >= min && value <= max;
+
+/**
+ * A follower's camera comes from the view, so it stays inside the board's coordinate range.
+ * At much larger values a canvas step of 24 units no longer changes the number, and painting never ends.
+ */
 function isView(value: unknown): value is PresenceView {
   if (typeof value !== "object" || value === null) return false;
   const { x, y, zoom, w, h } = value as Partial<PresenceView>;
   return (
-    Number.isFinite(x) &&
-    Number.isFinite(y) &&
-    [zoom, w, h].every(
-      (size) => typeof size === "number" && Number.isFinite(size) && size > 0,
-    )
+    within(x, -MAX_COORDINATE, MAX_COORDINATE) &&
+    within(y, -MAX_COORDINATE, MAX_COORDINATE) &&
+    within(zoom, Number.MIN_VALUE, Number.MAX_VALUE) &&
+    within(w, 1, MAX_VIEW_PIXELS) &&
+    within(h, 1, MAX_VIEW_PIXELS)
   );
 }
 

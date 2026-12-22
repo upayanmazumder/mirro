@@ -188,19 +188,27 @@ function spacings(
   return options.filter((option) => Math.abs(option.offset) <= threshold);
 }
 
-/** The equal spaces that a box at its final place makes with its neighbors. */
+/**
+ * The equal spaces that a box at its final place makes with its neighbors.
+ * A spacing option holds the box moved by up to EQUAL, so the lines use the box where it is.
+ */
 function evenGaps(moving: Span, others: readonly Span[], axis: Axis): Gap[] {
   const seen = new Set<string>();
+  const known = new Set(others);
+  const actual = (box: Span) => (known.has(box) ? box : moving);
   return spacings(moving, others, EQUAL)
-    .flatMap((option) =>
-      option.pairs.map(([first, second]) => ({
+    .flatMap((option) => option.pairs)
+    .map(([a, b]): Gap => {
+      const first = actual(a);
+      const second = actual(b);
+      return {
         axis,
         from: first.end,
         to: second.start,
         at: middle(first, second),
         distance: second.start - first.end,
-      })),
-    )
+      };
+    })
     .filter((gap) => {
       const key = `${gap.axis}|${gap.from}|${gap.to}|${gap.at}`;
       if (seen.has(key)) return false;

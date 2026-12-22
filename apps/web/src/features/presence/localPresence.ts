@@ -33,9 +33,12 @@ export function createLocalPresence(
         ...(view === null ? {} : { view }),
       });
   });
+  // The view sends at once when its own throttle lets it through, so views leave 100 ms apart
+  // however the cursor throttle is timed.
   const publishView = throttle(VIEW_INTERVAL_MS, (next: PresenceView) => {
     view = next;
     publish();
+    publish.flush();
   });
 
   return {

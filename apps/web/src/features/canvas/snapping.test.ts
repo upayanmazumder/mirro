@@ -94,4 +94,19 @@ describe("equal spacing", () => {
     expect(snap.dx).toBe(-2);
     expect(snap.guides).toEqual({ x: 301, y: null, gaps: [] });
   });
+
+  it("draws nearly equal spaces from where the box ends up", () => {
+    // The line wins with a move of 2.7 and leaves the box 0.3 from the middle, within the equal range.
+    const marker = { x: 296.3, y: 400, w: 4, h: 4 };
+    const snap = snapRect(
+      { x: 203, y: 10, w: 100, h: 60 },
+      [left, right, marker],
+      8,
+    );
+    expect(snap.dx).toBeCloseTo(-2.7);
+    expect(snap.guides.gaps.map((gap) => [gap.from, gap.to])).toEqual([
+      [100, expect.closeTo(200.3)],
+      [expect.closeTo(300.3), 400],
+    ]);
+  });
 });

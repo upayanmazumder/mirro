@@ -176,6 +176,23 @@ describe("following", () => {
     awareness.destroy();
   });
 
+  it("offers no follow button for a person whose client sends no view", () => {
+    const awareness = new Awareness(new Y.Doc());
+    render(
+      <PeopleList
+        awareness={awareness}
+        self={self}
+        follow={{ following: null, onFollow: vi.fn() }}
+      />,
+    );
+    addPeer(awareness, { user: ravi, cursor: null, selection: [] });
+    expect(screen.getByRole("img", { name: "Ravi" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Follow Ravi" }),
+    ).not.toBeInTheDocument();
+    awareness.destroy();
+  });
+
   it("passes the leader's view on, names the leader, and stops when the leader leaves", async () => {
     const awareness = new Awareness(new Y.Doc());
     const leader = addPeer(awareness, {

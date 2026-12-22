@@ -75,6 +75,7 @@ function mapTransform(content: Rect): MapTransform {
   };
 }
 
+/** Paints one object in map pixels, turned like on the board. */
 function paintObject(
   ctx: CanvasRenderingContext2D,
   object: BoardObject,
@@ -87,26 +88,34 @@ function paintObject(
   // Tiny objects still show as a dot.
   const w = Math.max(object.w * scale, 2);
   const h = Math.max(object.h * scale, 2);
+  ctx.save();
+  ctx.translate(
+    start.x + (object.w * scale) / 2,
+    start.y + (object.h * scale) / 2,
+  );
+  ctx.rotate((object.rotation * Math.PI) / 180);
+  ctx.translate(-w / 2, -h / 2);
   if (object.type === "path") {
     ctx.strokeStyle = object.style.stroke ?? theme.ink;
     ctx.beginPath();
     for (let index = 0; index + 1 < object.points.length; index += 2)
       ctx.lineTo(
-        start.x + (object.points[index] ?? 0) * scale,
-        start.y + (object.points[index + 1] ?? 0) * scale,
+        (object.points[index] ?? 0) * scale,
+        (object.points[index + 1] ?? 0) * scale,
       );
     ctx.stroke();
-    return;
+  } else {
+    const { fill, stroke } = shapePaint(object, theme);
+    if (fill !== null) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (stroke !== null || fill === null) {
+      ctx.strokeStyle = object.type === "text" ? theme.ink : theme.line;
+      ctx.strokeRect(0, 0, w, h);
+    }
   }
-  const { fill, stroke } = shapePaint(object, theme);
-  if (fill !== null) {
-    ctx.fillStyle = fill;
-    ctx.fillRect(start.x, start.y, w, h);
-  }
-  if (stroke !== null || fill === null) {
-    ctx.strokeStyle = object.type === "text" ? theme.ink : theme.line;
-    ctx.strokeRect(start.x, start.y, w, h);
-  }
+  ctx.restore();
 }
 
 /**
