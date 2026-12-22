@@ -86,14 +86,17 @@ export function completeMention(
   };
 }
 
-/** The same match as the member search, which looks in the name and the email. */
+/**
+ * The same match as the member search, which looks in the name and the email.
+ * The email is null when the caller may not see member emails.
+ */
 export function matchesMention(
-  user: { name: string; email: string },
+  user: { name: string; email: string | null },
   query: string,
 ): boolean {
   const needle = query.toLowerCase();
   return (
     user.name.toLowerCase().includes(needle) ||
-    user.email.toLowerCase().includes(needle)
+    (user.email?.toLowerCase().includes(needle) ?? false)
   );
 }

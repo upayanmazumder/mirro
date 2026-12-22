@@ -1676,13 +1676,23 @@ type LoginInput struct {
 // Member defines model for Member.
 type Member struct {
 	Role Role `json:"role"`
-	User User `json:"user"`
+
+	// User A member as other members see them. `email` is null when the caller may not see member emails.
+	User MemberUser `json:"user"`
 }
 
 // MemberInput defines model for MemberInput.
 type MemberInput struct {
 	Email openapi_types.Email `json:"email"`
 	Role  Role                `json:"role"`
+}
+
+// MemberUser A member as other members see them. `email` is null when the caller may not see member emails.
+type MemberUser struct {
+	AvatarUrl *string              `json:"avatar_url"`
+	Email     *openapi_types.Email `json:"email"`
+	Id        openapi_types.UUID   `json:"id"`
+	Name      string               `json:"name"`
 }
 
 // MembershipChangedEvent defines model for MembershipChangedEvent.

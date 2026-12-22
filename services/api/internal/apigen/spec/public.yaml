@@ -2841,11 +2841,36 @@ components:
             - sky
             - lilac
             - sand
+    MemberUser:
+      description: A member as other members see them. `email` is null when the caller may not see member emails.
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+        name:
+          type: string
+        avatar_url:
+          type:
+            - string
+            - "null"
+          format: uri
+          pattern: ^https://
+      required:
+        - id
+        - email
+        - name
+        - avatar_url
     Member:
       type: object
       properties:
         user:
-          $ref: "#/components/schemas/User"
+          $ref: "#/components/schemas/MemberUser"
         role:
           $ref: "#/components/schemas/Role"
       required:

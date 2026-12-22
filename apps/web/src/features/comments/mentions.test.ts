@@ -98,4 +98,10 @@ describe("matchesMention", () => {
     expect(matchesMention(user, "mr@")).toBe(true);
     expect(matchesMention(user, "olive")).toBe(false);
   });
+
+  it("matches only the name when the email is hidden", () => {
+    const user = { name: "Mira Rossi", email: null };
+    expect(matchesMention(user, "mir")).toBe(true);
+    expect(matchesMention(user, "mr@")).toBe(false);
+  });
 });

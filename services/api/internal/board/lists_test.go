@@ -189,6 +189,51 @@ func TestListBoardMembers(t *testing.T) {
 	expectCode(t, "board member garbage cursor", err, "invalid_cursor")
 }
 
+func TestBoardMemberEmailsFollowWorkspaceRole(t *testing.T) {
+	f := newApp(t)
+	owner := f.user("Owner")
+	viewer := f.user("Viewer")
+	guest := f.user("Guest")
+	ws := f.createWorkspace(owner, "Email visibility")
+	f.addWorkspaceMember(ws.Id, owner, viewer, "viewer")
+	board := f.createBoard(ws.Id, owner, "Emails", nil)
+	ownerRole := apigen.RoleInput{Role: "owner"}
+	if _, err := f.board.SetBoardMember(as(t.Context(), owner), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: guest, Body: &ownerRole}); err != nil {
+		t.Fatal(err)
+	}
+	ownerEmail := f.emailOf(owner)
+	list := func(actor uuid.UUID, q *string) []apigen.Member {
+		response, err := f.board.ListBoardMembers(as(t.Context(), actor), apigen.ListBoardMembersRequestObject{BoardId: board.Id, Params: apigen.ListBoardMembersParams{Q: q}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return response.(apigen.ListBoardMembers200JSONResponse).Items
+	}
+	for _, member := range list(owner, nil) {
+		if member.User.Email == nil {
+			t.Fatalf("workspace owner sees no email for %s", member.User.Name)
+		}
+	}
+	for _, actor := range []uuid.UUID{viewer, guest} {
+		for _, member := range list(actor, nil) {
+			if member.User.Email != nil {
+				t.Fatalf("caller %s sees email %s", actor, *member.User.Email)
+			}
+		}
+		if found := list(actor, &ownerEmail); len(found) != 0 {
+			t.Fatalf("caller %s found members by email: %d", actor, len(found))
+		}
+	}
+	viewerRole := apigen.RoleInput{Role: "viewer"}
+	set, err := f.board.SetBoardMember(as(t.Context(), guest), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: viewer, Body: &viewerRole})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if member := apigen.Member(set.(apigen.SetBoardMember200JSONResponse)); member.User.Email != nil {
+		t.Fatalf("board-only owner got email %s", *member.User.Email)
+	}
+}
+
 func boardMemberPages(t *testing.T, f *appFixture, ctx context.Context, boardID uuid.UUID, params apigen.ListBoardMembersParams) ([]string, []string) {
 	t.Helper()
 	var names, cursors []string
