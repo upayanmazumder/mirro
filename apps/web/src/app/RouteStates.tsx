@@ -172,6 +172,11 @@ function FailedState({
   useEffect(() => {
     if (apiError.requestId === null) console.error(cause);
   }, [apiError.requestId, cause]);
+
+  // After a deploy an old page can ask for a code file that is gone. One reload loads the new files.
+  useEffect(() => {
+    if (isStaleCode(cause)) reloadOnce();
+  }, [cause]);
   const detail =
     apiError.requestId ??
     (cause instanceof Error ? `${cause.name}: ${cause.message}` : undefined);
@@ -197,6 +202,29 @@ function FailedState({
       ) : null}
     </StatePage>
   );
+}
+
+/** The messages Chromium, Firefox, and Safari give when a lazy code file fails to load. */
+const STALE_CODE =
+  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
+const RELOADED_AT = "mirro.reloaded-for-code";
+/** A second failure this soon after a reload means the file is really missing, so the page stays. */
+const RELOAD_GAP_MS = 30_000;
+
+function isStaleCode(cause: unknown): boolean {
+  return cause instanceof Error && STALE_CODE.test(cause.message);
+}
+
+function reloadOnce(): void {
+  try {
+    const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
+    if (Date.now() - last < RELOAD_GAP_MS) return;
+    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+  } catch {
+    // Without storage a reload could repeat, so the error page stays instead.
+    return;
+  }
+  window.location.reload();
 }
 
 export function NotFoundPage() {

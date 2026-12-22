@@ -106,6 +106,25 @@ describe("ErrorPage", () => {
     ).toBeVisible();
   });
 
+  it("reloads once when a code file from an old version fails to load", async () => {
+    const reload = vi.fn();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("location", { href: window.location.href, reload });
+    sessionStorage.clear();
+    const stale = new TypeError(
+      "Failed to fetch dynamically imported module: http://localhost/assets/old.js",
+    );
+    renderError(stale);
+    await screen.findByRole("heading", { name: "This page did not load" });
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    // A second failure right after the reload keeps the error page.
+    renderError(stale);
+    await screen.findAllByRole("heading", { name: "This page did not load" });
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it("logs a browser crash and names it in the support details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const crash = new TypeError("Cannot read properties of undefined");

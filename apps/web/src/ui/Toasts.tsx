@@ -22,6 +22,8 @@ type ToastMessage = {
   tone?: Tone;
   /** One button in the toast, such as Undo. Pressing it also closes the toast. */
   action?: { label: string; onAction: () => void };
+  /** Stays until the person acts or closes it, for news that does not expire. */
+  persistent?: boolean;
 };
 
 const tones: Record<Tone, { icon: LucideIcon; color: string }> = {
@@ -38,9 +40,12 @@ const ACTION_TIMEOUT = 10000;
 export const toasts = new ToastQueue<ToastMessage>({ maxVisibleToasts: 3 });
 
 export function showToast(message: ToastMessage) {
-  toasts.add(message, {
-    timeout: message.action ? ACTION_TIMEOUT : TIMEOUT,
-  });
+  toasts.add(
+    message,
+    message.persistent
+      ? {}
+      : { timeout: message.action ? ACTION_TIMEOUT : TIMEOUT },
+  );
 }
 
 export function Toasts() {

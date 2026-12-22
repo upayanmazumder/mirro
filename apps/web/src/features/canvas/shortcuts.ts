@@ -66,15 +66,13 @@ export function placeShape(
   if (type === "sticky" || type === "text") state.edit(id);
 }
 
-/** Enter with a shape tool and no selection places the shape at the middle of the view, so the keyboard can create. */
+/**
+ * Enter with a shape tool places the shape at the middle of the view, so the keyboard can create.
+ * A shape tool is only active right after its key, so it wins over editing the current selection.
+ */
 function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
   const state = ctx.store.getState();
-  if (
-    event.key !== "Enter" ||
-    !ctx.canEdit ||
-    state.selection.length > 0 ||
-    !SHAPE_TOOLS.has(state.tool)
-  )
+  if (event.key !== "Enter" || !ctx.canEdit || !SHAPE_TOOLS.has(state.tool))
     return false;
   placeShape(ctx, state.tool as ShapeType, ctx.center, true);
   return true;
@@ -196,7 +194,7 @@ export function runShortcut(event: KeyboardEvent, ctx: ShortcutContext): void {
     return;
   }
   if (!ctx.inCanvas) return;
-  if (clipboardKeys(event, ctx) || edits(event, ctx) || place(event, ctx)) {
+  if (clipboardKeys(event, ctx) || place(event, ctx) || edits(event, ctx)) {
     event.preventDefault();
     return;
   }

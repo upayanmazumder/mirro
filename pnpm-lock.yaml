@@ -74,6 +74,9 @@ importers:
       svg2pdf.js:
         specifier: 2.9.0
         version: 2.9.0(jspdf@4.2.1)
+      workbox-window:
+        specifier: 7.4.1
+        version: 7.4.1
       y-indexeddb:
         specifier: 9.0.12
         version: 9.0.12(yjs@13.6.33)

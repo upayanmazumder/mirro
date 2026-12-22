@@ -94,6 +94,24 @@ describe("runShortcut", () => {
     expect(objectsMap(doc).size).toBe(3);
   });
 
+  it("adds a new note with S then Enter even while a note is selected", () => {
+    const { doc, store, child, press } = setup();
+    store.getState().select([child]);
+    store.getState().setTool("sticky");
+    press("Enter");
+    const [id] = store.getState().selection;
+    expect(id).not.toBe(child);
+    expect(store.getState().editing).toBe(id);
+    expect(objectsMap(doc).size).toBe(3);
+  });
+
+  it("edits the selected note with Enter when the Select tool is active", () => {
+    const { store, child, press } = setup();
+    store.getState().select([child]);
+    press("Enter");
+    expect(store.getState().editing).toBe(child);
+  });
+
   it("steps a second note from the keyboard off the first one", () => {
     const { doc, store, press, position } = setup();
     const placed: string[] = [];
