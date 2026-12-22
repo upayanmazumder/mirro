@@ -45,6 +45,7 @@ spec:
             {{- include "mirro.envFrom" . | nindent 12 }}
           env:
             {{- include "mirro.instanceEnv" . | nindent 12 }}
+            {{- include "mirro.secretEnv" (dict "root" . "service" "sync") | nindent 12 }}
             - name: MIRRO_WS_ADDR
               value: 0.0.0.0:8080
             - name: MIRRO_GRPC_ADDR

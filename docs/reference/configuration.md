@@ -7,6 +7,7 @@ Production secrets stay in the cluster repository.
 The chart merges `values*.yaml` config overrides over generated defaults.
 It reads secrets from the existing Secret named by `secrets.existingSecret`.
 It does not render secret values.
+Each workload reads only the secrets whose Services column names its service.
 Base64-encode PEM keys on one line before setting them.
 
 | Variable                                 | Services             | Secret | Development default      | Production default             | Purpose                                                                                                         |

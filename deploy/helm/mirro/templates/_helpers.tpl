@@ -51,10 +51,25 @@ capabilities:
 {{- end -}}
 
 {{- define "mirro.envFrom" -}}
-- secretRef:
-    name: {{ .Values.secrets.existingSecret }}
 - configMapRef:
     name: mirro-config
+{{- end -}}
+
+{{/*
+Secret variables for one service from files/secret-keys.yaml, generated from catalog/config.yaml.
+A compromised workload then holds only the keys its service needs.
+Keys are optional, as with the former secretRef, so unset optional secrets do not block startup.
+*/}}
+{{- define "mirro.secretEnv" -}}
+{{- $keys := index (.root.Files.Get "files/secret-keys.yaml" | fromYaml) .service -}}
+{{- range $keys }}
+- name: {{ . }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $.root.Values.secrets.existingSecret }}
+      key: {{ . }}
+      optional: true
+{{- end }}
 {{- end -}}
 
 {{- define "mirro.instanceEnv" -}}
