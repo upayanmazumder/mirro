@@ -44,13 +44,13 @@ const groups: { title: string; shortcuts: readonly Shortcut[] }[] = [
 ];
 
 /** Lists every key the board and the app answer to. The ? key and the account menu open it. */
-export function ShortcutsSheet() {
-  const { shortcutsOpen, setShortcutsOpen } = usePalette();
+export function ShortcutsSheet({ isOpen }: { isOpen: boolean }) {
+  const { setShortcutsOpen } = usePalette();
   return (
     <Dialog
       title="Keyboard shortcuts"
       size="lg"
-      isOpen={shortcutsOpen}
+      isOpen={isOpen}
       onOpenChange={setShortcutsOpen}
     >
       {({ close }) => (

@@ -14,9 +14,13 @@ import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection, SubmenuTrigger } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
+import { lazyDialog } from "../../lib/lazyDialog";
 import { usePalette } from "../palette/PaletteProvider";
-import { ProfileDialog } from "./ProfileDialog";
 import { session } from "./session";
+
+const ProfileDialog = lazyDialog(() =>
+  import("./ProfileDialog").then((m) => m.ProfileDialog),
+);
 
 const themes: { id: ThemeChoice; name: string }[] = [
   { id: "system", name: "System" },

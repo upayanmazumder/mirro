@@ -4,7 +4,7 @@ import {
   createBoardRealtimeTicket,
   createNotificationRealtimeTicket,
 } from "../../api/gen";
-import type { TicketSource } from "./provider";
+import type { TicketSource } from "./events";
 
 /** These statuses mean that the user cannot open the board, so a retry cannot help. */
 const FINAL_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
