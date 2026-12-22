@@ -1,7 +1,13 @@
 import { removeAwarenessStates, type Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
 import type { RealtimeEvent } from "../../api/gen";
-import { backoffDelay, parseEvent, type TicketSource } from "./events";
+import {
+  backoffDelay,
+  isOffline,
+  parseEvent,
+  watchNetwork,
+  type TicketSource,
+} from "./events";
 import {
   awarenessFrame,
   readFrame,
@@ -12,7 +18,6 @@ import {
 export type ConnectionStatus =
   "connecting" | "connected" | "disconnected" | "stopped";
 
-/** Returns a fresh ticket, or null when the user can no longer open this board. */
 export type ProviderOptions = {
   doc: Y.Doc;
   awareness: Awareness;
@@ -40,7 +45,10 @@ export class MirroProvider {
   private socket: WebSocket | null = null;
   private attempt = 0;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** True while a ticket request runs, so a second `connect` cannot open a second socket. */
+  private connecting = false;
   private stopped = false;
+  private readonly stopNetwork: () => void;
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<(event: RealtimeEvent) => void>();
 
@@ -50,7 +58,10 @@ export class MirroProvider {
     this.awareness = options.awareness;
     this.doc.on("update", this.onDocUpdate);
     this.awareness.on("update", this.onAwarenessUpdate);
-    window.addEventListener("online", this.onOnline);
+    this.stopNetwork = watchNetwork({
+      offline: this.onOffline,
+      online: this.onOnline,
+    });
     void this.connect();
   }
 
@@ -70,7 +81,7 @@ export class MirroProvider {
     if (this.stopped) return;
     this.stopped = true;
     clearTimeout(this.retryTimer);
-    window.removeEventListener("online", this.onOnline);
+    this.stopNetwork();
     // The awareness listener sends this removal, so peers see the user leave before the socket closes.
     removeAwarenessStates(this.awareness, [this.doc.clientID], "destroy");
     this.doc.off("update", this.onDocUpdate);
@@ -91,17 +102,29 @@ export class MirroProvider {
   }
 
   private async connect(): Promise<void> {
-    if (this.stopped || this.socket) return;
+    if (this.stopped || this.socket || this.connecting) return;
+    if (isOffline()) {
+      this.setState("disconnected", false);
+      return;
+    }
     this.setState("connecting", false);
+    this.connecting = true;
     let ticket: string | null;
     try {
       ticket = await this.options.ticket();
     } catch {
+      this.connecting = false;
       this.scheduleRetry();
       return;
     }
+    this.connecting = false;
     // destroy() can run while the ticket request is in flight.
     if (this.isStopped()) return;
+    // The network can drop while the ticket request is in flight. The `online` handler connects again.
+    if (isOffline()) {
+      this.setState("disconnected", false);
+      return;
+    }
     if (ticket === null) {
       this.destroy();
       return;
@@ -139,10 +162,7 @@ export class MirroProvider {
   private onClose(socket: WebSocket, code: number): void {
     if (this.socket !== socket) return;
     this.socket = null;
-    const others = [...this.awareness.getStates().keys()].filter(
-      (client) => client !== this.doc.clientID,
-    );
-    removeAwarenessStates(this.awareness, others, this);
+    this.dropPeers();
     if (this.stopped) return;
     if (FINAL_CLOSE_CODES.has(code)) {
       this.destroy();
@@ -151,9 +171,18 @@ export class MirroProvider {
     this.scheduleRetry();
   }
 
+  /** Peers on a closed socket can no longer send their leave, so their cursors go now. */
+  private dropPeers(): void {
+    const others = [...this.awareness.getStates().keys()].filter(
+      (client) => client !== this.doc.clientID,
+    );
+    removeAwarenessStates(this.awareness, others, this);
+  }
+
   private scheduleRetry(): void {
     if (this.stopped) return;
     this.setState("disconnected", false);
+    if (isOffline()) return;
     const delay = backoffDelay(
       this.attempt,
       this.options.random ?? Math.random,
@@ -190,10 +219,22 @@ export class MirroProvider {
     );
   };
 
+  /** The board keeps working from the local doc. The status tells the user at once. */
+  private readonly onOffline = () => {
+    if (this.stopped) return;
+    clearTimeout(this.retryTimer);
+    if (this.socket !== null) {
+      this.closeSocket();
+      this.dropPeers();
+    }
+    this.setState("disconnected", false);
+  };
+
   /** A device that comes back online skips the rest of the backoff wait. */
   private readonly onOnline = () => {
     if (this.socket || this.stopped) return;
     clearTimeout(this.retryTimer);
+    this.attempt = 0;
     void this.connect();
   };
 }

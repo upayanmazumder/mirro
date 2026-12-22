@@ -223,6 +223,33 @@ describe("MirroProvider", () => {
     provider.destroy();
   });
 
+  it("shows offline at once, waits for online, and then skips the backoff", async () => {
+    const { provider, sockets, last } = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    last().open();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    expect(provider.status).toBe("disconnected");
+    expect(last().readyState).toBe(3);
+    // The dead socket's late close event must not start a retry.
+    last().drop(1006);
+    await vi.advanceTimersByTimeAsync(BACKOFF_CAP_MS);
+    expect(sockets).toHaveLength(1);
+
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+    provider.destroy();
+    onLine.mockRestore();
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(provider.status).toBe("stopped");
+    expect(sockets).toHaveLength(2);
+  });
+
   it("passes typed events to listeners and ignores bad payloads", async () => {
     const { provider, last } = setup();
     await vi.advanceTimersByTimeAsync(0);

@@ -83,6 +83,28 @@ describe("NotificationSocket", () => {
     socket.destroy();
   });
 
+  it("closes on offline and reconnects at once on online", async () => {
+    vi.useFakeTimers();
+    let count = 0;
+    const { socket, sockets } = setup(() => Promise.resolve(`t${++count}`));
+    await vi.waitFor(() => expect(sockets).toHaveLength(1));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    expect(sockets[0]?.closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sockets).toHaveLength(1);
+
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+    socket.destroy();
+    onLine.mockRestore();
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+  });
+
   it("stops when the user has no session", async () => {
     vi.useFakeTimers();
     const { sockets } = setup(() => Promise.resolve(null));

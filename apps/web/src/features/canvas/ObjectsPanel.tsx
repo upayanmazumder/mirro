@@ -10,6 +10,8 @@ import {
   GridListHeader,
   GridListItem,
   GridListSection,
+  ListLayout,
+  Virtualizer,
 } from "react-aria-components";
 import { useStore } from "zustand";
 import { centerOn } from "./camera";
@@ -66,6 +68,13 @@ export function groupByFrame(objects: readonly BoardObject[]): Group[] {
   );
 }
 
+/** Fixed sizes let the list place 1,000 rows without measuring them. The classes below match them. */
+const ROW_PX = 32;
+const HEADER_PX = 36;
+/** Below this many objects the list renders every row. */
+const VIRTUALIZE_FROM = 200;
+const layoutOptions = { rowSize: ROW_PX, headingSize: HEADER_PX };
+
 /** Selects the object, moves the camera to it, and gives the canvas focus for the arrow keys. */
 function reveal({ scene, store, host }: CanvasSession, id: string): void {
   const object = scene.get(id);
@@ -112,7 +121,7 @@ export function ObjectsPanel({
   const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const selection = useStore(store, (state) => state.selection);
   const groups = groupByFrame(objects);
-  return (
+  const list = (
     <GridList
       aria-label="Objects"
       selectionMode="multiple"
@@ -129,11 +138,12 @@ export function ObjectsPanel({
       }
       onAction={(key) => reveal(session, String(key))}
       renderEmptyState={() => "Add a note and it shows up here."}
-      className="flex flex-col gap-2"
+      // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
+      className="h-full overflow-auto"
     >
       {groups.map((group) => (
         <GridListSection key={group.id} id={`group-${group.id}`}>
-          <GridListHeader className="text-ink/70 pt-2 text-sm font-bold">
+          <GridListHeader className="text-ink/70 flex h-9 items-end pb-1 text-sm font-bold">
             {group.name}
           </GridListHeader>
           {(votes?.revealed ? byVotes(group, votes) : group.objects).map(
@@ -148,7 +158,7 @@ export function ObjectsPanel({
                       ? objectLabel(object)
                       : `${objectLabel(object)}, ${note}`
                   }
-                  className="rounded-control hover:bg-paper selected:bg-accent/15 flex cursor-default items-center gap-2 px-2 py-1"
+                  className="rounded-control hover:bg-paper selected:bg-accent/15 flex h-8 cursor-default items-center gap-2 px-2"
                 >
                   <span className="min-w-0 flex-1 truncate">
                     {objectLabel(object)}
@@ -165,5 +175,14 @@ export function ObjectsPanel({
         </GridListSection>
       ))}
     </GridList>
+  );
+  // Large boards have thousands of objects, so only the rows in view exist in the DOM.
+  // A small board lists every row, so each one stays reachable by the browser find and by tests.
+  return objects.length > VIRTUALIZE_FROM ? (
+    <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
+      {list}
+    </Virtualizer>
+  ) : (
+    list
   );
 }

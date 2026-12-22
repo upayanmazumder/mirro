@@ -1,4 +1,4 @@
-import type { BoardObject, Point } from "@mirro/board-model";
+import { bounds, type BoardObject, type Point } from "@mirro/board-model";
 import {
   useCallback,
   useEffect,
@@ -24,7 +24,7 @@ import { Minimap } from "./Minimap";
 import { animateCamera } from "./motion";
 import { LockHint } from "./LockHint";
 import { emptyOverlay } from "./overlay";
-import { saveCamera } from "./persist";
+import { firstOpenCamera, saveCamera } from "./persist";
 import { PointPopover } from "./PointPopover";
 import { Renderer } from "./renderer";
 import { SelectionToolbar } from "./SelectionToolbar";
@@ -244,6 +244,22 @@ export function BoardCanvas({
     aiUser.current = aiUserId;
     painter.current?.invalidate();
   }, [authors, aiUserId]);
+
+  // A board opened for the first time on this device shows all its content once the server copy arrives.
+  const fittedOnOpen = useRef(false);
+  useEffect(() => {
+    const element = host.current;
+    if (synced !== true || fittedOnOpen.current || element === null) return;
+    fittedOnOpen.current = true;
+    const next = firstOpenCamera(
+      boardId,
+      store.getState().camera,
+      scene.all().map(bounds),
+      element.clientWidth,
+      element.clientHeight,
+    );
+    if (next !== null) store.getState().setCamera(next);
+  }, [boardId, host, scene, store, synced]);
 
   useEffect(() => {
     voting.current = votes;

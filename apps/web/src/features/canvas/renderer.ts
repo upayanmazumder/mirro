@@ -48,6 +48,30 @@ function padOf(object: ShapeObject, shadow: boolean): number {
   return Math.max(PAD, (object.style.strokeWidth ?? 0) / 2 + 1);
 }
 
+/**
+ * The time one frame may spend on drawing new bitmaps, in ms. A zoom step can make every visible
+ * object need a new bitmap, so the rest wait for the next frames and show their old bitmap scaled.
+ */
+const RASTER_BUDGET_MS = 8;
+
+/** Hashes what a bitmap shows. The result depends only on the object, so one object is hashed once. */
+const contentHashes = new WeakMap<ShapeObject, string[]>();
+
+function contentHash(
+  object: ShapeObject,
+  showText: boolean,
+  shadow: boolean,
+): string {
+  const slot = Number(showText) * 2 + Number(shadow);
+  const known = contentHashes.get(object) ?? [];
+  // The style joins the hash, so a color change also makes a new bitmap.
+  known[slot] ??= textHash(
+    `${object.type}|${showText ? object.text : ""}|${JSON.stringify(object.style)}|${shadow}`,
+  );
+  contentHashes.set(object, known);
+  return known[slot];
+}
+
 function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   return canvas.getContext("2d");
 }
@@ -58,6 +82,12 @@ function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
  */
 export class Renderer {
   private readonly cache = new LruCache<HTMLCanvasElement>(MAX_CACHE_BYTES);
+  /** The cache key of each object's newest bitmap, at any zoom bucket. Frames past the budget draw it. */
+  private readonly newest = new Map<string, string>();
+  /** When the current frame stops drawing new bitmaps. */
+  private rasterDeadline = Infinity;
+  /** How many bitmaps the current frame left for the next frames. */
+  private deferred = 0;
   private frame: number | undefined;
   private width = 0;
   private height = 0;
@@ -79,6 +109,7 @@ export class Renderer {
   setTheme(theme: Theme): void {
     this.theme = theme;
     this.cache.clear();
+    this.newest.clear();
     this.invalidate();
   }
 
@@ -120,7 +151,10 @@ export class Renderer {
 
   /** Drops the cached bitmaps of changed objects. */
   forget(ids: Iterable<string>): void {
-    for (const id of ids) this.cache.deletePrefix(`${id}|`);
+    for (const id of ids) {
+      this.cache.deletePrefix(`${id}|`);
+      this.newest.delete(id);
+    }
     this.invalidate();
   }
 
@@ -136,12 +170,15 @@ export class Renderer {
     this.frame = undefined;
     window.clearTimeout(this.highlightTimer);
     this.cache.clear();
+    this.newest.clear();
   }
 
   private paint(): void {
     const state = this.state();
     const { camera, motion } = state;
     const now = performance.now();
+    this.rasterDeadline = now + RASTER_BUDGET_MS;
+    this.deferred = 0;
     const moving = motion?.advance(now) ?? false;
     const wall = Date.now();
     let appearing = false;
@@ -180,7 +217,7 @@ export class Renderer {
         );
       }
     }
-    if (moving || appearing) this.invalidate();
+    if (moving || appearing || this.deferred > 0) this.invalidate();
     top.setTransform(1, 0, 0, 1, 0, 0);
     top.clearRect(0, 0, this.top.width, this.top.height);
     top.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
@@ -242,32 +279,43 @@ export class Renderer {
     ctx.fill();
   }
 
+  /**
+   * Returns the object's bitmap at the bucket, or "direct" when the shape should paint without one.
+   * Past the frame's budget it returns an older bitmap of the same content, or "later" when none exists.
+   */
   private bitmap(
     object: ShapeObject,
     bucket: number,
     showText: boolean,
     shadow: boolean,
-  ): HTMLCanvasElement | null {
+  ): HTMLCanvasElement | "direct" | "later" {
     const pad = padOf(object, shadow);
     const width = Math.ceil((object.w + pad * 2) * bucket);
     const height = Math.ceil((object.h + pad * 2) * bucket);
-    if (width > MAX_BITMAP_SIDE || height > MAX_BITMAP_SIDE) return null;
-    // The style joins the hash, so a color change also makes a new bitmap.
-    const content = textHash(
-      `${object.type}|${showText ? object.text : ""}|${JSON.stringify(object.style)}|${shadow}`,
-    );
+    if (width > MAX_BITMAP_SIDE || height > MAX_BITMAP_SIDE) return "direct";
+    const content = contentHash(object, showText, shadow);
     const key = cacheKey(object.id, content, object.w, object.h, bucket);
     const cached = this.cache.get(key);
     if (cached !== undefined) return cached;
+    if (performance.now() > this.rasterDeadline) {
+      this.deferred += 1;
+      // Only a bitmap of the same content and size may stand in, so a scaled one never shows old text.
+      const older = this.newest.get(object.id);
+      const same =
+        older !== undefined &&
+        older.startsWith(`${object.id}|${content}|${object.w}|${object.h}|`);
+      return (same ? this.cache.get(older) : undefined) ?? "later";
+    }
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = context(canvas);
-    if (ctx === null) return null;
+    if (ctx === null) return "direct";
     ctx.scale(bucket, bucket);
     ctx.translate(pad, pad);
     paintShape(ctx, object, this.theme, showText, shadow);
     this.cache.set(key, canvas, width * height * 4);
+    this.newest.set(object.id, key);
     return canvas;
   }
 
@@ -279,6 +327,34 @@ export class Renderer {
     zoom: number,
     appear = 1,
   ): void {
+    const shadow = zoom >= MIN_SHADOW_ZOOM;
+    const bitmap =
+      object.type === "path"
+        ? "direct"
+        : this.bitmap(object, zoomBucket(scale), showText, shadow);
+    const initials =
+      object.type === "path" || zoom < MIN_INITIALS_ZOOM
+        ? null
+        : this.authorLabel(object.createdBy);
+    // An unrotated bitmap needs no transform state. This keeps a frame with thousands of objects cheap.
+    if (
+      bitmap instanceof HTMLCanvasElement &&
+      object.type !== "path" &&
+      object.rotation === 0 &&
+      appear === 1 &&
+      initials === null
+    ) {
+      const pad = padOf(object, shadow);
+      ctx.drawImage(
+        bitmap,
+        object.x - pad,
+        object.y - pad,
+        object.w + pad * 2,
+        object.h + pad * 2,
+      );
+      return;
+    }
+    if (bitmap === "later") return;
     ctx.save();
     ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
     ctx.rotate((object.rotation * Math.PI) / 180);
@@ -290,10 +366,8 @@ export class Renderer {
     ctx.translate(-object.w / 2, -object.h / 2);
     if (object.type === "path") paintPath(ctx, object, this.theme);
     else {
-      const shadow = zoom >= MIN_SHADOW_ZOOM;
       const pad = padOf(object, shadow);
-      const bitmap = this.bitmap(object, zoomBucket(scale), showText, shadow);
-      if (bitmap === null)
+      if (bitmap === "direct")
         paintShape(ctx, object, this.theme, showText, shadow);
       else
         ctx.drawImage(
@@ -303,8 +377,6 @@ export class Renderer {
           object.w + pad * 2,
           object.h + pad * 2,
         );
-      const initials =
-        zoom >= MIN_INITIALS_ZOOM ? this.authorLabel(object.createdBy) : null;
       if (initials !== null) paintInitials(ctx, object, initials);
       const votes = this.voteCount(object.id);
       if (votes > 0) paintVoteBadge(ctx, object, votes, this.theme, zoom);

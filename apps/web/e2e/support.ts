@@ -228,19 +228,62 @@ export async function addSticky(page: Page, text: string): Promise<void> {
   await page.keyboard.press("Escape");
 }
 
+/**
+ * Scrolls the Objects list one screen at a time and returns the names of the rows whose name starts with `kind`.
+ * The list shows only the rows in view, so a plain row count would miss the rest.
+ */
+export async function listedObjects(
+  page: Page,
+  kind: string,
+): Promise<string[]> {
+  const grid = page.getByRole("grid", { name: "Objects" });
+  return grid.evaluate(async (element, prefix) => {
+    const found = new Set<string>();
+    element.scrollTop = 0;
+    for (;;) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      for (const row of element.querySelectorAll('[role="row"]'))
+        if (row.textContent.startsWith(prefix)) found.add(row.textContent);
+      const before = element.scrollTop;
+      element.scrollTop += element.clientHeight * 0.8;
+      if (element.scrollTop === before) break;
+    }
+    return [...found];
+  }, kind);
+}
+
+/** Waits until the Objects list holds exactly `count` objects whose name starts with `kind`. */
+export async function expectListed(
+  page: Page,
+  kind: string,
+  count: number,
+): Promise<void> {
+  await page.getByRole("tab", { name: "Objects" }).click();
+  await expect
+    .poll(async () => (await listedObjects(page, kind)).length)
+    .toBe(count);
+}
+
 /** Selects one object in the Objects panel and moves it right with the arrow key. */
 export async function moveRight(page: Page, label: string): Promise<void> {
   await page.getByRole("tab", { name: "Objects" }).click();
-  const row = page
-    .getByRole("grid", { name: "Objects" })
-    .getByRole("row", { name: label, exact: true });
+  const grid = page.getByRole("grid", { name: "Objects" });
+  const row = grid.getByRole("row", { name: label, exact: true });
+  // The list renders only the rows in view, so it scrolls until the row exists.
+  await grid.evaluate((element) => (element.scrollTop = 0));
+  for (let screen = 0; screen < 200 && (await row.count()) === 0; screen += 1) {
+    await grid.evaluate((element) => {
+      element.scrollTop += element.clientHeight * 0.8;
+    });
+    await page.waitForTimeout(30);
+  }
   await row.click();
-  await row.press("Enter");
+  await page.keyboard.press("Enter");
   await expect(canvas(page)).toBeFocused();
   await page.keyboard.press("ArrowRight");
 }
 
 export async function stickyCount(page: Page): Promise<number> {
   await page.getByRole("tab", { name: "Objects" }).click();
-  return objectRows(page, "Sticky note").count();
+  return (await listedObjects(page, "Sticky note")).length;
 }
