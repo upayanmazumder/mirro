@@ -381,6 +381,24 @@ func TestMentionAndReplyFanOut(t *testing.T) {
 	if got := len(outboxRows(t, f, notification.UserChannel(editor))); got != 1 {
 		t.Fatalf("editor events=%d", got)
 	}
+	clearOutbox(t, f)
+
+	if _, err := f.pool.Exec(t.Context(), "DELETE FROM board_members WHERE board_id = $1 AND user_id = $2", boardID, editor); err != nil {
+		t.Fatal(err)
+	}
+	afterRemoval := f.createComment(thread.Id, commenter, "after removal")
+	var replyRecipients []uuid.UUID
+	for _, row := range notificationsFor(t, f, boardID) {
+		if row.CommentID == afterRemoval.Id {
+			replyRecipients = append(replyRecipients, row.UserID)
+		}
+	}
+	if !slices.Equal(replyRecipients, []uuid.UUID{owner}) {
+		t.Fatalf("reply recipients after removal=%v", replyRecipients)
+	}
+	if got := len(outboxRows(t, f, notification.UserChannel(editor))); got != 0 {
+		t.Fatalf("removed participant events=%d", got)
+	}
 }
 
 func TestResolveUpdateDeleteAndListing(t *testing.T) {
@@ -498,6 +516,13 @@ func TestResolveUpdateDeleteAndListing(t *testing.T) {
 	byObject := apigen.ThreadList(filtered.(apigen.ListThreads200JSONResponse))
 	if len(byObject.Items) != 1 || byObject.Items[0].Id != threadA.Id || len(byObject.Items[0].Comments) != 1 || byObject.Items[0].Comments[0].DeletedAt == nil {
 		t.Fatalf("object filter=%+v", byObject.Items)
+	}
+	if deleted := byObject.Items[0].Comments[0]; deleted.Body != "" || len(deleted.Mentions) != 0 {
+		t.Fatalf("deleted comment kept body=%q mentions=%v", deleted.Body, deleted.Mentions)
+	}
+	var storedBody string
+	if err = f.pool.QueryRow(t.Context(), "SELECT body FROM comments WHERE id = $1", commentID).Scan(&storedBody); err != nil || storedBody != "" {
+		t.Fatalf("stored body=%q err=%v", storedBody, err)
 	}
 	openOnly, err := f.comments.ListThreads(as(t.Context(), viewer), apigen.ListThreadsRequestObject{BoardId: boardID, Params: apigen.ListThreadsParams{Resolved: new(false)}})
 	if err != nil {

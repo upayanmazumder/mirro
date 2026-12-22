@@ -61,8 +61,9 @@ WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
 -- name: SoftDeleteComment :execrows
+-- The row stays so the thread keeps its shape. The text and mentions go with the delete.
 UPDATE comments
-SET deleted_at = now()
+SET deleted_at = now(), body = '', mentions = '{}'
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: UpdateThreadResolved :one
