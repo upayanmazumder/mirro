@@ -60,6 +60,13 @@ Other valid messages in the frame still work.
 Each dropped frame produces `error` with `code=read_only`.
 The twentieth dropped frame closes the socket with 4403.
 
+Sync applies an editor's update and then checks each object that it touched against the mutation limits.
+An object with an unknown type, an unknown field, or a coordinate, text, style, order key or path outside the limits is removed in the same step.
+Objects that the update added beyond the 20,000 limit are removed too.
+The sender gets `validation_error` or `board_full`, and the twentieth such update closes the socket.
+Other root maps are not checked.
+Readers skip an object they cannot parse and log it.
+
 Every awareness state must have `user.id` equal to ticket `sub`.
 One connection cannot take another connection's awareness client id.
 Sync deletes a connection's awareness states when that connection leaves.

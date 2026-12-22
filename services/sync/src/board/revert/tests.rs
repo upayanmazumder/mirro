@@ -58,7 +58,7 @@ fn revert_round_trip_restores_objects_fields_and_order() -> anyhow::Result<()> {
     assert_eq!(outcome.reverted, 4);
     assert_eq!(outcome.skipped_conflicts, 0);
     assert!(outcome.update.is_some());
-    let objects = schema::objects(&doc)?;
+    let objects = schema::objects(&doc, uuid::Uuid::nil());
     assert_eq!(objects.len(), 2);
     assert!(objects.iter().all(|object| object.id != "new"));
     let old = objects
@@ -102,7 +102,7 @@ fn revert_skips_conflicting_fields_and_objects() -> anyhow::Result<()> {
     let outcome = apply(&doc, "api:user", &changeset, NOW + 3000)?;
     assert_eq!(outcome.reverted, 1);
     assert_eq!(outcome.skipped_conflicts, 3);
-    let objects = schema::objects(&doc)?;
+    let objects = schema::objects(&doc, uuid::Uuid::nil());
     assert!(objects.iter().all(|object| object.id != "new"));
     let old = objects
         .iter()
@@ -153,7 +153,7 @@ fn revert_recreates_deleted_object_with_fresh_order_key() -> anyhow::Result<()> 
     let outcome = apply(&doc, "api:user", &changeset, NOW)?;
     assert_eq!(outcome.reverted, 1);
     assert_eq!(outcome.skipped_conflicts, 0);
-    let objects = schema::objects(&doc)?;
+    let objects = schema::objects(&doc, uuid::Uuid::nil());
     assert_eq!(objects.len(), 1);
     assert_eq!(objects[0].id, "restored");
     assert!(crate::board::fractional_index::is_valid(&objects[0].z));
@@ -223,7 +223,7 @@ fn revert_restores_chained_field_updates_in_reverse() -> anyhow::Result<()> {
     let outcome = apply(&doc, "api:user", &changeset, NOW + 2000)?;
     assert_eq!(outcome.reverted, 2);
     assert_eq!(outcome.skipped_conflicts, 0);
-    let objects = schema::objects(&doc)?;
+    let objects = schema::objects(&doc, uuid::Uuid::nil());
     assert!(close(objects[0].x, 0.0));
     assert_eq!(objects[0].updated_at, NOW + 2000);
     Ok(())

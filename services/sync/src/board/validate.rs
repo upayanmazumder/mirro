@@ -1,5 +1,6 @@
 //! Shared validation helpers for mutation inputs, changeset fields, and objects.
 mod create;
+mod live;
 mod restore;
 mod update;
 
@@ -12,6 +13,7 @@ use prost_types::value::Kind;
 use serde_json::{Map as JsonMap, Value};
 
 pub(crate) use create::parse_create;
+pub(crate) use live::parse_live;
 pub(crate) use restore::{parse_deleted, restorable_value};
 pub(crate) use update::parse_update_fields;
 

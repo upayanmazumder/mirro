@@ -114,7 +114,7 @@ fn allocates_ascending_order_keys_and_sync_owned_metadata() -> anyhow::Result<()
         create(object(sync::ObjectType::Ellipse, 3.0)),
     ];
     let outcome = apply(&doc, &actor, "api:test", &mutations, NOW)?;
-    let objects = crate::board::schema::objects(&doc)?;
+    let objects = crate::board::schema::objects(&doc, uuid::Uuid::nil());
     assert_eq!(objects.len(), 3);
     assert!(values_ascending(&outcome.object_ids, &objects));
     for object in &objects {
@@ -201,7 +201,7 @@ fn updates_text_style_parent_and_endpoints() -> anyhow::Result<()> {
         &json!({"fill": "#FFF"}),
         &json!({"fill": "#000", "fontSize": 12})
     ));
-    let objects = crate::board::schema::objects(&doc)?;
+    let objects = crate::board::schema::objects(&doc, uuid::Uuid::nil());
     let sticky = objects
         .iter()
         .find(|object| object.id == "sticky-1")
@@ -257,7 +257,7 @@ fn update_sets_updated_at_without_field_changes() -> anyhow::Result<()> {
     assert!(outcome.update.is_some());
     let changeset: Value = serde_json::from_str(&outcome.changeset_json)?;
     assert_eq!(changeset["updated"], json!([]));
-    let objects = crate::board::schema::objects(&doc)?;
+    let objects = crate::board::schema::objects(&doc, uuid::Uuid::nil());
     assert_eq!(objects[0].created_at, NOW);
     assert_eq!(objects[0].updated_at, NOW + 1);
     Ok(())

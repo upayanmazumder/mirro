@@ -8,6 +8,7 @@ pub(crate) struct Limits {
     window: Instant,
     messages: u16,
     drops: u8,
+    rejected: u8,
     state_window: Instant,
     state_requests: u8,
 }
@@ -17,6 +18,7 @@ impl Default for Limits {
             window: Instant::now(),
             messages: 0,
             drops: 0,
+            rejected: 0,
             state_window: Instant::now(),
             state_requests: 0,
         }
@@ -49,5 +51,11 @@ impl Limits {
     pub(crate) fn read_only(&mut self) -> bool {
         self.drops += 1;
         self.drops >= 20
+    }
+    /// Counts one write that held objects outside the board limits.
+    /// Returns true once the connection keeps sending them.
+    pub(crate) fn rejected_write(&mut self) -> bool {
+        self.rejected = self.rejected.saturating_add(1);
+        self.rejected >= 20
     }
 }
