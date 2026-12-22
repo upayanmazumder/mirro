@@ -77,6 +77,13 @@ func TestIdempotencyMiddleware(t *testing.T) {
 	if first.Code != http.StatusCreated || !sameJSON(t, first.Body.Bytes(), []byte(`{"id":"x"}`)) || calls != 1 {
 		t.Fatalf("first status=%d body=%s calls=%d", first.Code, first.Body, calls)
 	}
+	var stored string
+	if err = pool.QueryRow(ctx, "SELECT key || response::text FROM idempotency_keys WHERE user_id = $1 AND status = 201 AND path = '/api/things'", userID).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stored, key) || strings.Contains(stored, `"id"`) {
+		t.Fatalf("stored row holds the key or the plain response: %s", stored)
+	}
 	replay := send(key, `{"a":1}`, true, http.MethodPost)
 	if replay.Code != http.StatusCreated || !sameJSON(t, replay.Body.Bytes(), []byte(`{"id":"x"}`)) || replay.Header().Get("Idempotent-Replayed") != "true" || calls != 1 {
 		t.Fatalf("replay status=%d headers=%v body=%s calls=%d", replay.Code, replay.Header(), replay.Body, calls)
@@ -86,7 +93,7 @@ func TestIdempotencyMiddleware(t *testing.T) {
 		t.Fatalf("mismatch status=%d body=%s", mismatch.Code, mismatch.Body)
 	}
 	pendingKey := uuid.NewString()
-	if _, err = pool.Exec(ctx, "INSERT INTO idempotency_keys (user_id, key, method, path, request_hash) VALUES ($1, $2, 'POST', '/api/things', $3)", userID, pendingKey, idempotency.Hash(http.MethodPost, "/api/things", []byte(`{"a":1}`))); err != nil {
+	if _, _, err = idempotency.Claim(ctx, pool, userID, pendingKey, http.MethodPost, "/api/things", idempotency.Hash(http.MethodPost, "/api/things", []byte(`{"a":1}`))); err != nil {
 		t.Fatal(err)
 	}
 	pending := send(pendingKey, `{"a":1}`, true, http.MethodPost)
@@ -145,7 +152,7 @@ func TestIdempotencyMiddleware(t *testing.T) {
 		t.Fatalf("read error status=%d body=%s", recorder.Code, recorder.Body)
 	}
 
-	if _, err = pool.Exec(ctx, "UPDATE idempotency_keys SET created_at = now() - interval '25 hours' WHERE user_id = $1 AND key = $2", userID, key); err != nil {
+	if _, err = pool.Exec(ctx, "UPDATE idempotency_keys SET created_at = now() - interval '25 hours' WHERE user_id = $1 AND status = 201 AND path = '/api/things'", userID); err != nil {
 		t.Fatal(err)
 	}
 	removed, err := idempotency.Cleanup(ctx, pool)
