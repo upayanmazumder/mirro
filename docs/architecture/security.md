@@ -96,6 +96,7 @@ The API sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-
 CORS echoes only an allowed origin, sends `Allow-Credentials: true`, and caches preflight for 600 seconds.
 The web app sets a Content Security Policy, a strict referrer policy, `X-Content-Type-Options`, and a `Permissions-Policy` that allows only the microphone for its own origin.
 ESLint bans `dangerouslySetInnerHTML`. Comment bodies render as text nodes. Avatar URLs must use `https:`.
+Each open board keeps a local replica in IndexedDB, named by user and board. Sign-out deletes every replica. A deleted board or lost access deletes that board's replica.
 
 ## Resource limits
 
