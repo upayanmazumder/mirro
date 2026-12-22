@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Maximize } from "lucide-react";
 import { z } from "zod/mini";
 import { useStore } from "zustand";
@@ -8,10 +8,20 @@ import { configQuery } from "../api/client";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
 import { AiResultBar } from "../features/ai/AiResultBar";
-import { aiResult, type AiResult } from "../features/ai/result";
+import {
+  aiResult,
+  createdObjectIds,
+  type AiResult,
+} from "../features/ai/result";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardMembersQuery, boardQuery } from "../features/boards/queries";
-import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
+import {
+  applyAiJob,
+  outsideView,
+  showObjects,
+  visibleCenter,
+  waitForObjects,
+} from "../features/canvas/ai-job";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectComment } from "../features/comments/ObjectComment";
@@ -75,14 +85,22 @@ function BoardPage() {
   }, [boardId, name, workspaceId]);
   usePreviewUploader(session, board);
   const [result, setResult] = useState<AiResult | null>(null);
+  const latestJob = useRef<string | null>(null);
   const onApplied = (job: AiJob) => {
     applyAiJob(session, job.id, job.changeset);
-    const next = aiResult(
-      job,
-      (id) => session.scene.get(id)?.type === "sticky",
+    latestJob.current = job.id;
+    // The job can finish before its objects reach this browser, so the message waits for them.
+    void waitForObjects(session.scene, createdObjectIds(job.changeset)).then(
+      () => {
+        if (latestJob.current !== job.id) return;
+        const next = aiResult(
+          job,
+          (id) => session.scene.get(id)?.type === "sticky",
+        );
+        session.highlight.show(next.ids);
+        setResult(next);
+      },
     );
-    session.highlight.show(next.ids);
-    setResult(next);
   };
   const canEdit = board.capabilities.includes("board.edit");
   usePaletteActions([
@@ -154,9 +172,10 @@ function BoardPage() {
                 onStop={onStop}
               />
               {result === null ? null : (
-                <AiResultBar
+                <BoardResultBar
                   key={result.jobId}
                   boardId={boardId}
+                  session={session}
                   result={result}
                   canRevert={board.capabilities.includes("ai.revert")}
                   onDismiss={() => setResult(null)}
@@ -201,6 +220,30 @@ function BoardPage() {
           session={session}
           onApplied={onApplied}
         />
+      }
+    />
+  );
+}
+
+interface BoardResultBarProps {
+  boardId: string;
+  session: CanvasSession;
+  result: AiResult;
+  canRevert: boolean;
+  onDismiss: () => void;
+}
+
+/** The result bar offers Show while a changed object is out of view, so it follows the camera. */
+function BoardResultBar({ session, result, ...props }: BoardResultBarProps) {
+  const camera = useStore(session.store, (state) => state.camera);
+  return (
+    <AiResultBar
+      {...props}
+      result={result}
+      onShow={
+        outsideView(session, camera, result.ids)
+          ? () => showObjects(session, result.ids)
+          : undefined
       }
     />
   );

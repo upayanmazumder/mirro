@@ -12,6 +12,12 @@ export interface AiResult {
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
+/** The ids of the objects that a job created. A critique creates none. */
+export function createdObjectIds(changeset: unknown): string[] {
+  const parsed = parseChangeset(changeset);
+  return parsed !== null && "created" in parsed ? parsed.created : [];
+}
+
 /**
  * Says what Mo did in plain words. Only sticky notes count as notes,
  * so frames that a cluster adds do not inflate "notes changed".
@@ -33,17 +39,16 @@ export function aiResult(
     ...new Set(changeset?.updated.map((change) => change.id) ?? []),
   ].filter((id) => !createdIds.has(id));
   const ids = [...created, ...changed];
-  const newNotes = count(
-    created.filter(isNote).length,
-    "new note",
-    "new notes",
-  );
+  const newNotes = created.filter(isNote).length;
   const messages: Record<AiJob["kind"], string> = {
     cluster: `Mo grouped your notes: ${count(changed.filter(isNote).length, "note", "notes")} changed`,
     diagram: "Mo drew a diagram",
-    summary: `Mo wrote a summary: ${newNotes}`,
+    summary:
+      newNotes === 0
+        ? "Mo wrote a summary"
+        : `Mo wrote a summary, with ${count(newNotes, "action note", "action notes")}`,
     critique: "Mo left comments",
-    voice: `Mo added notes from your recording: ${newNotes}`,
+    voice: `Mo added ${count(newNotes, "note", "notes")} from your recording`,
   };
   return { jobId: job.id, ids, message: messages[job.kind] };
 }

@@ -50,6 +50,62 @@ describe("objectLabel", () => {
   });
 });
 
+describe("objectLabel for a connector", () => {
+  const { session, inside, loose } = board();
+  const at = (objectId: string | null) => ({
+    objectId,
+    anchor: "right" as const,
+    x: 0,
+    y: 0,
+  });
+  const connect = (from: string | null, to: string | null) =>
+    session.scene.get(
+      createObject(
+        session.doc,
+        {
+          type: "connector",
+          x: 0,
+          y: 0,
+          w: 10,
+          h: 10,
+          from: at(from),
+          to: at(to),
+        },
+        { createdBy: USER },
+      ),
+    ) as BoardObject;
+  const label = (connector: BoardObject) =>
+    objectLabel(connector, session.scene.get);
+
+  it("names the two objects that it joins", () => {
+    expect(label(connect(inside, loose))).toBe(
+      "Connector: Ship it to Rectangle",
+    );
+  });
+
+  it("cuts long text and stays plain while an end is free", () => {
+    const long = session.scene.get(
+      createObject(
+        session.doc,
+        {
+          type: "sticky",
+          x: 0,
+          y: 0,
+          w: 10,
+          h: 10,
+          text: "A very long note that goes on and on",
+        },
+        { createdBy: USER },
+      ),
+    ) as BoardObject;
+    expect(label(connect(long.id, inside))).toBe(
+      "Connector: A very long note that g… to Ship it",
+    );
+    expect(label(connect(inside, null))).toBe("Connector");
+    expect(label(connect("gone", inside))).toBe("Connector");
+  });
+});
+
 describe("groupByFrame", () => {
   it("puts each frame first in its group and loose objects last", () => {
     const { session, frame, inside, loose } = board();

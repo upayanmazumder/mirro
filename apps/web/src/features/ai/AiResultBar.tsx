@@ -13,6 +13,8 @@ interface AiResultBarProps {
   boardId: string;
   result: AiResult;
   canRevert: boolean;
+  /** Set when some of the changed objects are out of view. It moves the view to them. */
+  onShow?: () => void;
   onDismiss: () => void;
 }
 
@@ -21,6 +23,7 @@ export function AiResultBar({
   boardId,
   result,
   canRevert,
+  onShow,
   onDismiss,
 }: AiResultBarProps) {
   const queryClient = useQueryClient();
@@ -51,6 +54,11 @@ export function AiResultBar({
         </p>
       </div>
       <div className="flex gap-2 @max-lg:ps-1">
+        {onShow === undefined ? null : (
+          <Button size="sm" onPress={onShow}>
+            Show
+          </Button>
+        )}
         <Button size="sm" onPress={onDismiss}>
           Keep
         </Button>
