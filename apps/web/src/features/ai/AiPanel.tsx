@@ -1,6 +1,15 @@
 import type { Point } from "@mirro/board-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import {
+  Group,
+  MessageSquareWarning,
+  Mic,
+  ScrollText,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
+import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { Button as AriaButton } from "react-aria-components";
 import {
   issueFieldErrors,
   toUserMessage,
@@ -28,6 +37,52 @@ const VoiceRecorder = lazy(() =>
 
 /** The worker clusters at least this many notes. */
 const MIN_CLUSTER = 3;
+
+const ROW = "rounded-card border-line bg-surface flex gap-3 border p-3";
+
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="rounded-control bg-accent-soft text-accent grid size-9 shrink-0 place-items-center">
+      <Icon aria-hidden size={18} />
+    </span>
+  );
+}
+
+/** One action that starts with a single press. The whole row is the button. */
+function ActionRow({
+  icon,
+  title,
+  help,
+  isDisabled,
+  onPress,
+}: {
+  icon: LucideIcon;
+  title: string;
+  help: ReactNode;
+  isDisabled: boolean;
+  onPress: () => void;
+}) {
+  const helpId = useId();
+  return (
+    <li>
+      <AriaButton
+        aria-label={title}
+        aria-describedby={helpId}
+        isDisabled={isDisabled}
+        onPress={onPress}
+        className={`${ROW} hovered:bg-paper pressed:scale-[.99] w-full text-start transition-[transform,background-color] duration-(--dur-fast) disabled:opacity-60`}
+      >
+        <RowIcon icon={icon} />
+        <span className="flex flex-col gap-0.5">
+          <span className="font-bold">{title}</span>
+          <span id={helpId} className="text-muted text-sm">
+            {help}
+          </span>
+        </span>
+      </AriaButton>
+    </li>
+  );
+}
 
 interface AiPanelProps {
   boardId: string;
@@ -77,68 +132,87 @@ export function AiPanel({
   const clusterReady = selection.length >= MIN_CLUSTER;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-labelledby="ai-actions" className="flex flex-col gap-2">
-        <h2 id="ai-actions" className="text-lg">
-          Ask the AI facilitator
+    <div className="flex flex-col gap-5">
+      <section aria-labelledby="ai-actions" className="flex flex-col gap-3">
+        <h2 id="ai-actions" className="font-heading text-2xl">
+          Ask Mo
         </h2>
         {canRun ? null : (
-          <p className="text-sm">
+          <p className="text-muted text-sm">
             You can see AI jobs. Editors can start them.
           </p>
         )}
-        <Button
-          isDisabled={!canRun || !clusterReady}
-          aria-describedby="ai-cluster-help"
-          onPress={() => run({ kind: "cluster", object_ids: [...selection] })}
-        >
-          Cluster selected notes
-        </Button>
-        <p id="ai-cluster-help" className="text-sm">
-          {clusterReady
-            ? `${selection.length} objects are selected.`
-            : `Select ${MIN_CLUSTER} or more notes first.`}
-        </p>
-        <Form
-          label="Draw a diagram"
-          errors={fieldErrors}
-          onSubmit={(values) =>
-            run({ kind: "diagram", prompt: values.prompt ?? "", ...origin() })
-          }
-        >
-          <TextField
-            label="Diagram prompt"
-            name="prompt"
-            description="Describe the steps or parts to draw."
-            isDisabled={!canRun}
-            isRequired
+        <ul className="flex flex-col gap-2">
+          <ActionRow
+            icon={Group}
+            title="Cluster selected notes"
+            help={
+              clusterReady
+                ? `${selection.length} objects are selected.`
+                : `Select ${MIN_CLUSTER} or more notes first.`
+            }
+            isDisabled={!canRun || !clusterReady}
+            onPress={() => run({ kind: "cluster", object_ids: [...selection] })}
           />
-          <Button type="submit" isDisabled={!canRun}>
-            Draw a diagram
-          </Button>
-        </Form>
-        <Button
-          isDisabled={!canRun}
-          onPress={() => run({ kind: "summary", scope: "board" })}
-        >
-          Summarize board
-        </Button>
-        <Button
-          isDisabled={!canRun}
-          onPress={() => run({ kind: "critique", scope: "board" })}
-        >
-          Critique design
-        </Button>
-        <p className="text-sm">
-          The critique adds its findings as comment threads.
-        </p>
-        <Suspense fallback={null}>
-          <VoiceRecorder
-            boardId={boardId}
+          <li className={ROW}>
+            <RowIcon icon={Workflow} />
+            <div className="min-w-0 flex-1">
+              <Form
+                label="Draw a diagram"
+                errors={fieldErrors}
+                onSubmit={(values) =>
+                  run({
+                    kind: "diagram",
+                    prompt: values.prompt ?? "",
+                    ...origin(),
+                  })
+                }
+              >
+                <TextField
+                  label="Diagram prompt"
+                  name="prompt"
+                  description="Describe the steps or parts to draw."
+                  isDisabled={!canRun}
+                  isRequired
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="self-start"
+                  isDisabled={!canRun}
+                >
+                  Draw a diagram
+                </Button>
+              </Form>
+            </div>
+          </li>
+          <ActionRow
+            icon={ScrollText}
+            title="Summarize board"
+            help="Writes the main points as a note."
             isDisabled={!canRun}
-            origin={origin}
+            onPress={() => run({ kind: "summary", scope: "board" })}
           />
-        </Suspense>
+          <ActionRow
+            icon={MessageSquareWarning}
+            title="Critique design"
+            help="Leaves comments on weak spots."
+            isDisabled={!canRun}
+            onPress={() => run({ kind: "critique", scope: "board" })}
+          />
+          <li className={ROW}>
+            <RowIcon icon={Mic} />
+            <div className="min-w-0 flex-1">
+              <Suspense fallback={null}>
+                <VoiceRecorder
+                  boardId={boardId}
+                  isDisabled={!canRun}
+                  origin={origin}
+                />
+              </Suspense>
+            </div>
+          </li>
+        </ul>
         <FormError
           message={
             create.error && Object.keys(create.error.fieldErrors).length === 0
@@ -148,7 +222,7 @@ export function AiPanel({
         />
       </section>
       <section aria-labelledby="ai-jobs" className="flex flex-col gap-2">
-        <h2 id="ai-jobs" className="text-lg">
+        <h2 id="ai-jobs" className="font-heading text-xl">
           AI jobs
         </h2>
         {jobs.isError ? (
@@ -156,7 +230,7 @@ export function AiPanel({
         ) : jobs.data?.items.length === 0 ? (
           <p className="text-sm">No AI jobs on this board yet.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul aria-labelledby="ai-jobs" className="flex flex-col gap-2">
             {jobs.data?.items.map((job) => (
               <JobCard
                 key={job.id}

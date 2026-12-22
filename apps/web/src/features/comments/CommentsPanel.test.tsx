@@ -100,7 +100,7 @@ describe("CommentsPanel", () => {
     const { container } = renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={boardDoc()}
       />,
@@ -146,7 +146,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment={false}
         doc={null}
       />,
@@ -169,7 +169,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId="viewer"
+        user={{ ...olive, id: "viewer" }}
         canComment={false}
         doc={null}
       />,
@@ -177,7 +177,7 @@ describe("CommentsPanel", () => {
     await screen.findByText(
       "You can read comments on this board but not add them.",
     );
-    expect(screen.queryByRole("form", { name: "New comment" })).toBeNull();
+    expect(screen.queryByLabelText("New comment")).toBeNull();
   });
 
   it("adds a mention from the picker and creates a pinned thread on the object", async () => {
@@ -185,28 +185,26 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={boardDoc()}
       />,
     );
-    const form = await screen.findByRole("form", { name: "New comment" });
+    await screen.findByLabelText("New comment");
     await userEvent.click(screen.getByRole("button", { name: /Comment on/ }));
     await userEvent.click(
       await screen.findByRole("option", { name: "Sticky: Ship it" }),
     );
-    await userEvent.type(within(form).getByLabelText("New comment"), "Ask");
+    await userEvent.type(screen.getByLabelText("New comment"), "Ask");
     await userEvent.type(
-      within(form).getByRole("combobox", { name: "Mention a board member" }),
+      screen.getByRole("combobox", { name: "Mention a board member" }),
       "Ol",
     );
     await userEvent.click(await screen.findByRole("option", { name: "Olive" }));
-    expect(within(form).getByLabelText("New comment")).toHaveValue(
+    expect(screen.getByLabelText("New comment")).toHaveValue(
       `Ask @[Olive](user:${olive.id}) `,
     );
-    await userEvent.click(
-      within(form).getByRole("button", { name: "Add comment" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
 
     await waitFor(() => expect(sent(fetch, "POST")).toHaveLength(1));
     const [create] = sent(fetch, "POST");
@@ -223,12 +221,7 @@ describe("CommentsPanel", () => {
   it("resolves a thread with the toggle", async () => {
     const fetch = stubApi();
     renderWithProviders(
-      <CommentsPanel
-        boardId={boardId}
-        userId={olive.id}
-        canComment
-        doc={null}
-      />,
+      <CommentsPanel boardId={boardId} user={olive} canComment doc={null} />,
     );
     await userEvent.click(
       await screen.findByRole("button", { name: /Ask @Olive/ }),
@@ -251,7 +244,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentPins
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={null}
         camera={{ x: 10, y: 0, zoom: 2 }}

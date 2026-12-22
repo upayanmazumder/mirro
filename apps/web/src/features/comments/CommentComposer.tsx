@@ -37,12 +37,15 @@ export function CommentComposer({
       return;
     }
     setError(null);
-    if (await onSubmit(parsed.data.body)) setBody("");
+    // The comment shows in the thread at once, so the field clears now and gets the text back on a failure.
+    const sent = body;
+    setBody("");
+    if (!(await onSubmit(parsed.data.body)))
+      setBody((current) => (current === "" ? sent : current));
   }
 
   return (
     <form
-      aria-label={label}
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
