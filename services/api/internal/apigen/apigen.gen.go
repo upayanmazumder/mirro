@@ -421,6 +421,7 @@ const (
 	ErrorCodeAiOutputInvalid          ErrorCode = "ai_output_invalid"
 	ErrorCodeAiProviderUnavailable    ErrorCode = "ai_provider_unavailable"
 	ErrorCodeAudioTooLarge            ErrorCode = "audio_too_large"
+	ErrorCodeAudioTooLong             ErrorCode = "audio_too_long"
 	ErrorCodeBoardFull                ErrorCode = "board_full"
 	ErrorCodeBoardNotDeleted          ErrorCode = "board_not_deleted"
 	ErrorCodeBoardNotFound            ErrorCode = "board_not_found"
@@ -481,6 +482,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAiProviderUnavailable:
 		return true
 	case ErrorCodeAudioTooLarge:
+		return true
+	case ErrorCodeAudioTooLong:
 		return true
 	case ErrorCodeBoardFull:
 		return true

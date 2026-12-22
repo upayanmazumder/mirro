@@ -43,6 +43,7 @@ Clients display the catalog message, not the server message.
 | `ai_job_retries_exhausted`   | 503         | Mo could not finish. Try again.                                 | —               |
 | `audio_too_large`            | 413         | The audio file exceeds 2 MiB.                                   | —               |
 | `unsupported_audio_type`     | 422         | Use WebM or Ogg audio.                                          | —               |
+| `audio_too_long`             | 422         | The recording is longer than 60 seconds. Record a shorter one.  | —               |
 | `rate_limited`               | 429         | Too many tries. Wait a moment and try again.                    | 4429            |
 | `invalid_cursor`             | 400         | This list is out of date. Reload it.                            | —               |
 | `idempotency_key_mismatch`   | 422         | This was already sent with other details. Reload and try again. | —               |

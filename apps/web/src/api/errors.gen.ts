@@ -181,6 +181,11 @@ export const errors = {
     message: "Use WebM or Ogg audio.",
     wsClose: 0,
   },
+  audio_too_long: {
+    status: 422,
+    message: "The recording is longer than 60 seconds. Record a shorter one.",
+    wsClose: 0,
+  },
   rate_limited: {
     status: 429,
     message: "Too many tries. Wait a moment and try again.",

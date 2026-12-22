@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Iterable
-from io import BytesIO
 from typing import Protocol, cast
 
+import numpy as np
+from numpy.typing import NDArray
+
+from mirro_worker.clients.audio import AudioTooLong, AudioUnreadable, decode_limited
 from mirro_worker.errors import WorkerError
 
 IDLE_SECONDS = 300.0
@@ -22,7 +25,7 @@ class Segment(Protocol):
 class SpeechModel(Protocol):
     def transcribe(
         self,
-        audio: BytesIO,
+        audio: NDArray[np.float32],
         **_options: object,
     ) -> tuple[Iterable[Segment], object]: ...
 
@@ -64,7 +67,9 @@ class WhisperTranscriber:
                 self._idle.cancel()
             try:
                 return await asyncio.to_thread(self._transcribe, audio)
-            except (OSError, RuntimeError, ValueError) as exc:
+            except AudioTooLong as exc:
+                raise WorkerError("audio_too_long", cause=exc) from exc
+            except (AudioUnreadable, OSError, RuntimeError, ValueError) as exc:
                 raise WorkerError("ai_output_invalid", cause=exc) from exc
             finally:
                 self._idle = asyncio.get_running_loop().call_later(
@@ -72,10 +77,11 @@ class WhisperTranscriber:
                 )
 
     def _transcribe(self, audio: bytes) -> str:
+        samples = decode_limited(audio)
         if self._model is None:
             self._model = self._factory()
         segments, _ = self._model.transcribe(
-            BytesIO(audio), language="en", beam_size=1, clip_timestamps=[0.0, 60.0]
+            samples, language="en", beam_size=1, clip_timestamps=[0.0, 60.0]
         )
         return " ".join(segment.text.strip() for segment in segments).strip()[:30_000]
 

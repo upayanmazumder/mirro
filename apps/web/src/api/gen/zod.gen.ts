@@ -44,6 +44,7 @@ export const zErrorCode = z.enum([
   "ai_job_retries_exhausted",
   "audio_too_large",
   "unsupported_audio_type",
+  "audio_too_long",
   "rate_limited",
   "invalid_cursor",
   "idempotency_key_mismatch",
