@@ -5,6 +5,12 @@ const key = (boardId: string) => `mirro.camera.${boardId}`;
 
 /** Room around the content on first open, so the floating dock and buttons do not cover notes. */
 const FIRST_OPEN_MARGIN = 96;
+/**
+ * Above this many objects the first view does not zoom out past `LARGE_BOARD_ZOOM`.
+ * Showing all of a large board paints every object on each pan frame.
+ */
+const LARGE_BOARD_OBJECTS = 300;
+const LARGE_BOARD_ZOOM = 0.5;
 
 function hasStoredCamera(boardId: string): boolean {
   try {
@@ -27,7 +33,13 @@ export function firstOpenCamera(
 ): Camera | null {
   if (current !== DEFAULT_CAMERA || hasStoredCamera(boardId)) return null;
   const box = unionBounds(rects);
-  return box === null ? null : fitRect(box, width, height, FIRST_OPEN_MARGIN);
+  if (box === null) return null;
+  const fitted = fitRect(box, width, height, FIRST_OPEN_MARGIN);
+  if (rects.length <= LARGE_BOARD_OBJECTS || fitted.zoom >= LARGE_BOARD_ZOOM)
+    return fitted;
+  // Start at the content's top-left corner, where a reader starts.
+  const margin = FIRST_OPEN_MARGIN / LARGE_BOARD_ZOOM;
+  return { x: box.x - margin, y: box.y - margin, zoom: LARGE_BOARD_ZOOM };
 }
 
 /** Reads the last camera for the board. A missing or broken entry gives the default camera. */
