@@ -1,10 +1,13 @@
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Maximize } from "lucide-react";
-import { useEffect } from "react";
 import { z } from "zod/mini";
 import { useStore } from "zustand";
+import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
+import { AiResultBar } from "../features/ai/AiResultBar";
+import { aiResult, type AiResult } from "../features/ai/result";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardMembersQuery, boardQuery } from "../features/boards/queries";
 import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
@@ -60,6 +63,16 @@ function BoardPage() {
     recordRecent({ id: boardId, name, workspaceId });
   }, [boardId, name, workspaceId]);
   usePreviewUploader(session, board);
+  const [result, setResult] = useState<AiResult | null>(null);
+  const onApplied = (job: AiJob) => {
+    applyAiJob(session, job.id, job.changeset);
+    const next = aiResult(
+      job,
+      (id) => session.scene.get(id)?.type === "sticky",
+    );
+    session.highlight.show(next.ids);
+    setResult(next);
+  };
   const canEdit = board.capabilities.includes("board.edit");
   usePaletteActions([
     {
@@ -108,9 +121,18 @@ function BoardPage() {
           }
           layer={(camera, selection) => (
             <>
+              {result === null ? null : (
+                <AiResultBar
+                  key={result.jobId}
+                  boardId={boardId}
+                  result={result}
+                  canRevert={board.capabilities.includes("ai.revert")}
+                  onDismiss={() => setResult(null)}
+                />
+              )}
               <CommentPins
                 boardId={boardId}
-                userId={user.id}
+                user={user}
                 canComment={canComment}
                 doc={open.doc}
                 camera={camera}
@@ -133,7 +155,14 @@ function BoardPage() {
         />
       )}
       objects={<ObjectsPanel session={session} />}
-      ai={<BoardAi boardId={boardId} userId={user.id} session={session} />}
+      ai={
+        <BoardAi
+          boardId={boardId}
+          userId={user.id}
+          session={session}
+          onApplied={onApplied}
+        />
+      }
     />
   );
 }
@@ -142,9 +171,10 @@ interface BoardAiProps {
   boardId: string;
   userId: string;
   session: CanvasSession;
+  onApplied: (job: AiJob) => void;
 }
 
-function BoardAi({ boardId, userId, session }: BoardAiProps) {
+function BoardAi({ boardId, userId, session, onApplied }: BoardAiProps) {
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const selection = useStore(session.store, (state) => state.selection);
   return (
@@ -155,7 +185,7 @@ function BoardAi({ boardId, userId, session }: BoardAiProps) {
       canRevert={board.capabilities.includes("ai.revert")}
       selection={selection}
       origin={() => visibleCenter(session)}
-      onApplied={(job) => applyAiJob(session, job.id, job.changeset)}
+      onApplied={onApplied}
     />
   );
 }

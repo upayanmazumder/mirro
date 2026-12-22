@@ -2,6 +2,7 @@ import { bounds, unionBounds } from "@mirro/board-model";
 import { useMemo, type RefObject } from "react";
 import * as Y from "yjs";
 import { revertAiJob } from "../../api/gen";
+import { createHighlighter, type Highlighter } from "./highlight";
 import { DEFAULT_CAMERA, fitRect } from "./camera";
 import { animateCamera, ArrangeMotion } from "./motion";
 import { loadCamera } from "./persist";
@@ -17,6 +18,8 @@ export interface CanvasSession {
   undo: AppUndoStack;
   /** The move that shows where an AI job put the objects. */
   motion: ArrangeMotion;
+  /** Outlines the objects that an AI job changed. */
+  highlight: Highlighter;
   /** The canvas element. The Objects panel moves focus to it after it selects an object. */
   host: RefObject<HTMLElement | null>;
 }
@@ -35,6 +38,7 @@ export function createCanvasSession(
     store: createCanvasStore(loadCamera(boardId)),
     undo: new AppUndoStack(doc, revert),
     motion: new ArrangeMotion(),
+    highlight: createHighlighter(),
     host: { current: null },
   };
 }

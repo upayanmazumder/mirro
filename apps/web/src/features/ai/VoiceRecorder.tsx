@@ -135,9 +135,11 @@ export function VoiceRecorder({
       <p className="text-sm">
         Speak for up to 60 seconds. Each idea becomes a sticky note.
       </p>
-      <FormError
-        message={problem ?? (send.error ? toUserMessage(send.error) : null)}
-      />
+      {problem !== null || send.error ? (
+        <FormError
+          message={problem ?? (send.error ? toUserMessage(send.error) : null)}
+        />
+      ) : null}
     </div>
   );
 }
