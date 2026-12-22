@@ -18,6 +18,13 @@ async function twoEditors(browser: Parameters<typeof person>[0]) {
   await owner.api.share(boardId, guest.api, "editor");
   for (const note of NOTES)
     await owner.api.sticky(boardId, note.x, note.y, note.text);
+  // A stored camera stops the first-open fit, so the notes stay where `clickNote` expects them.
+  for (const { context } of [owner, guest])
+    await context.addInitScript(
+      (key) =>
+        localStorage.setItem(key, JSON.stringify({ x: 0, y: 0, zoom: 1 })),
+      `mirro.camera.${boardId}`,
+    );
   return { owner, guest, boardId };
 }
 
