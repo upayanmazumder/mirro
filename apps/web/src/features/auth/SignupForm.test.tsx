@@ -103,7 +103,8 @@ describe("SignupForm", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Create account" }),
     );
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    // The third call looks for the welcome board. The mock has no answer, so the page stays at home.
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
     const [first, second] = fetch.mock.calls.map(([request]) =>
       (request as Request).headers.get("Idempotency-Key"),
     );

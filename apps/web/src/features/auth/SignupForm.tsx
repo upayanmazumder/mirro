@@ -5,12 +5,15 @@ import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
 import { useAuthForm } from "./useAuthForm";
+import { welcomeTarget } from "./welcomeTarget";
 
 export function SignupForm({ next }: { next: string }) {
   const { submit, fieldErrors, formError, isPending } = useAuthForm(
     zSignupBody,
     mutations.signup(),
     next,
+    // A link the person came from, such as an invite, wins over the welcome board.
+    async (target) => (target === "/" ? welcomeTarget() : target),
   );
   return (
     <Form label="Create an account" errors={fieldErrors} onSubmit={submit}>
