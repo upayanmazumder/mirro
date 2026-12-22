@@ -2,7 +2,7 @@ import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Maximize } from "lucide-react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { useStore } from "zustand";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
@@ -33,7 +33,7 @@ import { useTitle } from "../lib/useTitle";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
   // A notification links to its comment thread, so the board opens with the Comments tab.
-  validateSearch: z.object({ thread: z.string().optional() }),
+  validateSearch: z.object({ thread: z.optional(z.string()) }),
   loader: ({ context, params }) =>
     context.queryClient.query({
       ...boardQuery(params.boardId),
