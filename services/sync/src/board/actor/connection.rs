@@ -32,7 +32,7 @@ impl BoardActor {
                     if denied {
                         continue;
                     }
-                    self.apply(&data, &format!("ws:{id}"))?;
+                    let data = self.apply_write(id, data)?;
                     self.pending_bytes += data.len();
                     self.pending.push(data);
                     self.dirty = true;

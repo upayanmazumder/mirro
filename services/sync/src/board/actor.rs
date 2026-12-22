@@ -4,8 +4,9 @@ mod mutation;
 mod remote;
 #[cfg(test)]
 mod tests;
+mod write;
 
-use super::schema;
+use super::{guard::WriteGuard, schema};
 use crate::{
     fanout::Fanout,
     r#gen::errors,
@@ -38,6 +39,7 @@ struct Connection {
 pub(crate) struct BoardActor {
     id: Uuid,
     awareness: Awareness,
+    guard: WriteGuard,
     connections: HashMap<Uuid, Connection>,
     store: Arc<dyn BoardStore>,
     fanout: Arc<dyn Fanout>,
@@ -61,9 +63,11 @@ impl BoardActor {
         metrics: Arc<Metrics>,
         instance: String,
     ) -> Result<Self, StoreError> {
+        let awareness = Awareness::new(Doc::new());
         let mut actor = Self {
             id,
-            awareness: Awareness::new(Doc::new()),
+            guard: WriteGuard::new(awareness.doc()),
+            awareness,
             connections: HashMap::new(),
             store,
             fanout,
@@ -189,8 +193,12 @@ impl BoardActor {
                 }
             }
             Command::Objects(reply) => {
-                let _ = reply.send(self.catchup().await.and_then(|()| {
-                    schema::objects(self.awareness.doc()).map_err(StoreError::Other)
+                let _ = reply.send(self.catchup().await.map(|()| {
+                    schema::objects_counted(
+                        self.awareness.doc(),
+                        self.id,
+                        &self.metrics.skipped_objects,
+                    )
                 }));
             }
             Command::VersionObjects { version, reply } => {

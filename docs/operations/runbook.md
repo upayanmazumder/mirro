@@ -29,11 +29,11 @@ kubectl --context personal -n mirro get events --sort-by=.lastTimestamp
 Pods carry `prometheus.io/scrape: "true"`, `prometheus.io/port: "9090"`, and `prometheus.io/path: "/metrics"`.
 The monitoring namespace scrapes port 9090 through a NetworkPolicy.
 
-| Service   | Metrics                                                                                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| api       | Go runtime and process collectors on `/metrics`. Access logs hold method, operation, status, duration, and request id.                                                                                                                        |
-| sync      | `mirro_sync_connections`, `mirro_sync_boards_loaded`, `mirro_sync_updates_total{source}`, `mirro_sync_broadcast_latency_seconds`, `mirro_sync_persist_flush_seconds`, `mirro_sync_compactions_total`, `mirro_sync_redis_publish_errors_total` |
-| ai-worker | `mirro_worker_jobs_total{kind,outcome}`, `mirro_worker_job_duration_seconds{kind}`, `mirro_worker_stream_messages_total{stream,result}`, `mirro_worker_dead_letters_total{stream}`, `mirro_worker_jobs_in_progress{stream}`                   |
+| Service   | Metrics                                                                                                                                                                                                                                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| api       | Go runtime and process collectors on `/metrics`. Access logs hold method, operation, status, duration, and request id.                                                                                                                                                                                                 |
+| sync      | `mirro_sync_connections`, `mirro_sync_boards_loaded`, `mirro_sync_updates_total{source}`, `mirro_sync_broadcast_latency_seconds`, `mirro_sync_persist_flush_seconds`, `mirro_sync_compactions_total`, `mirro_sync_redis_publish_errors_total`, `mirro_sync_rejected_objects_total`, `mirro_sync_skipped_objects_total` |
+| ai-worker | `mirro_worker_jobs_total{kind,outcome}`, `mirro_worker_job_duration_seconds{kind}`, `mirro_worker_stream_messages_total{stream,result}`, `mirro_worker_dead_letters_total{stream}`, `mirro_worker_jobs_in_progress{stream}`                                                                                            |
 
 The cluster repository holds the Grafana dashboards and alert rules for Mirro.
 

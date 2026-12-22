@@ -1,5 +1,6 @@
 //! Shared validation helpers for mutation inputs, changeset fields, and objects.
 mod create;
+mod live;
 mod restore;
 mod update;
 
@@ -12,12 +13,13 @@ use prost_types::value::Kind;
 use serde_json::{Map as JsonMap, Value};
 
 pub(crate) use create::parse_create;
+pub(crate) use live::parse_live;
 pub(crate) use restore::{parse_deleted, restorable_value};
 pub(crate) use update::parse_update_fields;
 
 pub(super) const MAX_COORDINATE: f64 = 10_000_000.0;
 pub(super) const MAX_ROTATION: f64 = 10_000_000.0;
-const MAX_TEXT: usize = 10_000;
+pub(crate) const MAX_TEXT: usize = 10_000;
 const MAX_ID: usize = 128;
 const MAX_STYLE_TEXT: usize = 100;
 const MIN_FONT_SIZE: f64 = 1.0;

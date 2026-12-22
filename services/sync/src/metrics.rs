@@ -12,6 +12,8 @@ pub(crate) struct Metrics {
     pub flush: Histogram,
     pub compactions: IntCounter,
     pub redis_publish_errors: IntCounter,
+    pub rejected_objects: IntCounter,
+    pub skipped_objects: IntCounter,
 }
 impl Metrics {
     pub(crate) fn new() -> anyhow::Result<Self> {
@@ -38,6 +40,14 @@ impl Metrics {
             "mirro_sync_redis_publish_errors_total",
             "Valkey publish failures",
         )?;
+        let rejected_objects = IntCounter::new(
+            "mirro_sync_rejected_objects_total",
+            "Client-written objects removed for breaking board limits",
+        )?;
+        let skipped_objects = IntCounter::new(
+            "mirro_sync_skipped_objects_total",
+            "Malformed objects left out of a board read",
+        )?;
         registry.register(Box::new(connections.clone()))?;
         registry.register(Box::new(boards.clone()))?;
         registry.register(Box::new(updates.clone()))?;
@@ -45,6 +55,8 @@ impl Metrics {
         registry.register(Box::new(flush.clone()))?;
         registry.register(Box::new(compactions.clone()))?;
         registry.register(Box::new(redis_publish_errors.clone()))?;
+        registry.register(Box::new(rejected_objects.clone()))?;
+        registry.register(Box::new(skipped_objects.clone()))?;
         Ok(Self {
             registry,
             connections,
@@ -54,6 +66,8 @@ impl Metrics {
             flush,
             compactions,
             redis_publish_errors,
+            rejected_objects,
+            skipped_objects,
         })
     }
     pub(crate) fn encode(&self) -> anyhow::Result<String> {

@@ -9,13 +9,14 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tokio::sync::oneshot;
-use yrs::{Map, MapPrelim, sync::protocol::Message};
+use yrs::{Map, MapPrelim, Text, sync::protocol::Message};
 
 #[derive(Default)]
 struct MemoryStore {
     rows: Mutex<Vec<(Vec<u8>, String)>>,
     snapshot: Mutex<Option<Vec<u8>>>,
     versions: Mutex<Vec<Vec<u8>>>,
+    version_state: Mutex<Option<Vec<u8>>>,
     fail: AtomicBool,
     saved: tokio::sync::Notify,
 }
@@ -71,7 +72,11 @@ impl BoardStore for MemoryStore {
         Ok(Uuid::new_v4())
     }
     async fn load_version(&self, _: Uuid, _: Uuid) -> Result<Vec<u8>, StoreError> {
-        Err(StoreError::VersionNotFound)
+        self.version_state
+            .lock()
+            .map_err(|e| StoreError::Other(anyhow::anyhow!(e.to_string())))?
+            .clone()
+            .ok_or(StoreError::VersionNotFound)
     }
     async fn ready(&self) -> bool {
         !self.fail.load(Ordering::SeqCst)
@@ -86,14 +91,63 @@ async fn command<T>(
     Ok(receive.await??)
 }
 fn update(id: &str, text: &str) -> Vec<u8> {
+    typed_update(id, "sticky", text)
+}
+fn typed_update(id: &str, kind: &str, text: &str) -> Vec<u8> {
+    built_update(id, kind, text, |_, _| {})
+}
+/// An update that creates one object, with `extra` for the fields a test wants to break.
+fn built_update(
+    id: &str,
+    kind: &str,
+    text: &str,
+    extra: impl FnOnce(&mut yrs::TransactionMut, &yrs::MapRef),
+) -> Vec<u8> {
     let doc = Doc::new();
     let objects = doc.get_or_insert_map("objects");
     let mut txn = doc.transact_mut();
     let object = objects.insert(&mut txn, id, MapPrelim::default());
     object.insert(&mut txn, "id", id);
-    object.insert(&mut txn, "type", "sticky");
+    object.insert(&mut txn, "type", kind);
+    for (field, value) in [("x", 0), ("y", 0), ("w", 100), ("h", 50)] {
+        object.insert(&mut txn, field, value);
+    }
     object.insert(&mut txn, "text", yrs::TextPrelim::new(text));
+    extra(&mut txn, &object);
     txn.encode_update_v1()
+}
+/// The state of a board that holds one object per `(id, kind, text)`.
+fn board_state(objects: &[(&str, &str, &str)]) -> anyhow::Result<Vec<u8>> {
+    let doc = Doc::new();
+    for (id, kind, text) in objects {
+        doc.transact_mut()
+            .apply_update(Update::decode_v1(&typed_update(id, kind, text))?)?;
+    }
+    Ok(doc
+        .transact()
+        .encode_state_as_update_v1(&StateVector::default()))
+}
+/// One update that creates `count` stickies.
+fn bulk_update(count: usize, text: &str) -> Vec<u8> {
+    let doc = Doc::new();
+    let objects = doc.get_or_insert_map("objects");
+    let mut txn = doc.transact_mut();
+    for index in 0..count {
+        let id = format!("bulk-{index:05}");
+        let object = objects.insert(&mut txn, id.as_str(), MapPrelim::default());
+        object.insert(&mut txn, "id", id.as_str());
+        object.insert(&mut txn, "type", "sticky");
+        object.insert(&mut txn, "text", yrs::TextPrelim::new(text));
+    }
+    txn.encode_update_v1()
+}
+fn frame_update(conn: Uuid, data: Vec<u8>) -> Command {
+    Command::Frame(
+        conn,
+        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
+            data,
+        ))],
+    )
 }
 async fn start(store: Arc<MemoryStore>) -> anyhow::Result<Started> {
     start_with(store, MAX_QUEUED_BYTES).await
@@ -185,14 +239,8 @@ async fn failed_flush_is_not_echoed_and_retries_the_same_buffer() -> anyhow::Res
 async fn size_flush_auto_version_and_idle_unload_preserve_edits() -> anyhow::Result<()> {
     let store = Arc::new(MemoryStore::default());
     let (tx, mut output, task, conn) = start(store.clone()).await?;
-    let text = "x".repeat(256 * 1024);
-    tx.send(Command::Frame(
-        conn,
-        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
-            update("large", &text),
-        ))],
-    ))
-    .await?;
+    let text = "x".repeat(9_000);
+    tx.send(frame_update(conn, bulk_update(30, &text))).await?;
     assert!(matches!(output.recv().await, Some(Output::Binary(_))));
     assert_eq!(
         store
@@ -212,7 +260,9 @@ async fn size_flush_auto_version_and_idle_unload_preserve_edits() -> anyhow::Res
     let doc = Doc::new();
     doc.transact_mut()
         .apply_update(Update::decode_v1(&state)?)?;
-    assert_eq!(schema::objects(&doc)?[0].text, text);
+    let saved = schema::objects(&doc, uuid::Uuid::nil());
+    assert_eq!(saved.len(), 30);
+    assert!(saved.iter().all(|o| o.text == text));
     tx.send(Command::Leave(conn)).await?;
     command(&tx, Command::Objects).await?;
     tokio::time::advance(Duration::from_secs(61)).await;
@@ -314,7 +364,7 @@ async fn connection_with_too_many_unsent_bytes_is_dropped_and_its_frame_stops() 
 {
     let store = Arc::new(MemoryStore::default());
     let (tx, mut output, task, conn) = start_with(store, 4 * 1024).await?;
-    let text = "x".repeat(16 * 1024);
+    let text = "x".repeat(9_000);
     tx.send(Command::Frame(
         conn,
         vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
@@ -347,6 +397,269 @@ async fn connection_with_too_many_unsent_bytes_is_dropped_and_its_frame_stops() 
     Ok(())
 }
 
+fn error_codes(outputs: &[Output]) -> Vec<String> {
+    outputs
+        .iter()
+        .filter_map(|o| match o {
+            Output::Binary(b) => Some(String::from_utf8_lossy(b).into_owned()),
+            Output::Close(..) => None,
+        })
+        .flat_map(|text| {
+            ["validation_error", "board_full"]
+                .into_iter()
+                .filter(|code| text.contains(code))
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+fn ids(objects: &[crate::r#gen::sync::BoardObject]) -> Vec<&str> {
+    let mut ids: Vec<&str> = objects.iter().map(|o| o.id.as_str()).collect();
+    ids.sort_unstable();
+    ids
+}
+#[tokio::test(start_paused = true)]
+async fn client_objects_that_break_limits_are_removed_before_anyone_reads_them()
+-> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store.clone()).await?;
+    let broken = [
+        typed_update("unknown", "hologram", "x"),
+        update("long", &"x".repeat(10_001)),
+        built_update("loud", "sticky", "x", |txn, object| {
+            let style = object.insert(txn, "style", MapPrelim::default());
+            style.insert(txn, "fill", "f".repeat(101));
+        }),
+        built_update("far", "rect", "", |txn, object| {
+            object.insert(txn, "x", 1e12_f64);
+        }),
+        built_update("unordered", "rect", "", |txn, object| {
+            object.insert(txn, "z", "not a key");
+        }),
+        built_update("extra", "rect", "", |txn, object| {
+            object.insert(txn, "notes", "unbounded");
+        }),
+        built_update("mismatch", "rect", "", |txn, object| {
+            object.insert(txn, "points", yrs::ArrayPrelim::from([1, 2, 3, 4]));
+        }),
+    ];
+    drain(&mut output);
+    for data in broken {
+        tx.send(frame_update(conn, data)).await?;
+    }
+    tx.send(frame_update(conn, update("fine", "keep me")))
+        .await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&objects), ["fine"]);
+    assert_eq!(error_codes(&drain(&mut output)).len(), 7);
+    tokio::time::advance(Duration::from_millis(100)).await;
+    command(&tx, Command::Objects).await?;
+    let doc = Doc::new();
+    for (row, _) in store
+        .rows
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))?
+        .iter()
+    {
+        doc.transact_mut().apply_update(Update::decode_v1(row)?)?;
+    }
+    let txn = doc.transact();
+    let persisted = txn
+        .get_map("objects")
+        .map(|m| m.keys(&txn).map(str::to_owned).collect::<Vec<_>>());
+    assert_eq!(persisted, Some(vec!["fine".to_owned()]));
+    drop(txn);
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+/// A client doc that has created notes "a" and "b", and the update that created them.
+fn client_with_notes() -> (Doc, Vec<u8>) {
+    let client = Doc::new();
+    let objects = client.get_or_insert_map("objects");
+    let created = {
+        let mut txn = client.transact_mut();
+        for id in ["a", "b"] {
+            let object = objects.insert(&mut txn, id, MapPrelim::default());
+            object.insert(&mut txn, "id", id);
+            object.insert(&mut txn, "type", "sticky");
+            object.insert(&mut txn, "text", yrs::TextPrelim::new("short"));
+        }
+        txn.encode_update_v1()
+    };
+    (client, created)
+}
+fn edit_note(
+    client: &Doc,
+    id: &str,
+    edit: impl FnOnce(&mut yrs::TransactionMut, yrs::MapRef) -> anyhow::Result<()>,
+) -> anyhow::Result<Vec<u8>> {
+    let objects = client.get_or_insert_map("objects");
+    let mut txn = client.transact_mut();
+    let object = objects
+        .get(&txn, id)
+        .and_then(|o| o.cast::<yrs::MapRef>().ok())
+        .ok_or_else(|| anyhow::anyhow!("object {id}"))?;
+    edit(&mut txn, object)?;
+    Ok(txn.encode_update_v1())
+}
+#[tokio::test(start_paused = true)]
+async fn merged_edits_past_the_text_limit_are_cut_back_without_losing_the_note()
+-> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store.clone()).await?;
+    let (client, created) = client_with_notes();
+    tx.send(frame_update(conn, created)).await?;
+    let edit = edit_note(&client, "a", |txn, object| {
+        let text = object
+            .get(txn, "text")
+            .and_then(|t| t.cast::<yrs::TextRef>().ok())
+            .ok_or_else(|| anyhow::anyhow!("text of a"))?;
+        text.push(txn, &"é".repeat(10_000));
+        Ok(())
+    })?;
+    tx.send(frame_update(conn, edit)).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&current), ["a", "b"]);
+    let note = current.iter().find(|o| o.id == "a").map(|o| o.text.clone());
+    assert_eq!(note.map(|t| t.chars().count()), Some(10_000));
+    assert_eq!(error_codes(&drain(&mut output)), ["validation_error"]);
+    tokio::time::advance(Duration::from_millis(100)).await;
+    command(&tx, Command::Objects).await?;
+    let doc = Doc::new();
+    for (row, _) in store
+        .rows
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))?
+        .iter()
+    {
+        doc.transact_mut().apply_update(Update::decode_v1(row)?)?;
+    }
+    let saved = schema::objects(&doc, uuid::Uuid::nil());
+    assert_eq!(ids(&saved), ["a", "b"]);
+    assert!(saved.iter().all(|o| o.text.chars().count() <= 10_000));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn client_edit_that_breaks_another_limit_removes_only_that_object() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    let (client, created) = client_with_notes();
+    tx.send(frame_update(conn, created)).await?;
+    let edit = edit_note(&client, "a", |txn, object| {
+        let style = object.insert(txn, "style", MapPrelim::default());
+        style.insert(txn, "fill", "f".repeat(101));
+        Ok(())
+    })?;
+    tx.send(frame_update(conn, edit)).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&current), ["b"]);
+    assert_eq!(error_codes(&drain(&mut output)), ["validation_error"]);
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn client_writes_past_the_object_limit_are_trimmed_to_it() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    *store
+        .snapshot
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))? =
+        Some(zstd::encode_all(bulk_update(19_999, "").as_slice(), 3)?);
+    let (tx, mut output, task, conn) = start(store).await?;
+    drain(&mut output);
+    let extra = |prefix: &str| {
+        let doc = Doc::new();
+        let objects = doc.get_or_insert_map("objects");
+        let mut txn = doc.transact_mut();
+        for index in 0..3 {
+            let id = format!("{prefix}-{index}");
+            let object = objects.insert(&mut txn, id.as_str(), MapPrelim::default());
+            object.insert(&mut txn, "id", id.as_str());
+            object.insert(&mut txn, "type", "sticky");
+        }
+        txn.encode_update_v1()
+    };
+    tx.send(frame_update(conn, extra("first"))).await?;
+    tx.send(frame_update(conn, extra("second"))).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(current.len(), 20_000);
+    assert_eq!(
+        error_codes(&drain(&mut output)),
+        ["board_full", "board_full"]
+    );
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn malformed_objects_already_stored_do_not_block_reads_or_restore() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    {
+        let mut rows = store
+            .rows
+            .lock()
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?;
+        for data in [
+            typed_update("unknown", "hologram", "x"),
+            update("long", &"x".repeat(10_001)),
+            update("fine", "keep me"),
+        ] {
+            rows.push((data, "other".into()));
+        }
+    }
+    let saved = board_state(&[
+        ("saved", "sticky", "from the version"),
+        ("saved-unknown", "hologram", "x"),
+        ("saved-long", "sticky", &"x".repeat(10_001)),
+    ])?;
+    *store
+        .version_state
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))? = Some(saved);
+    let (tx, _output, task, _) = start(store).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&current), ["fine", "long"]);
+    let version = command(&tx, |reply| Command::VersionObjects {
+        version: Uuid::new_v4(),
+        reply,
+    })
+    .await?;
+    assert_eq!(ids(&version), ["saved", "saved-long"]);
+    command(&tx, |reply| Command::Restore {
+        version: Uuid::new_v4(),
+        actor: Uuid::new_v4(),
+        reply,
+    })
+    .await?;
+    let restored = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&restored), ["saved"]);
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+/// `web_objects.hex` is the state that `@mirro/board-model` writes for a frame, a sticky inside
+/// it, a rectangle, a locked ellipse, text, a connector, a path and one later edit.
+#[tokio::test(start_paused = true)]
+async fn objects_written_by_the_web_model_are_kept() -> anyhow::Result<()> {
+    let hex = include_str!("web_objects.hex").trim();
+    let bytes: Vec<u8> = (0..hex.len() / 2)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16))
+        .collect::<Result<_, _>>()?;
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    drain(&mut output);
+    tx.send(frame_update(conn, bytes)).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(current.len(), 8);
+    assert_eq!(error_codes(&drain(&mut output)), Vec::<String>::new());
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
 /// Joins another member with the given capabilities. Returns the connection id and its output.
 async fn join_member(
     tx: &mpsc::Sender<Command>,

@@ -1,5 +1,7 @@
 use crate::r#gen::sync::{Anchor, BoardObject, Endpoint, ObjectType};
 use anyhow::{Context, Result};
+use prometheus::IntCounter;
+use uuid::Uuid;
 use yrs::{Doc, Map, ReadTxn, Transact, types::ToJson};
 
 pub(crate) fn object_count(doc: &Doc) -> Result<i32> {
@@ -7,20 +9,37 @@ pub(crate) fn object_count(doc: &Doc) -> Result<i32> {
     let count = txn.get_map("objects").map_or(0, |m| m.len(&txn));
     Ok(i32::try_from(count)?)
 }
-pub(crate) fn objects(doc: &Doc) -> Result<Vec<BoardObject>> {
+/// Reads every well-formed object and counts each one that was left out. A malformed object is
+/// logged and skipped, so a single bad entry cannot make the rest of the board unreadable.
+pub(crate) fn objects_counted(doc: &Doc, board: Uuid, skipped: &IntCounter) -> Vec<BoardObject> {
+    read_objects(doc, board, || skipped.inc())
+}
+
+#[cfg(test)]
+pub(crate) fn objects(doc: &Doc, board: Uuid) -> Vec<BoardObject> {
+    read_objects(doc, board, || {})
+}
+
+fn read_objects(doc: &Doc, board: Uuid, mut on_skip: impl FnMut()) -> Vec<BoardObject> {
     let txn = doc.transact();
     let Some(map) = txn.get_map("objects") else {
-        return Ok(Vec::new());
+        return Vec::new();
     };
-    let mut objects = map
-        .iter(&txn)
-        .map(|(_, value)| {
-            let json = serde_json::to_value(value.to_json(&txn))?;
-            read_object(&json)
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let mut objects = Vec::new();
+    for (key, value) in map.iter(&txn) {
+        let read = serde_json::to_value(value.to_json(&txn))
+            .map_err(anyhow::Error::from)
+            .and_then(|json| read_object(&json));
+        match read {
+            Ok(object) => objects.push(object),
+            Err(error) => {
+                on_skip();
+                tracing::warn!(%board, object = key, %error, "skipped a malformed board object");
+            }
+        }
+    }
     objects.sort_by(|a, b| a.z.cmp(&b.z).then_with(|| a.id.cmp(&b.id)));
-    Ok(objects)
+    objects
 }
 fn read_object(v: &serde_json::Value) -> Result<BoardObject> {
     let string = |key| v[key].as_str().unwrap_or_default().to_owned();
