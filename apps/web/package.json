@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-entry-size.mjs",
     "preview": "vite preview",
     "gen": "openapi-ts",
     "lint": "eslint . --max-warnings=0 && depcruise src",

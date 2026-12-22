@@ -3,13 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { Maximize } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../test/render";
-import { CommandPalette } from "./CommandPalette";
-import { ShortcutsSheet } from "./ShortcutsSheet";
+import { PaletteOverlays } from "./PaletteOverlays";
 import { matches } from "../features/palette/filter";
 import {
   PaletteProvider,
   usePaletteActions,
 } from "../features/palette/PaletteProvider";
+
+/** The first open waits for the dialog chunk, which loads slowly while the whole suite runs. */
+const LAZY_LOAD = { timeout: 10_000 };
 
 function BoardActions({ onFit }: { onFit: () => void }) {
   usePaletteActions([
@@ -24,8 +26,7 @@ function renderPalette(onFit = vi.fn()) {
       <button type="button">Before</button>
       <input aria-label="Note" />
       <BoardActions onFit={onFit} />
-      <CommandPalette />
-      <ShortcutsSheet />
+      <PaletteOverlays />
     </PaletteProvider>,
   );
   return onFit;
@@ -35,7 +36,7 @@ async function openPalette() {
   const before = await screen.findByRole("button", { name: "Before" });
   before.focus();
   await userEvent.keyboard("{Control>}k{/Control}");
-  return { before, dialog: await screen.findByRole("dialog") };
+  return { before, dialog: await screen.findByRole("dialog", {}, LAZY_LOAD) };
 }
 
 describe("matches", () => {
@@ -109,9 +110,11 @@ describe("ShortcutsSheet", () => {
 
     screen.getByRole("button", { name: "Before" }).focus();
     await userEvent.keyboard("?");
-    const sheet = await screen.findByRole("dialog", {
-      name: "Keyboard shortcuts",
-    });
+    const sheet = await screen.findByRole(
+      "dialog",
+      { name: "Keyboard shortcuts" },
+      LAZY_LOAD,
+    );
     const sticky = within(sheet).getByText("Sticky note");
     expect(sticky.nextElementSibling).toHaveTextContent("S");
     expect(sheet).toHaveTextContent("Find anything");
