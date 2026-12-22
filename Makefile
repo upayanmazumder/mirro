@@ -84,6 +84,8 @@ ifneq ($(wildcard buf.gen.yaml),)
 	rmdir "$$src" "$${src%/v1}" "$${src%/sync/v1}"
 endif
 	$(MISE) pnpm exec prettier --write "api/**/*.yaml" "services/api/internal/apigen/spec/*.yaml" "services/api/internal/internalapigen/spec/*.yaml" "apps/web/src/api/gen/**/*.ts" "apps/web/src/api/*.gen.ts" "apps/web/openapi-ts.config.ts" "packages/board-model/src/*.gen.ts" "deploy/helm/mirro/files/*.yaml" docs/reference/configuration.md docs/reference/errors.md
+# Prettier needs a second pass on Zod Mini chains such as z.coerce.bigint().check(), because the first pass is not stable.
+	$(MISE) pnpm exec prettier --write "apps/web/src/api/gen/zod.gen.ts"
 	$(MISE) uvx --from ruff==0.17.8 ruff format services/ai-worker/src/mirro_worker/gen
 	$(MISE) uvx --from ruff==0.17.8 ruff check --fix services/ai-worker/src/mirro_worker/gen
 	rustfmt --edition 2024 services/sync/src/gen/errors.rs
