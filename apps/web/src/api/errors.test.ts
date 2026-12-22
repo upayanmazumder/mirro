@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { describe, expect, it } from "vitest";
 import {
   ApiError,
@@ -7,6 +7,7 @@ import {
   toApiError,
   toUserMessage,
 } from "./errors";
+import { zLoginBody, zLoginResponse } from "./gen/zod.gen";
 
 describe("toApiError", () => {
   it("uses the catalog message for a server error body, not the server text", () => {
@@ -61,7 +62,7 @@ describe("toApiError", () => {
   });
 
   it("maps a response that fails its schema to invalid_response", () => {
-    const result = z.object({ id: z.string() }).safeParse({});
+    const result = zLoginResponse.safeParse({ access_token: 1 });
     expect(
       toApiError(result.error, new Response("{}", { status: 200 })).code,
     ).toBe("invalid_response");
@@ -69,11 +70,21 @@ describe("toApiError", () => {
 
   it("maps request input that fails its schema to field errors", () => {
     const result = z
-      .object({ name: z.string().min(1) })
+      .object({ name: z.string().check(z.minLength(1)) })
       .safeParse({ name: "" });
     const error = toApiError(result.error);
     expect(error.code).toBe("validation_error");
     expect(error.fieldErrors).toEqual({ name: "Name is required." });
+  });
+
+  it("maps a generated request validator failure to field errors", () => {
+    const result = zLoginBody.safeParse({
+      email: "not-an-email",
+      password: "short",
+    });
+    const error = toApiError(result.error);
+    expect(error.code).toBe("validation_error");
+    expect(Object.keys(error.fieldErrors)).toEqual(["email", "password"]);
   });
 
   it("maps a gateway failure without a body by status", () => {
@@ -96,8 +107,8 @@ describe("toApiError", () => {
 describe("issueFieldErrors", () => {
   it("fills catalog templates with the schema limits", () => {
     const schema = z.object({
-      password: z.string().min(10).max(128),
-      name: z.string().max(3),
+      password: z.string().check(z.minLength(10), z.maxLength(128)),
+      name: z.string().check(z.maxLength(3)),
     });
     const result = schema.safeParse({ password: "short", name: "toolong" });
     expect(issueFieldErrors(result.error?.issues ?? [])).toEqual({
@@ -108,7 +119,7 @@ describe("issueFieldErrors", () => {
 
   it("keeps the first error for each field", () => {
     const result = z
-      .object({ email: z.email().max(3) })
+      .object({ email: z.email().check(z.maxLength(3)) })
       .safeParse({ email: "not-an-email" });
     expect(Object.keys(issueFieldErrors(result.error?.issues ?? []))).toEqual([
       "email",
