@@ -2,28 +2,26 @@ import {
   useMutation,
   useQueryClient,
   useSuspenseInfiniteQuery,
+  type InfiniteData,
 } from "@tanstack/react-query";
-import { useState } from "react";
-import {
-  DialogTrigger,
-  Input,
-  Label,
-  SearchField,
-} from "react-aria-components";
+import { Search } from "lucide-react";
+import { Input, Label, SearchField } from "react-aria-components";
 import { toUserMessage } from "../../api/errors";
-import type { Board } from "../../api/gen";
+import type { Board, BoardList as BoardPage } from "../../api/gen";
 import { listBoardsInfiniteQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
-import { Dialog } from "../../ui/Dialog";
-import { FormError } from "../../ui/FormError";
-import { Link } from "../../ui/Link";
+import { EmptyState } from "../../ui/EmptyState";
 import { SelectField } from "../../ui/SelectField";
 import { inputClass } from "../../ui/TextField";
-import { boardsQuery, type BoardListSearch } from "./queries";
+import { showToast } from "../../ui/Toasts";
+import { BoardCard } from "./BoardCard";
+import { BoardCardMenu } from "./BoardCardMenu";
+import { NewBoardButton } from "./NewBoardDialog";
+import { boardQuery, boardsQuery, type BoardListSearch } from "./queries";
 
 const sorts = [
-  { id: "-updated_at", name: "Last updated" },
+  { id: "-updated_at", name: "Last edited" },
   { id: "name", name: "Name" },
   { id: "-created_at", name: "Newest" },
 ] as const;
@@ -32,49 +30,74 @@ type BoardListProps = {
   workspaceId: string;
   search: BoardListSearch;
   onSearchChange: (search: BoardListSearch) => void;
+  canCreate: boolean;
 };
 
 export function BoardList({
   workspaceId,
   search,
   onSearchChange,
+  canCreate,
 }: BoardListProps) {
   const query = useSuspenseInfiniteQuery(boardsQuery(workspaceId, search));
   const boards = query.data.pages.flatMap((page) => page.items);
+  const remove = useBoardDelete(workspaceId);
 
   return (
-    <section aria-labelledby="boards-heading" className="flex flex-col gap-3">
-      <h2 id="boards-heading" className="text-xl">
-        Boards
-      </h2>
-      <div className="flex flex-wrap items-end gap-3">
-        <SearchField
-          defaultValue={search.q ?? ""}
-          maxLength={100}
-          onSubmit={(q) => onSearchChange({ ...search, q: q || undefined })}
-          onClear={() => onSearchChange({ ...search, q: undefined })}
-          className="flex flex-col gap-1.5"
-        >
-          <Label className="font-bold">Search boards</Label>
-          <Input className={`${inputClass} min-h-11`} />
-        </SearchField>
-        <SelectField
-          label="Sort by"
-          items={sorts}
-          value={search.sort ?? "-updated_at"}
-          onChange={(sort) => onSearchChange({ ...search, sort })}
-        />
+    <section aria-labelledby="boards-heading" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="boards-heading" className="text-2xl">
+          Boards
+        </h2>
+        <div className="flex flex-wrap items-end gap-3">
+          <SearchField
+            defaultValue={search.q ?? ""}
+            maxLength={100}
+            onSubmit={(q) => onSearchChange({ ...search, q: q || undefined })}
+            onClear={() => onSearchChange({ ...search, q: undefined })}
+            className="flex flex-col gap-1.5"
+          >
+            <Label className="font-bold">Search boards</Label>
+            <div className="relative">
+              <Search
+                aria-hidden
+                size={16}
+                className="text-muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
+              />
+              <Input className={`${inputClass} min-h-11 w-full ps-9 sm:w-60`} />
+            </div>
+          </SearchField>
+          <SelectField
+            label="Sort by"
+            items={sorts}
+            value={search.sort ?? "-updated_at"}
+            onChange={(sort) => onSearchChange({ ...search, sort })}
+          />
+        </div>
       </div>
       {boards.length === 0 ? (
-        <p>
-          {search.q
-            ? "No boards match your search."
-            : "This workspace has no boards. Create one to start."}
-        </p>
+        search.q ? (
+          <p className="text-muted">No boards match “{search.q}”.</p>
+        ) : (
+          <EmptyState
+            pose="sleep"
+            title="No boards yet"
+            action={
+              canCreate ? <NewBoardButton workspaceId={workspaceId} /> : null
+            }
+          />
+        )
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
           {boards.map((board) => (
-            <BoardRow key={board.id} board={board} workspaceId={workspaceId} />
+            <BoardCard
+              key={board.id}
+              boardId={board.id}
+              name={board.name}
+              previewUpdatedAt={board.preview_updated_at}
+              updatedAt={board.updated_at}
+              menu={<BoardCardMenu board={board} onDelete={remove} />}
+            />
           ))}
         </ul>
       )}
@@ -90,68 +113,82 @@ export function BoardList({
   );
 }
 
-function BoardRow({
-  board,
-  workspaceId,
-}: {
-  board: Board;
-  workspaceId: string;
-}) {
+type Pages = InfiniteData<BoardPage>;
+
+/**
+ * Deletes a board at once and offers Undo in a toast, instead of asking first.
+ * The card leaves the list before the server answers. A failed delete puts it back.
+ */
+function useBoardDelete(workspaceId: string) {
   const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const remove = useMutation({
-    ...mutations.deleteBoard(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: listBoardsInfiniteQueryKey({
-          path: { workspace_id: workspaceId },
-        }),
+  const listKey = listBoardsInfiniteQueryKey({
+    path: { workspace_id: workspaceId },
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: listKey });
+
+  // The toast can outlive the page, so both mutations report through toasts instead of page state.
+  const restore = useMutation({
+    ...mutations.restoreBoard(),
+    onSuccess: async (board) => {
+      queryClient.setQueryData(boardQuery(board.id).queryKey, board);
+      await refresh();
+      showToast({
+        title: "Board restored",
+        description: board.name,
+        tone: "success",
+      });
+    },
+    onError: (error) =>
+      showToast({
+        title: "The board was not restored",
+        description: toUserMessage(error),
+        tone: "danger",
       }),
-    onError: (failure) => setError(toUserMessage(failure)),
   });
 
-  return (
-    <li className="rounded-control border-line bg-surface flex flex-col gap-1 border p-3">
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/b/$boardId"
-          params={{ boardId: board.id }}
-          className="font-bold"
-        >
-          {board.name}
-        </Link>
-        {board.capabilities.includes("board.delete") ? (
-          <DialogTrigger>
-            <Button variant="quiet">Delete {board.name}</Button>
-            <Dialog title="Delete this board?">
-              {({ close }) => (
-                <>
-                  <p>
-                    Everyone loses access to {board.name}. You cannot undo this
-                    action.
-                  </p>
-                  <div className="flex justify-end gap-2">
-                    <Button onPress={close}>Cancel</Button>
-                    <Button
-                      variant="danger"
-                      isPending={remove.isPending}
-                      onPress={() =>
-                        remove.mutate(
-                          { path: { board_id: board.id } },
-                          { onSettled: close },
-                        )
-                      }
-                    >
-                      Delete board
-                    </Button>
-                  </div>
-                </>
-              )}
-            </Dialog>
-          </DialogTrigger>
-        ) : null}
-      </div>
-      <FormError message={error} />
-    </li>
-  );
+  const remove = useMutation({
+    ...mutations.deleteBoard(),
+    onMutate: async ({ path }) => {
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueriesData<Pages>({ queryKey: listKey });
+      queryClient.setQueriesData<Pages>({ queryKey: listKey }, (data) =>
+        data === undefined
+          ? data
+          : {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.id !== path.board_id),
+              })),
+            },
+      );
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      for (const [key, data] of context?.previous ?? [])
+        queryClient.setQueryData(key, data);
+      showToast({
+        title: "The board was not deleted",
+        description: toUserMessage(error),
+        tone: "danger",
+      });
+    },
+    onSettled: refresh,
+  });
+
+  return (board: Board) =>
+    remove.mutate(
+      { path: { board_id: board.id } },
+      {
+        onSuccess: () =>
+          showToast({
+            title: "Board deleted",
+            description: board.name,
+            action: {
+              label: "Undo",
+              onAction: () => restore.mutate({ path: { board_id: board.id } }),
+            },
+          }),
+      },
+    );
 }

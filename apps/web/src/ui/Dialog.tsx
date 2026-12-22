@@ -9,15 +9,30 @@ import {
 type DialogProps = {
   title: string;
   children: ReactNode | ((options: { close: () => void }) => ReactNode);
+  /** Opens the dialog without a DialogTrigger, such as from a menu item. */
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  /** Wide dialogs hold galleries and side-by-side previews. */
+  size?: "md" | "lg";
 };
 
-export function Dialog({ title, children }: DialogProps) {
+export function Dialog({
+  title,
+  children,
+  isOpen,
+  onOpenChange,
+  size = "md",
+}: DialogProps) {
   return (
     <ModalOverlay
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
       isDismissable
       className="bg-ink/30 motion-fade fixed inset-0 z-20 grid place-items-center p-4"
     >
-      <Modal className="rounded-card bg-surface text-ink shadow-float motion-pop max-h-[90dvh] w-full max-w-lg overflow-auto p-6">
+      <Modal
+        className={`rounded-card bg-surface text-ink shadow-float motion-pop max-h-[90dvh] w-full overflow-auto p-6 ${size === "lg" ? "max-w-2xl" : "max-w-lg"}`}
+      >
         <AriaDialog className="flex flex-col gap-4 outline-none">
           {({ close }) => (
             <>

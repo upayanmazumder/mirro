@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useStore } from "zustand";
 import { AiPanel } from "../features/ai/AiPanel";
 import { BoardShell } from "../features/boards/BoardShell";
@@ -9,12 +10,14 @@ import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectComment } from "../features/comments/ObjectComment";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
+import { usePreviewUploader } from "../features/canvas/previewUploader";
 import {
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
+import { recordRecent } from "../lib/recent";
 import { useTitle } from "../lib/useTitle";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
@@ -41,6 +44,11 @@ function BoardPage() {
       page.items.map((member) => [member.user.id, member.user.name] as const),
     ),
   );
+  const { name, workspace_id: workspaceId } = board;
+  useEffect(() => {
+    recordRecent({ id: boardId, name, workspaceId });
+  }, [boardId, name, workspaceId]);
+  usePreviewUploader(session, board);
   return (
     <BoardShell
       boardId={boardId}
