@@ -63,6 +63,8 @@ test("aligning stickies from the toolbar and locking one from the menu", async (
     await page.mouse.move(from.x + 120, from.y, { steps: 6 });
     await page.mouse.up();
   };
+  // A right click inside a selection keeps it, so a click on empty space first leaves only the right note.
+  await canvas(page).click({ position: view.empty });
   await canvas(page).click({ button: "right", position: view.right });
   await page.getByRole("menuitem", { name: "Lock" }).click();
   await expect(toolbar.getByRole("button", { name: "Unlock" })).toBeVisible();
