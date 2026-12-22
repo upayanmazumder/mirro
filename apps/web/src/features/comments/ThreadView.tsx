@@ -53,7 +53,7 @@ export function ThreadView({
           />
         ))}
       </ul>
-      <FormError message={error ? toUserMessage(error) : null} />
+      {error ? <FormError message={toUserMessage(error)} /> : null}
       {canComment && !saving ? (
         <CommentComposer
           boardId={boardId}

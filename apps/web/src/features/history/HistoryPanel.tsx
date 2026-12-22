@@ -263,9 +263,9 @@ function RestoreDialog({
               </figure>
             </div>
             <p>{RESTORE_WARNING}</p>
-            <FormError
-              message={restore.error ? toUserMessage(restore.error) : null}
-            />
+            {restore.error ? (
+              <FormError message={toUserMessage(restore.error)} />
+            ) : null}
             <div className="flex justify-end gap-2">
               <Button onPress={close}>Cancel</Button>
               <Button
