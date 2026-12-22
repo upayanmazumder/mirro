@@ -117,9 +117,9 @@ export function SessionBanners({ doc, userId, canEdit }: SessionBannersProps) {
   const timer = useTimer(doc);
   return (
     <>
-      <VotingBanner doc={doc} userId={userId} canEdit={canEdit} />
+      <VotingBanner key="voting" doc={doc} userId={userId} canEdit={canEdit} />
       {timer === null ? null : (
-        <TimerPill doc={doc} timer={timer} canEdit={canEdit} />
+        <TimerPill key="timer" doc={doc} timer={timer} canEdit={canEdit} />
       )}
     </>
   );

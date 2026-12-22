@@ -1,7 +1,8 @@
-import { deleteObjects, updateObject } from "@mirro/board-model";
+import { deleteObjects, objectsMap, updateObject } from "@mirro/board-model";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
 import { useStore } from "zustand";
+import { showToast } from "../../ui/Toasts";
 import { toScreen } from "./camera";
 import { FONT_FAMILY, LINE_HEIGHT, textLayout } from "./draw";
 import type { Scene } from "./scene";
@@ -35,6 +36,24 @@ export function TextEditor({ doc, scene, store }: TextEditorProps) {
     const end = element.value.length;
     element.setSelectionRange(end, end);
   }, [editing]);
+
+  // Delete wins. When someone else deletes the note while this person types in it, the editor closes,
+  // so the toast says why the text is gone. A removal by this browser, such as an emptied text object, stays quiet.
+  useEffect(() => {
+    if (editing === null) return;
+    const map = objectsMap(doc);
+    const onChange = (
+      event: { keysChanged: Set<string> },
+      tx: { local: boolean },
+    ) => {
+      if (tx.local || !event.keysChanged.has(editing) || map.has(editing))
+        return;
+      edit(null);
+      showToast({ title: "Someone deleted this note.", tone: "neutral" });
+    };
+    map.observe(onChange);
+    return () => map.unobserve(onChange);
+  }, [doc, editing, edit]);
 
   if (
     object === undefined ||

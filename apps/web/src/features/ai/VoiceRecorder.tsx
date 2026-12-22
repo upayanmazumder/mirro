@@ -4,6 +4,7 @@ import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toUserMessage } from "../../api/errors";
 import { listAiJobsQueryKey } from "../../api/gen/@tanstack/react-query.gen";
+import { AI_JOB_CREATE } from "../../api/mutations";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import {
@@ -38,6 +39,7 @@ export function VoiceRecorder({
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const send = useMutation({
+    mutationKey: AI_JOB_CREATE,
     mutationFn: (audio: Blob) =>
       createVoiceJob(boardId, audio, origin(), crypto.randomUUID()),
     onSuccess: () =>

@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as Y from "yjs";
 import { describe, expect, it } from "vitest";
 import { SessionBanners } from "./SessionBanners";
 import { SessionDock, SessionMore } from "./SessionDock";
-import { readTimer } from "./timer";
-import { readVoting, startVoting } from "./votes";
+import { readTimer, startTimer, stopTimer } from "./timer";
+import { endVoting, readVoting, startVoting } from "./votes";
 
 const USER = "0b9e7c34-5c1a-4f1e-9a51-3b8d2c7a9e10";
 
@@ -63,5 +63,48 @@ describe("SessionBanners", () => {
     expect(
       screen.getByText("Voting is on. Only editors can vote."),
     ).toBeInTheDocument();
+  });
+
+  it("keeps one timer pill in place while the clock ticks and other banners come and go", async () => {
+    const doc = new Y.Doc();
+    render(<SessionBanners doc={doc} userId={USER} canEdit />);
+    act(() => startTimer(doc, USER, 180_000));
+    const pill = screen.getByRole("timer", { name: "Time left" }).parentElement;
+    expect(pill).toHaveTextContent("3:00Stop timer");
+
+    // Count what mounts and unmounts from here on, as the QA probe does.
+    const changes: string[] = [];
+    const note = (records: MutationRecord[]) => {
+      for (const record of records) {
+        for (const node of record.addedNodes)
+          if (node.nodeType === 1) changes.push(`added ${node.textContent}`);
+        for (const node of record.removedNodes)
+          if (node.nodeType === 1) changes.push(`removed ${node.textContent}`);
+      }
+    };
+    const watcher = new MutationObserver(note);
+    watcher.observe(document.body, { childList: true, subtree: true });
+    // The clock ticks four times a second, and the vote banner above the pill comes and goes.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    act(() => startVoting(doc, USER, 3));
+    expect(screen.getByText(/Voting: 3 of 3/)).toBeVisible();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    act(() => endVoting(doc));
+    note(watcher.takeRecords());
+    watcher.disconnect();
+
+    expect(screen.getByRole("timer", { name: "Time left" }).parentElement).toBe(
+      pill,
+    );
+    expect(pill).toBeInTheDocument();
+    expect(
+      changes.filter((change) => /Stop timer|\d:\d\d/.test(change)),
+    ).toEqual([]);
+    act(() => stopTimer(doc));
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 });

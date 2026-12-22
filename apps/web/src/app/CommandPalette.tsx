@@ -313,11 +313,6 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
             close();
             row?.run();
           }}
-          renderEmptyState={() => (
-            <p className="text-muted px-4 py-8 text-center">
-              {settled ? `Nothing matches “${query.trim()}”.` : "Searching"}
-            </p>
-          )}
         >
           {sections.map((section) => (
             <MenuSection key={section.title} title={section.title}>
@@ -340,6 +335,13 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
             </MenuSection>
           ))}
         </Menu>
+        {sections.length > 0 ? null : (
+          // The menu builds its rows a moment after this render, and its own empty text would read the new
+          // `settled` against the old, empty rows. So the text comes from the rows of this render.
+          <p role="status" className="text-muted px-4 py-8 text-center">
+            {settled ? `Nothing matches “${query.trim()}”.` : "Searching"}
+          </p>
+        )}
       </div>
       <p className="border-line text-muted flex items-center gap-1.5 border-t px-4 py-2 text-sm">
         <Kbd>{MOD}</Kbd>

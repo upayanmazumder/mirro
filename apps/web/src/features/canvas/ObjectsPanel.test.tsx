@@ -135,25 +135,73 @@ describe("ObjectsPanel", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("shows a message when the board is empty", () => {
-    render(<ObjectsPanel session={createCanvasSession("board-2")} synced />);
+  it("shows a message when the board is empty, and passes axe", async () => {
+    const { container } = render(
+      <ObjectsPanel session={createCanvasSession("board-2")} synced />,
+    );
     expect(screen.getByText("Add a note and it shows up here.")).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("shows placeholder rows, not the empty message, until the board has synced", () => {
+  it("shows placeholder rows, not the empty message, until the board has synced", async () => {
     const session = createCanvasSession("board-2");
     session.scene.connect();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <ObjectsPanel session={session} synced={false} />,
     );
     expect(screen.getByRole("status")).toHaveTextContent("Loading the board.");
     expect(
       screen.queryByText("Add a note and it shows up here."),
     ).not.toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
 
     rerender(<ObjectsPanel session={session} synced />);
     expect(screen.getByText("Add a note and it shows up here.")).toBeVisible();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("never shows the empty message while a first sync brings the objects", () => {
+    const session = createCanvasSession("board-4");
+    const disconnect = session.scene.connect();
+    const { rerender } = render(
+      <ObjectsPanel session={session} synced={false} />,
+    );
+    // Like the QA probe, read the text of everything that was added or removed, and every text change,
+    // since a flash can end within one frame.
+    const seen: string[] = [];
+    const watcher = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of [
+          ...record.addedNodes,
+          ...record.removedNodes,
+          ...(record.type === "characterData" ? [record.target] : []),
+        ])
+          if (node.textContent?.includes("Add a note"))
+            seen.push(node.textContent);
+    });
+    watcher.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    // The doc fills and the connection reports synced in one step, as the first server copy arrives.
+    act(() => {
+      createObject(
+        session.doc,
+        { type: "sticky", x: 0, y: 0, w: 100, h: 100, text: "From server" },
+        { createdBy: USER },
+      );
+      rerender(<ObjectsPanel session={session} synced />);
+    });
+    expect(
+      screen.getByRole("row", { name: "Sticky note: From server" }),
+    ).toBeDefined();
+    // The watcher reports after the step, so the check waits for it.
+    return Promise.resolve().then(() => {
+      watcher.disconnect();
+      disconnect();
+      expect(seen).toEqual([]);
+    });
   });
 
   it("lists an object that another client creates after the panel shows", () => {

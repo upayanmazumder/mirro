@@ -4,7 +4,11 @@ import { Maximize } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configureClient } from "../api/client";
 import { session } from "../features/auth/session";
-import { jsonResponse, renderWithProviders } from "../test/render";
+import {
+  axeViolations,
+  jsonResponse,
+  renderWithProviders,
+} from "../test/render";
 import { PaletteOverlays } from "./PaletteOverlays";
 import { matches } from "../features/palette/filter";
 import {
@@ -53,30 +57,45 @@ describe("matches", () => {
 });
 
 describe("CommandPalette", () => {
-  it("opens with Ctrl K, filters the actions, and says when nothing matches", async () => {
+  it(
+    "opens with Ctrl K, filters the actions, and says when nothing matches",
+    async () => {
+      renderPalette();
+      const { dialog } = await openPalette();
+      const search = screen.getByRole("searchbox", {
+        name: "Search boards and actions",
+      });
+      expect(search).toHaveFocus();
+      expect(dialog).toHaveTextContent("Switch to light theme");
+
+      await userEvent.type(search, "dark");
+      expect(
+        screen.getByRole("menuitem", { name: "Switch to dark theme" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: "Switch to light theme" }),
+      ).not.toBeInTheDocument();
+
+      await userEvent.clear(search);
+      await userEvent.type(search, "zzz");
+      expect(screen.getByText("Nothing matches “zzz”.")).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: /theme/ }),
+      ).not.toBeInTheDocument();
+    },
+    LAZY_LOAD.timeout * 2,
+  );
+
+  it("has no axe violations when nothing matches", async () => {
     renderPalette();
     const { dialog } = await openPalette();
-    const search = screen.getByRole("searchbox", {
-      name: "Search boards and actions",
-    });
-    expect(search).toHaveFocus();
-    expect(dialog).toHaveTextContent("Switch to light theme");
-
-    await userEvent.type(search, "dark");
-    expect(
-      screen.getByRole("menuitem", { name: "Switch to dark theme" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("menuitem", { name: "Switch to light theme" }),
-    ).not.toBeInTheDocument();
-
-    await userEvent.clear(search);
-    await userEvent.type(search, "zzz");
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search boards and actions" }),
+      "zzz",
+    );
     expect(screen.getByText("Nothing matches “zzz”.")).toBeVisible();
-    expect(
-      screen.queryByRole("menuitem", { name: /theme/ }),
-    ).not.toBeInTheDocument();
-  });
+    expect(await axeViolations(dialog)).toEqual([]);
+  }, 20_000);
 
   it("closes with Escape and gives focus back to where it was", async () => {
     renderPalette();
@@ -205,6 +224,48 @@ describe("CommandPalette board search", () => {
       await screen.findByRole("menuitem", { name: /URL shortener design/ }),
     ).toBeVisible();
     expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
+  });
+
+  it("never mounts the empty text while a one step query waits for its boards", async () => {
+    session.signIn({
+      access_token: "token",
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      user: olive,
+    });
+    const { answer, searches } = stubSlowSearch([board]);
+    renderPalette();
+    const { dialog } = await openPalette();
+    const search = screen.getByRole("searchbox", {
+      name: "Search boards and actions",
+    });
+    // Like the QA probe, read the text of every element that was added or removed, and every text change,
+    // since a flash can end within one frame.
+    const mounted: string[] = [];
+    const watcher = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of [
+          ...record.addedNodes,
+          ...record.removedNodes,
+          ...(record.type === "characterData" ? [record.target] : []),
+        ])
+          if (node.textContent?.includes("Nothing matches"))
+            mounted.push(node.textContent);
+    });
+    watcher.observe(dialog, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    search.focus();
+    await userEvent.paste("url");
+    await waitFor(() => expect(searches).toEqual(["url"]));
+    answer();
+    expect(
+      await screen.findByRole("menuitem", { name: /URL shortener design/ }),
+    ).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    watcher.disconnect();
+    expect(mounted).toEqual([]);
   });
 });
 

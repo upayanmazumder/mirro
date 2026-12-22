@@ -168,19 +168,8 @@ export function ObjectsPanel({
           )
       }
       onAction={(key) => reveal(session, String(key))}
-      renderEmptyState={() =>
-        synced ? (
-          "Add a note and it shows up here."
-        ) : (
-          <SkeletonRows
-            label="Loading the board."
-            count={4}
-            rowClassName="rounded-control h-8"
-          />
-        )
-      }
       // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
-      className="h-full overflow-auto"
+      className={objects.length === 0 ? "" : "h-full overflow-auto"}
     >
       {groups.map((group) => (
         <GridListSection key={group.id} id={`group-${group.id}`}>
@@ -217,11 +206,28 @@ export function ObjectsPanel({
   );
   // Large boards have thousands of objects, so only the rows in view exist in the DOM.
   // A small board lists every row, so each one stays reachable by the browser find and by tests.
-  return objects.length > VIRTUALIZE_FROM ? (
-    <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
-      {list}
-    </Virtualizer>
-  ) : (
-    list
+  const shown =
+    objects.length > VIRTUALIZE_FROM ? (
+      <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
+        {list}
+      </Virtualizer>
+    ) : (
+      list
+    );
+  return (
+    <>
+      {shown}
+      {objects.length > 0 ? null : synced ? (
+        // The list builds its rows a moment after this render, so its own empty text would read the new
+        // `synced` against the old, empty rows and flash on the first sync. This text reads the objects of this render.
+        <p className="text-muted">Add a note and it shows up here.</p>
+      ) : (
+        <SkeletonRows
+          label="Loading the board."
+          count={4}
+          rowClassName="rounded-control h-8"
+        />
+      )}
+    </>
   );
 }
