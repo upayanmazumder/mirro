@@ -37,6 +37,23 @@ function insideEllipse(local: Point, rx: number, ry: number): boolean {
   return (local.x / rx) ** 2 + (local.y / ry) ** 2 <= 1;
 }
 
+/** Tells whether a point in the path's own space is within reach of its stroke. */
+function nearStroke(
+  points: readonly number[],
+  local: Point,
+  reach: number,
+): boolean {
+  const first = { x: points[0] ?? 0, y: points[1] ?? 0 };
+  if (points.length < 4)
+    return Math.hypot(local.x - first.x, local.y - first.y) <= reach;
+  for (let i = 0; i + 3 < points.length; i += 2) {
+    const start = { x: points[i] ?? 0, y: points[i + 1] ?? 0 };
+    const end = { x: points[i + 2] ?? 0, y: points[i + 3] ?? 0 };
+    if (distanceToSegment(local, start, end) <= reach) return true;
+  }
+  return false;
+}
+
 /** Tells whether a canvas point touches the object. */
 export function hitTest(
   object: BoardObject,
@@ -51,6 +68,12 @@ export function hitTest(
   const middle = center(object);
   const unrotated = rotatePoint(point, middle, -object.rotation);
   const local = { x: unrotated.x - middle.x, y: unrotated.y - middle.y };
+  if (object.type === "path")
+    return nearStroke(
+      object.points,
+      { x: local.x + object.w / 2, y: local.y + object.h / 2 },
+      (object.style.strokeWidth ?? 3) / 2 + tolerance,
+    );
   const rx = object.w / 2 + tolerance;
   const ry = object.h / 2 + tolerance;
   if (object.type === "ellipse") return insideEllipse(local, rx, ry);
