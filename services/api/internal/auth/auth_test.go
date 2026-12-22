@@ -112,9 +112,7 @@ func requestWithOrigin(method, path, origin, token string) *http.Request {
 
 func (f *fixture) signup(email, password, name string) apigen.Signup201JSONResponse {
 	f.t.Helper()
-	r := httptest.NewRequest(http.MethodPost, "/api/auth/signup", nil)
-	body := apigen.SignupInput{Email: types.Email(email), Password: password, Name: name}
-	response, err := f.handler.Signup(WithRequest(context.Background(), r), apigen.SignupRequestObject{Body: &body})
+	response, err := f.signupFrom(uniqueIP(), email, password, name)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -123,6 +121,13 @@ func (f *fixture) signup(email, password, name string) apigen.Signup201JSONRespo
 		f.t.Fatalf("response %T", response)
 	}
 	return typed
+}
+
+func (f *fixture) signupFrom(ip, email, password, name string) (apigen.SignupResponseObject, error) {
+	r := httptest.NewRequest(http.MethodPost, "/api/auth/signup", nil)
+	r.RemoteAddr = net.JoinHostPort(ip, "1234")
+	body := apigen.SignupInput{Email: types.Email(email), Password: password, Name: name}
+	return f.handler.Signup(WithRequest(context.Background(), r), apigen.SignupRequestObject{Body: &body})
 }
 
 func (f *fixture) login(email, password, ip string) (apigen.LoginResponseObject, error) {
