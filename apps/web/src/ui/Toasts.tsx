@@ -78,7 +78,7 @@ export function Toasts() {
                   action.onAction();
                   toasts.close(toast.key);
                 }}
-                className="rounded-control text-accent hovered:bg-accent-soft min-h-8 px-2 font-bold"
+                className="rounded-control text-accent hovered:bg-accent-soft min-h-8 px-2 font-bold pointer-coarse:min-h-11"
               >
                 {action.label}
               </Button>
@@ -86,7 +86,7 @@ export function Toasts() {
             <Button
               slot="close"
               aria-label="Close the message"
-              className="rounded-control text-muted hovered:bg-line/60 grid size-8 shrink-0 place-items-center"
+              className="rounded-control text-muted hovered:bg-line/60 grid size-8 shrink-0 place-items-center pointer-coarse:size-11"
             >
               <X aria-hidden size={16} />
             </Button>
