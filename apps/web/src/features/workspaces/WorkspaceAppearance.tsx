@@ -1,19 +1,13 @@
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toUserMessage } from "../../api/errors";
 import type { Workspace } from "../../api/gen";
-import { mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
 import { ColorSwatches, STICKY_FILLS } from "../../ui/ColorSwatches";
 import { Form } from "../../ui/Form";
-import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
 import { showToast } from "../../ui/Toasts";
-import { workspaceQuery, workspacesQuery } from "./queries";
+import { workspaceQuery } from "./queries";
+import { useUpdateWorkspace } from "./useUpdateWorkspace";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 
 type Color = Workspace["color"];
@@ -38,31 +32,27 @@ function iconProblem(icon: string): string | null {
 
 /** The owner picks the workspace's emoji and color. Everyone sees them next to the workspace name. */
 export function WorkspaceAppearance({ workspaceId }: { workspaceId: string }) {
-  const queryClient = useQueryClient();
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const [icon, setIcon] = useState(workspace.icon ?? "");
   const [color, setColor] = useState<Color>(workspace.color);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const save = useMutation({
-    ...mutations.updateWorkspace(),
-    onSuccess: async (updated) => {
-      queryClient.setQueryData(workspaceQuery(workspaceId).queryKey, updated);
-      await queryClient.invalidateQueries({
-        queryKey: workspacesQuery().queryKey,
-      });
-      showToast({ title: "Workspace look saved", tone: "success" });
-    },
-  });
+  const save = useUpdateWorkspace(workspaceId);
 
   function submit() {
     const trimmed = icon.trim();
     const problem = iconProblem(trimmed);
     setErrors(problem === null ? {} : { icon: problem });
     if (problem !== null) return;
-    save.mutate({
-      path: { workspace_id: workspaceId },
-      body: { icon: trimmed === "" ? null : trimmed, color },
-    });
+    save.mutate(
+      {
+        path: { workspace_id: workspaceId },
+        body: { icon: trimmed === "" ? null : trimmed, color },
+      },
+      {
+        onSuccess: () =>
+          showToast({ title: "Workspace look saved", tone: "success" }),
+      },
+    );
   }
 
   return (
@@ -97,9 +87,8 @@ export function WorkspaceAppearance({ workspaceId }: { workspaceId: string }) {
           }}
         />
       </div>
-      <FormError message={save.error ? toUserMessage(save.error) : null} />
       <div>
-        <Button type="submit" variant="primary" isPending={save.isPending}>
+        <Button type="submit" variant="primary">
           Save changes
         </Button>
       </div>

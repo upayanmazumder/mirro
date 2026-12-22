@@ -7,9 +7,12 @@ import {
 } from "../features/workspaces/queries";
 import { WorkspaceAppearance } from "../features/workspaces/WorkspaceAppearance";
 import { WorkspaceIcon } from "../features/workspaces/WorkspaceIcon";
-import { WorkspaceMembers } from "../features/workspaces/WorkspaceMembers";
+import {
+  MembersSkeleton,
+  WorkspaceMembers,
+} from "../features/workspaces/WorkspaceMembers";
 import { WorkspaceName } from "../features/workspaces/WorkspaceName";
-import { PageLayout } from "../ui/PageLayout";
+import { PageLayout, PageSkeleton } from "../ui/PageLayout";
 
 export const Route = createFileRoute("/_auth/w/$workspaceId_/settings")({
   loader: ({ context, params }) =>
@@ -23,6 +26,11 @@ export const Route = createFileRoute("/_auth/w/$workspaceId_/settings")({
         staleTime: "static",
       }),
     ]),
+  pendingComponent: () => (
+    <PageSkeleton header={<AppHeader />} label="Loading the members.">
+      <MembersSkeleton />
+    </PageSkeleton>
+  ),
   component: SettingsPage,
 });
 

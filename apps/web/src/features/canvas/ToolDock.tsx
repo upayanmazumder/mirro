@@ -14,13 +14,14 @@ import {
 import { useSyncExternalStore, type ReactNode } from "react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { useStore } from "zustand";
+import { MOD } from "../../lib/keys";
 import { Button } from "../../ui/Button";
 import { Tooltip } from "../../ui/Tooltip";
 import type { CanvasSession } from "./session";
 import { stepHistory } from "./shortcuts";
 import { TOOLS, type ToolId } from "./tools";
 
-const icons: Record<ToolId, LucideIcon> = {
+export const toolIcons: Record<ToolId, LucideIcon> = {
   select: MousePointer2,
   sticky: StickyNote,
   rect: Square,
@@ -37,11 +38,6 @@ const PHONE_TOOLS: Partial<Record<ToolId, true>> = {
   sticky: true,
   pan: true,
 };
-
-const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform);
-const MOD = isMac ? "⌘" : "Ctrl";
 
 interface ToolDockProps {
   session: Pick<CanvasSession, "scene" | "store" | "undo">;
@@ -87,7 +83,7 @@ export function ToolDock({ session, canEdit, announce, end }: ToolDockProps) {
         className="flex items-center gap-1"
       >
         {tools.map(({ id, name, key }) => {
-          const Icon = icons[id];
+          const Icon = toolIcons[id];
           return (
             <Tooltip key={id} label={name} shortcut={key}>
               <ToggleButton

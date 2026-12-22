@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "../routeTree.gen";
-import { ErrorPage, NotFoundPage, PendingPage } from "./RouteStates";
+import {
+  ErrorPage,
+  NotFoundPage,
+  PENDING_DELAY_MS,
+  PendingPage,
+} from "./RouteStates";
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
@@ -10,7 +15,7 @@ export function createAppRouter(queryClient: QueryClient) {
     defaultPreload: "intent",
     // Query owns caching, so the router always asks the loaders, which read from the query cache.
     defaultPreloadStaleTime: 0,
-    defaultPendingMs: 150,
+    defaultPendingMs: PENDING_DELAY_MS,
     defaultPendingComponent: PendingPage,
     defaultErrorComponent: ErrorPage,
     defaultNotFoundComponent: NotFoundPage,

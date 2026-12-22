@@ -4,24 +4,27 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { ArrowLeft, PanelBottomOpen } from "lucide-react";
+import { ArrowLeft, History, PanelBottomOpen, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
+import { listAiJobsQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { mutations } from "../../api/mutations";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Logo } from "../../ui/brand/Logo";
-import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { showToast } from "../../ui/Toasts";
 import { Tooltip } from "../../ui/Tooltip";
+import { AccountMenu } from "../auth/AccountMenu";
 import { CommentsPanel } from "../comments/CommentsPanel";
 import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { useHistoryEvents } from "../history/useHistoryEvents";
 import { NotificationBell } from "../notifications/NotificationBell";
+import { usePaletteActions } from "../palette/PaletteProvider";
 import { PeopleList } from "../presence/PeopleList";
 import { SaveStatus } from "../realtime/SaveStatus";
 import type { BoardRealtime } from "../realtime/useBoardRealtime";
@@ -29,6 +32,7 @@ import { useConnection } from "../realtime/useBoardRealtime";
 import { workspaceQuery } from "../workspaces/queries";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
+import { useRenameBoard } from "./useRenameBoard";
 import { SidePanel, type PanelTab } from "./SidePanel";
 
 /** What the shell gives the canvas. */
@@ -45,6 +49,8 @@ interface CanvasView {
 interface BoardShellProps {
   boardId: string;
   user: User;
+  /** Opens the Comments tab first, such as when a notification links to a thread. */
+  openThread?: boolean;
   /**
    * Renders the canvas and its tool dock on the realtime doc.
    * The route passes it, so boards does not import canvas internals.
@@ -78,6 +84,7 @@ function Stage({
 export function BoardShell({
   boardId,
   user,
+  openThread = false,
   canvas,
   objects,
   realtime,
@@ -93,13 +100,20 @@ export function BoardShell({
   useHistoryEvents(boardId, realtime?.provider ?? null);
   useCommentEvents(boardId, realtime?.provider ?? null);
   const isSheet = !useMediaQuery(WIDE);
-  const [panelOpen, setPanelOpen] = useState(() => matchMedia(ROOMY).matches);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [tab, setTab] = useState<PanelTab>("objects");
-  const rename = useMutation({
-    ...mutations.updateBoard(),
-    onSuccess: (updated) =>
-      queryClient.setQueryData(boardQuery(boardId).queryKey, updated),
+  const [panelOpen, setPanelOpen] = useState(
+    () => openThread || matchMedia(ROOMY).matches,
+  );
+  const [sheetOpen, setSheetOpen] = useState(() => openThread && isSheet);
+  const [tab, setTab] = useState<PanelTab>(openThread ? "comments" : "objects");
+  const rename = useRenameBoard(board);
+  const summarize = useMutation({
+    ...mutations.createAiJob(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: listAiJobsQueryKey({ path: { board_id: boardId } }),
+      }),
+    onError: (error) =>
+      showToast({ title: toUserMessage(error), tone: "danger" }),
   });
   const can = (capability: (typeof board.capabilities)[number]) =>
     board.capabilities.includes(capability);
@@ -108,6 +122,34 @@ export function BoardShell({
     if (isSheet) setSheetOpen(true);
     else setPanelOpen(true);
   };
+  usePaletteActions([
+    ...(can("version.save")
+      ? [
+          {
+            id: "save-version",
+            name: "Save a version",
+            icon: History,
+            onAction: () => open("history"),
+          },
+        ]
+      : []),
+    ...(can("ai.run")
+      ? [
+          {
+            id: "summarize",
+            name: "Ask Mo to summarize",
+            icon: Sparkles,
+            onAction: () => {
+              summarize.mutate({
+                path: { board_id: boardId },
+                body: { kind: "summary", scope: "board" },
+              });
+              open("ai");
+            },
+          },
+        ]
+      : []),
+  ]);
   const back = `Back to ${workspace?.name ?? "the workspace"}`;
   const panels = (
     <Tooltip label="Panels">
@@ -149,9 +191,6 @@ export function BoardShell({
             }
           />
           {realtime ? <SaveStatus provider={realtime.provider} /> : null}
-          <FormError
-            message={rename.error ? toUserMessage(rename.error) : null}
-          />
         </div>
         <div className="flex shrink-0 items-center gap-1 md:gap-2">
           {realtime ? (
@@ -163,7 +202,7 @@ export function BoardShell({
               </li>
             </ul>
           )}
-          <div className="max-md:hidden">
+          <div className="flex items-center max-md:hidden">
             <NotificationBell />
           </div>
           {can("share.manage") ? <ShareDialog board={board} /> : null}
@@ -175,6 +214,7 @@ export function BoardShell({
             <Logo size={22} decorative />
             <span className="max-md:hidden">Ask Mo</span>
           </Button>
+          <AccountMenu user={user} />
         </div>
       </header>
       <div className="relative flex min-h-0">

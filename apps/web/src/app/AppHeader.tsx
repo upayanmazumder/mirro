@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { getMeOptions } from "../api/gen/@tanstack/react-query.gen";
-import { session } from "../features/auth/session";
+import { MOD } from "../lib/keys";
+import { AccountMenu } from "../features/auth/AccountMenu";
 import { useUser } from "../features/auth/useUser";
 import { NotificationBell } from "../features/notifications/NotificationBell";
+import { usePalette } from "../features/palette/PaletteProvider";
 import { WorkspaceSwitcher } from "../features/workspaces/WorkspaceSwitcher";
-import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
+import { Kbd } from "../ui/Kbd";
 import { Logo } from "../ui/brand/Logo";
 import { Link } from "../ui/Link";
 
@@ -20,11 +23,12 @@ export function AppHeader() {
   });
   const user = me.data ?? sessionUser;
   const { workspaceId } = useParams({ strict: false });
+  const { setOpen } = usePalette();
   return (
-    <header className="border-line bg-surface sticky top-0 z-10 flex min-h-14 items-center justify-between gap-2 border-b px-3 sm:gap-4 sm:px-6">
+    <header className="border-line bg-surface sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b px-3 sm:gap-4 sm:px-6">
       <nav
         aria-label="Main"
-        className="flex min-w-0 items-center gap-1 sm:gap-3"
+        className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3"
       >
         <Link
           to="/"
@@ -40,20 +44,23 @@ export function AppHeader() {
         </Link>
         <WorkspaceSwitcher currentId={workspaceId} />
       </nav>
-      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+      <Button
+        variant="secondary"
+        aria-label="Search"
+        aria-keyshortcuts={MOD === "⌘" ? "Meta+K" : "Control+K"}
+        onPress={() => setOpen(true)}
+        className="text-muted max-sm:size-10 max-sm:border-0 max-sm:px-0 sm:w-64 sm:justify-start sm:font-normal"
+      >
+        <Search aria-hidden size={18} />
+        <span className="max-sm:hidden">Search</span>
+        <span className="ms-auto flex gap-1 max-sm:hidden">
+          <Kbd>{MOD}</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+      </Button>
+      <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
         <NotificationBell />
-        {user ? (
-          <span className="hidden sm:inline-flex">
-            <Avatar user={user} />
-          </span>
-        ) : null}
-        {/* The local session ends even when the server call fails, so the failure needs no message. */}
-        <Button
-          variant="quiet"
-          onPress={() => void session.signOut().catch(() => undefined)}
-        >
-          Sign out
-        </Button>
+        {user ? <AccountMenu user={user} /> : null}
       </div>
     </header>
   );
