@@ -16,7 +16,7 @@ import {
   STICKY_SHADOW_PAD,
   type Theme,
 } from "./draw";
-import type { ArrangeMotion } from "./motion";
+import { appearProgress, appearScale, type ArrangeMotion } from "./motion";
 import { paintOverlay, type OverlayState } from "./overlay";
 import type { Scene } from "./scene";
 
@@ -172,6 +172,8 @@ export class Renderer {
     this.rasterDeadline = now + RASTER_BUDGET_MS;
     this.deferred = 0;
     const moving = motion?.advance(now) ?? false;
+    const wall = Date.now();
+    let appearing = false;
     const base = context(this.base);
     const top = context(this.top);
     if (base === null || top === null) return;
@@ -195,16 +197,19 @@ export class Renderer {
           offset === null
             ? object
             : { ...object, x: object.x + offset.x, y: object.y + offset.y };
+        const progress = appearProgress(object.createdAt, wall);
+        if (progress < 1) appearing = true;
         this.paintCached(
           base,
           placed,
           scale,
           state.editing !== object.id,
           camera.zoom,
+          progress,
         );
       }
     }
-    if (moving || this.deferred > 0) this.invalidate();
+    if (moving || appearing || this.deferred > 0) this.invalidate();
     top.setTransform(1, 0, 0, 1, 0, 0);
     top.clearRect(0, 0, this.top.width, this.top.height);
     top.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
@@ -312,6 +317,7 @@ export class Renderer {
     scale: number,
     showText: boolean,
     zoom: number,
+    appear = 1,
   ): void {
     const shadow = zoom >= MIN_SHADOW_ZOOM;
     const bitmap =
@@ -327,6 +333,7 @@ export class Renderer {
       bitmap instanceof HTMLCanvasElement &&
       object.type !== "path" &&
       object.rotation === 0 &&
+      appear === 1 &&
       initials === null
     ) {
       const pad = padOf(object, shadow);
@@ -343,6 +350,11 @@ export class Renderer {
     ctx.save();
     ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
     ctx.rotate((object.rotation * Math.PI) / 180);
+    if (appear < 1) {
+      ctx.globalAlpha = appear;
+      const grow = appearScale(appear);
+      ctx.scale(grow, grow);
+    }
     ctx.translate(-object.w / 2, -object.h / 2);
     if (object.type === "path") paintPath(ctx, object, this.theme);
     else {

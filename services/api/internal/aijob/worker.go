@@ -4,14 +4,27 @@ import (
 	"bytes"
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/internalapigen"
 )
 
-type WorkerHandler struct{ service *Service }
+type WorkerHandler struct {
+	service *Service
+	author  uuid.UUID
+}
 
-func NewWorkerHandler(service *Service) *WorkerHandler { return &WorkerHandler{service: service} }
+func NewWorkerHandler(service *Service, author uuid.UUID) *WorkerHandler {
+	return &WorkerHandler{service: service, author: author}
+}
+
+// GetAiAuthor tells the worker which user to record as the creator of the objects a job adds.
+func (h *WorkerHandler) GetAiAuthor(context.Context, internalapigen.GetAiAuthorRequestObject) (internalapigen.GetAiAuthorResponseObject, error) {
+	return internalapigen.GetAiAuthor200JSONResponse{Id: h.author}, nil
+}
+
 func internalJob(job apigen.AiJob) internalapigen.AiJob {
 	result := internalapigen.AiJob{Id: job.Id, BoardId: job.BoardId, Attempts: job.Attempts, Kind: internalapigen.AiJobKind(job.Kind), Status: internalapigen.AiJobStatus(job.Status), Progress: job.Progress, Stage: job.Stage, Input: job.Input, Result: job.Result, Changeset: job.Changeset, RequestedBy: job.RequestedBy, CreatedAt: job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt}
 	if job.Error != nil {

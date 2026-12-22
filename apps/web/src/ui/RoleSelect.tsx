@@ -13,6 +13,8 @@ type RoleSelectProps = {
   value: Role;
   onChange: (role: Role) => void;
   isDisabled?: boolean;
+  hideLabel?: boolean;
+  className?: string;
 };
 
 export function RoleSelect(props: RoleSelectProps) {

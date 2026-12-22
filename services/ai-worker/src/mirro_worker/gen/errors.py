@@ -19,7 +19,7 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "token_expired": {
         "status": 401,
-        "message": "Your access token expired.",
+        "message": "Your sign-in expired. Sign in again.",
         "ws_close": None,
     },
     "invalid_credentials": {
@@ -39,7 +39,7 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "csrf_origin_mismatch": {
         "status": 403,
-        "message": "This origin is not allowed.",
+        "message": "This site is not allowed to do that.",
         "ws_close": None,
     },
     "forbidden": {
@@ -114,12 +114,12 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "object_not_found": {
         "status": 404,
-        "message": "The object was not found.",
+        "message": "We can't find that item.",
         "ws_close": None,
     },
     "board_full": {
         "status": 409,
-        "message": "The board reached its object limit.",
+        "message": "This board is full. Delete some items first.",
         "ws_close": None,
     },
     "version_not_found": {
@@ -144,37 +144,37 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "ai_job_not_found": {
         "status": 404,
-        "message": "The AI job was not found.",
+        "message": "We can't find that request to Mo.",
         "ws_close": None,
     },
     "ai_job_state_conflict": {
         "status": 409,
-        "message": "The AI job state changed.",
+        "message": "Mo's request changed. Reload and try again.",
         "ws_close": None,
     },
     "not_revertible": {
         "status": 409,
-        "message": "This AI job cannot be undone.",
+        "message": "Mo's change cannot be undone.",
         "ws_close": None,
     },
     "ai_provider_unavailable": {
         "status": 503,
-        "message": "The AI provider is unavailable.",
+        "message": "Mo is not available right now. Try again soon.",
         "ws_close": None,
     },
     "ai_output_invalid": {
         "status": 502,
-        "message": "The AI response was invalid.",
+        "message": "Mo's answer was not usable. Try again.",
         "ws_close": None,
     },
     "ai_job_timeout": {
         "status": 504,
-        "message": "The AI job took too long.",
+        "message": "Mo took too long. Try again.",
         "ws_close": None,
     },
     "ai_job_retries_exhausted": {
         "status": 503,
-        "message": "The AI job could not finish.",
+        "message": "Mo could not finish. Try again.",
         "ws_close": None,
     },
     "audio_too_large": {
@@ -189,22 +189,22 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "rate_limited": {
         "status": 429,
-        "message": "Too many requests. Try again later.",
+        "message": "Too many tries. Wait a moment and try again.",
         "ws_close": 4429,
     },
     "invalid_cursor": {
         "status": 400,
-        "message": "The page cursor is invalid.",
+        "message": "This list is out of date. Reload it.",
         "ws_close": None,
     },
     "idempotency_key_mismatch": {
         "status": 422,
-        "message": "This request key was used with different input.",
+        "message": "This was already sent with other details. Reload and try again.",
         "ws_close": None,
     },
     "idempotency_in_progress": {
         "status": 409,
-        "message": "This request is still in progress.",
+        "message": "This is still being saved. Wait a moment.",
         "ws_close": None,
     },
     "read_only": {
@@ -214,22 +214,18 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "frame_too_large": {
         "status": 413,
-        "message": "The message exceeds the size limit.",
+        "message": "That change is too large to send.",
         "ws_close": 1009,
     },
-    "not_found": {
-        "status": 404,
-        "message": "The resource was not found.",
-        "ws_close": None,
-    },
+    "not_found": {"status": 404, "message": "We can't find that.", "ws_close": None},
     "service_unavailable": {
         "status": 503,
-        "message": "The service is unavailable.",
+        "message": "Mirro is not available right now. Try again soon.",
         "ws_close": None,
     },
     "request_too_large": {
         "status": 413,
-        "message": "The request exceeds the size limit.",
+        "message": "That is too large to send.",
         "ws_close": None,
     },
     "network_error": {
@@ -239,12 +235,12 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "request_timeout": {
         "status": 504,
-        "message": "The request took too long.",
+        "message": "That took too long. Try again.",
         "ws_close": None,
     },
     "invalid_response": {
         "status": 502,
-        "message": "The server response was invalid.",
+        "message": "Mirro sent back something unexpected. Try again.",
         "ws_close": None,
     },
 }

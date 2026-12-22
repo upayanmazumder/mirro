@@ -17,7 +17,7 @@ export const errors = {
   },
   token_expired: {
     status: 401,
-    message: "Your access token expired.",
+    message: "Your sign-in expired. Sign in again.",
     wsClose: 0,
   },
   invalid_credentials: {
@@ -37,7 +37,7 @@ export const errors = {
   },
   csrf_origin_mismatch: {
     status: 403,
-    message: "This origin is not allowed.",
+    message: "This site is not allowed to do that.",
     wsClose: 0,
   },
   forbidden: {
@@ -108,12 +108,12 @@ export const errors = {
   },
   object_not_found: {
     status: 404,
-    message: "The object was not found.",
+    message: "We can't find that item.",
     wsClose: 0,
   },
   board_full: {
     status: 409,
-    message: "The board reached its object limit.",
+    message: "This board is full. Delete some items first.",
     wsClose: 0,
   },
   version_not_found: {
@@ -138,37 +138,37 @@ export const errors = {
   },
   ai_job_not_found: {
     status: 404,
-    message: "The AI job was not found.",
+    message: "We can't find that request to Mo.",
     wsClose: 0,
   },
   ai_job_state_conflict: {
     status: 409,
-    message: "The AI job state changed.",
+    message: "Mo's request changed. Reload and try again.",
     wsClose: 0,
   },
   not_revertible: {
     status: 409,
-    message: "This AI job cannot be undone.",
+    message: "Mo's change cannot be undone.",
     wsClose: 0,
   },
   ai_provider_unavailable: {
     status: 503,
-    message: "The AI provider is unavailable.",
+    message: "Mo is not available right now. Try again soon.",
     wsClose: 0,
   },
   ai_output_invalid: {
     status: 502,
-    message: "The AI response was invalid.",
+    message: "Mo's answer was not usable. Try again.",
     wsClose: 0,
   },
   ai_job_timeout: {
     status: 504,
-    message: "The AI job took too long.",
+    message: "Mo took too long. Try again.",
     wsClose: 0,
   },
   ai_job_retries_exhausted: {
     status: 503,
-    message: "The AI job could not finish.",
+    message: "Mo could not finish. Try again.",
     wsClose: 0,
   },
   audio_too_large: {
@@ -183,22 +183,22 @@ export const errors = {
   },
   rate_limited: {
     status: 429,
-    message: "Too many requests. Try again later.",
+    message: "Too many tries. Wait a moment and try again.",
     wsClose: 4429,
   },
   invalid_cursor: {
     status: 400,
-    message: "The page cursor is invalid.",
+    message: "This list is out of date. Reload it.",
     wsClose: 0,
   },
   idempotency_key_mismatch: {
     status: 422,
-    message: "This request key was used with different input.",
+    message: "This was already sent with other details. Reload and try again.",
     wsClose: 0,
   },
   idempotency_in_progress: {
     status: 409,
-    message: "This request is still in progress.",
+    message: "This is still being saved. Wait a moment.",
     wsClose: 0,
   },
   read_only: {
@@ -208,22 +208,18 @@ export const errors = {
   },
   frame_too_large: {
     status: 413,
-    message: "The message exceeds the size limit.",
+    message: "That change is too large to send.",
     wsClose: 1009,
   },
-  not_found: {
-    status: 404,
-    message: "The resource was not found.",
-    wsClose: 0,
-  },
+  not_found: { status: 404, message: "We can't find that.", wsClose: 0 },
   service_unavailable: {
     status: 503,
-    message: "The service is unavailable.",
+    message: "Mirro is not available right now. Try again soon.",
     wsClose: 0,
   },
   request_too_large: {
     status: 413,
-    message: "The request exceeds the size limit.",
+    message: "That is too large to send.",
     wsClose: 0,
   },
   network_error: {
@@ -233,12 +229,12 @@ export const errors = {
   },
   request_timeout: {
     status: 504,
-    message: "The request took too long.",
+    message: "That took too long. Try again.",
     wsClose: 0,
   },
   invalid_response: {
     status: 502,
-    message: "The server response was invalid.",
+    message: "Mirro sent back something unexpected. Try again.",
     wsClose: 0,
   },
 } as const;

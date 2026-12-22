@@ -76,7 +76,7 @@ function Versions({ boardId, canSave, canRestore, doc }: HistoryPanelProps) {
     <div className="flex flex-col gap-3">
       {canSave ? <SaveVersionDialog boardId={boardId} /> : null}
       {items.length === 0 ? (
-        <p>This board has no saved versions.</p>
+        <p>No saved versions yet.</p>
       ) : (
         <ul aria-label="Saved versions" className="flex flex-col gap-2">
           {items.map((version) => (

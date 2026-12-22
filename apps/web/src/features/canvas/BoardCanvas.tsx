@@ -62,6 +62,8 @@ interface BoardCanvasProps {
   synced?: boolean;
   /** Names of the people on the board by user id. Stickies show their author's initials. */
   authors?: ReadonlyMap<string, string>;
+  /** The system user that Mo's objects are credited to. It is not a board member, so its stickies show "Mo". */
+  aiUserId?: string;
   /**
    * Renders the form that adds a comment to the object. The canvas shows it in a popover at the selection.
    * Without it the canvas offers no comment action.
@@ -89,6 +91,7 @@ export function BoardCanvas({
   dockEnd,
   synced,
   authors,
+  aiUserId = "",
   comment,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
@@ -105,6 +108,7 @@ export function BoardCanvas({
   // The author names arrive after the renderer starts, so the renderer reads the latest names through a ref.
   const painter = useRef<Renderer | null>(null);
   const names = useRef(authors);
+  const aiUser = useRef(aiUserId);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [commentAt, setCommentAt] = useState<{
     at: Point;
@@ -135,8 +139,7 @@ export function BoardCanvas({
       readTheme(element),
     );
     renderer.setAuthorLabel((id) => {
-      const author = names.current?.get(id);
-      return author === undefined ? null : authorLabel(author);
+      return authorLabel(id, names.current, aiUser.current);
     });
     painter.current = renderer;
     const observer = new ResizeObserver(([entry]) => {
@@ -206,8 +209,9 @@ export function BoardCanvas({
 
   useEffect(() => {
     names.current = authors;
+    aiUser.current = aiUserId;
     painter.current?.invalidate();
-  }, [authors]);
+  }, [authors, aiUserId]);
 
   // A board opened for the first time on this device shows all its content once the server copy arrives.
   const fittedOnOpen = useRef(false);

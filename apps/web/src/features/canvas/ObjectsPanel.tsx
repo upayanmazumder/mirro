@@ -26,7 +26,7 @@ const TYPE_NAMES: Record<ObjectType, string> = {
   text: "Text",
   connector: "Connector",
   frame: "Frame",
-  path: "Path",
+  path: "Drawing",
 };
 
 export function objectLabel(object: BoardObject): string {
@@ -113,7 +113,7 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
           )
       }
       onAction={(key) => reveal(session, String(key))}
-      renderEmptyState={() => "The objects on this board show here."}
+      renderEmptyState={() => "Add a note and it shows up here."}
       // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
       className="h-full overflow-auto"
     >

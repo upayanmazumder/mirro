@@ -15,6 +15,9 @@ type SelectFieldProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   isDisabled?: boolean;
+  /** Keeps the label for screen readers only, for a select in a row that already names its person. */
+  hideLabel?: boolean;
+  className?: string;
 };
 
 export function SelectField<T extends string>({
@@ -23,6 +26,8 @@ export function SelectField<T extends string>({
   value,
   onChange,
   isDisabled = false,
+  hideLabel = false,
+  className = "",
 }: SelectFieldProps<T>) {
   return (
     <Select
@@ -31,9 +36,9 @@ export function SelectField<T extends string>({
         onChange(key as T);
       }}
       isDisabled={isDisabled}
-      className="flex flex-col gap-1.5"
+      className={`flex flex-col gap-1.5 ${className}`}
     >
-      <Label className="font-bold">{label}</Label>
+      <Label className={hideLabel ? "sr-only" : "font-bold"}>{label}</Label>
       <Button className="rounded-control border-line bg-raised text-ink hovered:border-muted flex min-h-11 items-center justify-between gap-2 border px-3 text-start disabled:opacity-50">
         <SelectValue />
         <ChevronDown aria-hidden size={16} className="text-muted" />

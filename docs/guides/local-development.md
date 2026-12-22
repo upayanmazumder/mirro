@@ -123,6 +123,21 @@ The landing screenshots come from `pnpm --filter web run capture-landing` agains
 It needs `magick` and `avifenc` too.
 See [Testing](testing.md) for the check targets and [Configuration](../reference/configuration.md) for every variable.
 
+## Several stacks at once
+
+Each worktree can run its own stack. Give each one a different slot from 1 to 9 and a different Compose project name:
+
+```sh
+scripts/stack-ports.sh 3
+COMPOSE_PROJECT_NAME=mirro-wt3 make e2e
+COMPOSE_PROJECT_NAME=mirro-wt3 docker compose -f deploy/compose/compose.yaml down -v
+```
+
+Slot 3 serves the web app at `http://localhost:5203`. `make e2e` reads the web port from `.env`.
+The script also sets the public URLs and allowed origins to match. Slot 0 restores the default ports.
+Each Compose project builds its own images, about 2.6 GB of disk per stack.
+Remove a project's images after its last run with `docker images --format '{{.Repository}}' | grep '^mirro-wt3-' | xargs -r docker rmi -f`.
+
 ## Related
 
 - [Local Kubernetes](local-kubernetes.md)

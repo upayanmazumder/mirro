@@ -49,7 +49,7 @@ test("a cluster job shows for everyone, and undo for everyone removes it", async
   const arranged = snapshot(await owner.api.objects(boardId));
   await expectReplica(other.page, boardId, arranged);
   await page
-    .getByRole("list", { name: "AI jobs" })
+    .getByRole("list", { name: "Recent requests" })
     .getByRole("button", { name: "Undo for everyone" })
     .click();
   await expect(

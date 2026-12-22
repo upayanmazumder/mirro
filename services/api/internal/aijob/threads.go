@@ -17,12 +17,21 @@ type Threads interface {
 	DeleteInternalThread(context.Context, uuid.UUID) error
 }
 
-func (s *Service) CreateThread(ctx context.Context, boardID uuid.UUID, input apigen.ThreadInput) (apigen.Thread, error) {
+// EnsureAuthor returns the system user that Mo's comments and objects are credited to.
+func (s *Service) EnsureAuthor(ctx context.Context) (uuid.UUID, error) {
 	author, err := db.New(s.pool).EnsureSystemAuthor(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return uuid.UUID(author.Bytes), nil
+}
+
+func (s *Service) CreateThread(ctx context.Context, boardID uuid.UUID, input apigen.ThreadInput) (apigen.Thread, error) {
+	author, err := s.EnsureAuthor(ctx)
 	if err != nil {
 		return apigen.Thread{}, err
 	}
-	return s.threads.CreateInternalThread(ctx, boardID, uuid.UUID(author.Bytes), input)
+	return s.threads.CreateInternalThread(ctx, boardID, author, input)
 }
 
 func (s *Service) DeleteThread(ctx context.Context, threadID uuid.UUID) error {

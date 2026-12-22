@@ -12,6 +12,7 @@ from mirro_worker.errors import (
     JobStateConflict,
 )
 from mirro_worker.gen.internal_api import (
+    AiAuthor,
     AiJob,
     CompleteInput,
     FailInput,
@@ -34,6 +35,7 @@ class InternalApi(Protocol):
     async def get_audio(self, job_id: UUID) -> tuple[bytes, str]: ...
     async def create_thread(self, board_id: UUID, thread: ThreadInput) -> Thread: ...
     async def delete_thread(self, thread_id: UUID) -> None: ...
+    async def ai_author_id(self) -> UUID: ...
     async def probe(self) -> bool: ...
     async def close(self) -> None: ...
 
@@ -53,6 +55,7 @@ class HttpInternalApi:
             timeout=httpx.Timeout(10.0, connect=5.0),
         )
         self._retry_delays = retry_delays
+        self._ai_author: UUID | None = None
 
     async def start(self, job_id: UUID) -> AiJob:
         response = await self._request("POST", f"/internal/ai-jobs/{job_id}/start")
@@ -95,6 +98,13 @@ class HttpInternalApi:
 
     async def delete_thread(self, thread_id: UUID) -> None:
         await self._request("DELETE", f"/internal/threads/{thread_id}")
+
+    async def ai_author_id(self) -> UUID:
+        """The system user that Mo's objects are credited to. It never changes."""
+        if self._ai_author is None:
+            response = await self._request("GET", "/internal/ai-author")
+            self._ai_author = AiAuthor.model_validate(response.json()).id
+        return self._ai_author
 
     async def probe(self) -> bool:
         # The internal listener has no health route. Any non-5xx answer
