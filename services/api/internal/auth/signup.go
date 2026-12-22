@@ -17,7 +17,10 @@ import (
 )
 
 func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta RequestMeta) (SessionResult, error) {
-	passwordHash, err := HashPassword(input.Password)
+	if err := s.checkSignupLimit(ctx, meta.IP); err != nil {
+		return SessionResult{}, err
+	}
+	passwordHash, err := s.hashing.hash(ctx, input.Password)
 	if err != nil {
 		return SessionResult{}, err
 	}

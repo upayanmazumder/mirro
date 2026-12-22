@@ -289,3 +289,23 @@ func TestClientIPAndTruncate(t *testing.T) {
 		t.Fatalf("truncated len=%d", len(got))
 	}
 }
+
+func TestSignupRateLimitPerAddress(t *testing.T) {
+	f := newFixture(t)
+	ip := uniqueIP()
+	for range signupIPLimit {
+		if err := f.service.checkSignupLimit(t.Context(), ip); err != nil {
+			t.Fatal(err)
+		}
+	}
+	email := uniqueEmail("signup-limit")
+	if _, err := f.signupFrom(ip, email, "supersecret-password", "Limited"); !isCode(err, "rate_limited") {
+		t.Fatalf("limited signup err=%v", err)
+	}
+	if _, err := db.New(f.pool).GetUserByEmail(t.Context(), email); err == nil {
+		t.Fatal("rate limited signup created a user")
+	}
+	if _, err := f.signupFrom(uniqueIP(), email, "supersecret-password", "Other Address"); err != nil {
+		t.Fatalf("other address err=%v", err)
+	}
+}

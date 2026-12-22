@@ -28,6 +28,8 @@ const (
 	signupPath        = "/api/auth/signup"
 	loginLimit        = 10
 	loginWindow       = 10 * time.Minute
+	signupIPLimit     = 60
+	signupWindow      = time.Minute
 )
 
 type RequestMeta struct {
@@ -48,6 +50,7 @@ type Service struct {
 	tokens  *Tokens
 	limiter *ratelimit.Limiter
 	github  *githubClient
+	hashing *hashGate
 	now     func() time.Time
 }
 
@@ -55,7 +58,7 @@ func NewService(cfg config.Config, store *Store, limiter *ratelimit.Limiter) (*S
 	if len(cfg.AccessTokenKey) == 0 {
 		return nil, errors.New("missing access token key")
 	}
-	service := &Service{cfg: cfg, store: store, limiter: limiter, now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret)}
+	service := &Service{cfg: cfg, store: store, limiter: limiter, hashing: defaultHashGate(), now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret)}
 	service.tokens = NewTokens(cfg.AccessTokenKey, cfg.AccessTokenPreviousPublicKey, cfg.AccessTokenTTL, func() time.Time { return service.now() })
 	return service, nil
 }
@@ -67,17 +70,21 @@ func (s *Service) Login(ctx context.Context, input apigen.LoginInput, meta Reque
 	}
 	user, err := db.New(s.store.pool).GetUserByEmail(ctx, email)
 	if errors.Is(err, pgx.ErrNoRows) {
-		s.burnPassword(input.Password)
+		if err = s.burnPassword(ctx, input.Password); err != nil {
+			return SessionResult{}, err
+		}
 		return SessionResult{}, apperr.InvalidCredentials()
 	}
 	if err != nil {
 		return SessionResult{}, err
 	}
 	if !user.PasswordHash.Valid {
-		s.burnPassword(input.Password)
+		if err = s.burnPassword(ctx, input.Password); err != nil {
+			return SessionResult{}, err
+		}
 		return SessionResult{}, apperr.InvalidCredentials()
 	}
-	valid, err := VerifyPassword(input.Password, user.PasswordHash.String)
+	valid, err := s.hashing.verify(ctx, input.Password, user.PasswordHash.String)
 	if err != nil {
 		return SessionResult{}, err
 	}
@@ -117,8 +124,23 @@ func (s *Service) checkLoginLimit(ctx context.Context, ip, email string) error {
 	return nil
 }
 
-func (s *Service) burnPassword(password string) {
-	_, _ = VerifyPassword(password, dummyPasswordHash)
+func (s *Service) checkSignupLimit(ctx context.Context, ip string) error {
+	if ip == "" {
+		ip = "unknown"
+	}
+	allowed, err := s.limiter.Allow(ctx, "signup-ip", ip, signupIPLimit, signupWindow)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return apperr.RateLimited()
+	}
+	return nil
+}
+
+func (s *Service) burnPassword(ctx context.Context, password string) error {
+	_, err := s.hashing.verify(ctx, password, dummyPasswordHash)
+	return err
 }
 
 func (s *Service) createSession(ctx context.Context, q *db.Queries, user db.User, meta RequestMeta) (apigen.Session, string, error) {
