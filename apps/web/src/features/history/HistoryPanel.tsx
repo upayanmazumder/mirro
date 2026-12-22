@@ -1,3 +1,4 @@
+import { compareZ, readObjects } from "@mirro/board-model";
 import {
   useInfiniteQuery,
   useMutation,
@@ -6,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { DialogTrigger } from "react-aria-components";
+import type * as Y from "yjs";
 import {
   issueFieldErrors,
   toUserMessage,
@@ -14,20 +16,23 @@ import {
 import type { Version } from "../../api/gen";
 import { zSaveVersionBody } from "../../api/gen/zod.gen";
 import { mutations } from "../../api/mutations";
+import { relativeTime } from "../../lib/relativeTime";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
 import { SkeletonRows } from "../../ui/Skeleton";
-import { showToast } from "../../ui/Toasts";
 import { membersQuery, versionsQuery } from "./queries";
-import { localRestores, RESTORE_WARNING, restoredByYou } from "./restore";
+import { localRestores, RESTORE_WARNING, showRestored } from "./restore";
+import { PreviewFrame, VersionPreview } from "./VersionPreview";
 
 type HistoryPanelProps = {
   boardId: string;
   canSave: boolean;
   canRestore: boolean;
+  /** The live board. The restore dialog shows it next to the version. */
+  doc: Y.Doc | null;
 };
 
 export function HistoryPanel(props: HistoryPanelProps) {
@@ -37,7 +42,7 @@ export function HistoryPanel(props: HistoryPanelProps) {
         <SkeletonRows
           label="Loading the saved versions."
           count={3}
-          rowClassName="rounded-card h-16"
+          rowClassName="rounded-card h-[5.5rem]"
         />
       }
     >
@@ -52,7 +57,7 @@ const kinds: Record<Version["kind"], string> = {
   pre_restore: "Before a restore",
 };
 
-function Versions({ boardId, canSave, canRestore }: HistoryPanelProps) {
+function Versions({ boardId, canSave, canRestore, doc }: HistoryPanelProps) {
   const versions = useSuspenseInfiniteQuery(versionsQuery(boardId));
   // Names are a convenience. The list still shows when the member list fails.
   const members = useInfiniteQuery(membersQuery(boardId));
@@ -77,21 +82,40 @@ function Versions({ boardId, canSave, canRestore }: HistoryPanelProps) {
           {items.map((version) => (
             <li
               key={version.id}
-              className="rounded-control border-line flex flex-col gap-1 border p-2"
+              className="rounded-card border-line flex gap-3 border p-2"
             >
-              <span className="font-bold">
-                {version.name ?? kinds[version.kind]}
-              </span>
-              <span className="text-sm">
-                {kinds[version.kind]} · {author(version)} ·{" "}
-                {objectCount(version.object_count)}
-              </span>
-              <time dateTime={version.created_at} className="text-sm">
-                {new Date(version.created_at).toLocaleString()}
-              </time>
-              {canRestore ? (
-                <RestoreDialog boardId={boardId} version={version} />
-              ) : null}
+              <VersionPreview
+                boardId={boardId}
+                versionId={version.id}
+                width={96}
+                height={60}
+                lazy
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate font-bold">
+                  {version.name ?? kinds[version.kind]}
+                </span>
+                <span className="text-muted text-sm">
+                  {kinds[version.kind]} · {author(version)} ·{" "}
+                  {objectCount(version.object_count)}
+                </span>
+                <span className="flex items-center justify-between gap-2">
+                  <time
+                    dateTime={version.created_at}
+                    title={new Date(version.created_at).toLocaleString()}
+                    className="text-muted text-sm"
+                  >
+                    {relativeTime(version.created_at)}
+                  </time>
+                  {canRestore ? (
+                    <RestoreDialog
+                      boardId={boardId}
+                      version={version}
+                      doc={doc}
+                    />
+                  ) : null}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -110,6 +134,15 @@ function Versions({ boardId, canSave, canRestore }: HistoryPanelProps) {
 
 function objectCount(count: number) {
   return count === 1 ? "1 object" : `${count} objects`;
+}
+
+/** The previews in the restore dialog, in CSS pixels. */
+const PREVIEW = { width: 360, height: 225 };
+
+/** The board as it is when the dialog opens. Later edits do not redraw it while someone decides. */
+function LiveBoardPreview({ doc }: { doc: Y.Doc }) {
+  const [objects] = useState(() => readObjects(doc).sort(compareZ));
+  return <PreviewFrame objects={objects} {...PREVIEW} fluid />;
 }
 
 function useRefreshVersions(boardId: string) {
@@ -183,17 +216,21 @@ function SaveVersionDialog({ boardId }: { boardId: string }) {
 function RestoreDialog({
   boardId,
   version,
+  doc,
 }: {
   boardId: string;
   version: Version;
+  doc: Y.Doc | null;
 }) {
+  const queryClient = useQueryClient();
   const refresh = useRefreshVersions(boardId);
   const restore = useMutation({
     ...mutations.restoreVersion(),
     onMutate: () => {
       localRestores.add(version.id);
     },
-    onSuccess: () => showToast(restoredByYou),
+    onSuccess: (result) =>
+      showRestored(queryClient, boardId, result.pre_restore_version_id),
     onError: () => localRestores.take(version.id),
     // A failed restore can still have changed the board, so the list always refetches.
     onSettled: refresh,
@@ -202,16 +239,33 @@ function RestoreDialog({
 
   return (
     <DialogTrigger onOpenChange={() => restore.reset()}>
-      <Button className="self-start" aria-label={`Restore ${label}`}>
+      <Button size="sm" aria-label={`Restore ${label}`}>
         Restore
       </Button>
-      <Dialog title={`Restore ${label}?`}>
+      <Dialog title={`Restore “${label}”?`} size="xl">
         {({ close }) => (
           <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {doc === null ? null : (
+                <figure className="flex flex-col gap-2">
+                  <figcaption className="font-bold">Now</figcaption>
+                  <LiveBoardPreview doc={doc} />
+                </figure>
+              )}
+              <figure className="flex flex-col gap-2">
+                <figcaption className="truncate font-bold">{label}</figcaption>
+                <VersionPreview
+                  boardId={boardId}
+                  versionId={version.id}
+                  {...PREVIEW}
+                  fluid
+                />
+              </figure>
+            </div>
             <p>{RESTORE_WARNING}</p>
-            <FormError
-              message={restore.error ? toUserMessage(restore.error) : null}
-            />
+            {restore.error ? (
+              <FormError message={toUserMessage(restore.error)} />
+            ) : null}
             <div className="flex justify-end gap-2">
               <Button onPress={close}>Cancel</Button>
               <Button

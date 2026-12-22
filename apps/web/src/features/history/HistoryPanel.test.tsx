@@ -2,7 +2,7 @@ import { renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RealtimeEvent, Version } from "../../api/gen";
 import { configureClient } from "../../api/client";
 import {
@@ -16,6 +16,15 @@ import { localRestores, restoredBySomeone, type EventSource } from "./restore";
 import { useHistoryEvents } from "./useHistoryEvents";
 
 configureClient();
+
+// jsdom has no fonts or 2D canvas, so the restore previews paint nothing.
+beforeAll(() => {
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
 
 const boardId = "7d1f5a40-0c3e-4b8a-9f61-2a4b6c8d0e12";
 const olive = {
@@ -50,6 +59,9 @@ function stubApi() {
         jsonResponse(200, { pre_restore_version_id: auto.id }),
       );
     }
+    if (path.endsWith("/objects")) {
+      return Promise.resolve(jsonResponse(200, { objects: [] }));
+    }
     if (path.endsWith("/versions") && request.method === "POST") {
       return Promise.resolve(jsonResponse(201, manual));
     }
@@ -83,7 +95,7 @@ describe("HistoryPanel", () => {
   it("lists each version with its kind, author, and object count, and passes axe", async () => {
     stubApi();
     const { container } = renderWithProviders(
-      <HistoryPanel boardId={boardId} canSave canRestore />,
+      <HistoryPanel boardId={boardId} canSave canRestore doc={null} />,
     );
     const list = await screen.findByRole("list", { name: "Saved versions" });
     const [first, second] = within(list).getAllByRole("listitem");
@@ -98,7 +110,12 @@ describe("HistoryPanel", () => {
   it("hides the save and restore controls without the capabilities", async () => {
     stubApi();
     renderWithProviders(
-      <HistoryPanel boardId={boardId} canSave={false} canRestore={false} />,
+      <HistoryPanel
+        boardId={boardId}
+        canSave={false}
+        canRestore={false}
+        doc={null}
+      />,
     );
     await screen.findByRole("list", { name: "Saved versions" });
     expect(screen.queryByRole("button", { name: "Save version" })).toBeNull();
@@ -107,7 +124,9 @@ describe("HistoryPanel", () => {
 
   it("saves a version with one Idempotency-Key and the typed name", async () => {
     const fetch = stubApi();
-    renderWithProviders(<HistoryPanel boardId={boardId} canSave canRestore />);
+    renderWithProviders(
+      <HistoryPanel boardId={boardId} canSave canRestore doc={null} />,
+    );
     await userEvent.click(
       await screen.findByRole("button", { name: "Save version" }),
     );
@@ -122,17 +141,20 @@ describe("HistoryPanel", () => {
     expect(await save?.json()).toEqual({ name: "Draft 2" });
   });
 
-  it("warns before a restore, then shows one toast to the restorer", async () => {
+  it("warns before a restore, then shows one toast with Undo to the restorer", async () => {
     const fetch = stubApi();
-    renderWithProviders(<HistoryPanel boardId={boardId} canSave canRestore />);
+    renderWithProviders(
+      <HistoryPanel boardId={boardId} canSave canRestore doc={null} />,
+    );
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Restore Before the workshop",
       }),
     );
     const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Restore “Before the workshop”?");
     expect(dialog).toHaveTextContent(
-      "This replaces the board for everyone. Mirro saves the current board first.",
+      "This replaces the board for everyone. Your current board is saved as a version first.",
     );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Restore" }),
@@ -140,11 +162,23 @@ describe("HistoryPanel", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(requests(fetch, "/restore")).toHaveLength(1);
-    expect(toasts.visibleToasts.map((toast) => toast.content.title)).toEqual([
-      "You restored a saved version",
-    ]);
+    const [toast] = toasts.visibleToasts;
+    expect(toast?.content.title).toBe("Version restored");
     // The realtime event for this restore must not add a second toast.
     expect(localRestores.take(manual.id)).toBe(true);
+
+    // Undo restores the board that the server saved just before the restore.
+    toast?.content.action?.onAction();
+    await waitFor(() => expect(requests(fetch, "/restore")).toHaveLength(2));
+    expect(
+      new URL(requests(fetch, "/restore")[1]?.url ?? "", "http://x").pathname,
+    ).toContain(`/versions/${auto.id}/restore`);
+    await waitFor(() =>
+      expect(toasts.visibleToasts.map((item) => item.content.title)).toContain(
+        "Restore undone",
+      ),
+    );
+    expect(localRestores.take(auto.id)).toBe(true);
   });
 });
 

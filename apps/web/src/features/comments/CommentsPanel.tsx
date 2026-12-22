@@ -4,7 +4,8 @@ import { Suspense, useState } from "react";
 import { Disclosure, DisclosurePanel, Heading } from "react-aria-components";
 import type * as Y from "yjs";
 import { toUserMessage } from "../../api/errors";
-import type { Thread } from "../../api/gen";
+import type { CommentAuthor, Thread } from "../../api/gen";
+import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Switch } from "../../ui/Switch";
@@ -18,7 +19,7 @@ import { CommentBody, ThreadView } from "./ThreadView";
 
 export type CommentsPanelProps = {
   boardId: string;
-  userId: string;
+  user: CommentAuthor;
   canComment: boolean;
   /** The board document. Without it every thread shows as on the board. */
   doc: Y.Doc | null;
@@ -42,7 +43,7 @@ export function CommentsPanel(props: CommentsPanelProps) {
 
 const BOARD = "board";
 
-function Threads({ boardId, userId, canComment, doc }: CommentsPanelProps) {
+function Threads({ boardId, user, canComment, doc }: CommentsPanelProps) {
   const query = useSuspenseInfiniteQuery(threadsQuery(boardId));
   const objects = useBoardObjects(doc);
   const [showResolved, setShowResolved] = useState(false);
@@ -59,7 +60,7 @@ function Threads({ boardId, userId, canComment, doc }: CommentsPanelProps) {
   return (
     <div className="flex flex-col gap-4">
       {canComment ? (
-        <NewThread boardId={boardId} objects={objects} />
+        <NewThread boardId={boardId} user={user} objects={objects} />
       ) : (
         <p>You can read comments on this board but not add them.</p>
       )}
@@ -83,7 +84,7 @@ function Threads({ boardId, userId, canComment, doc }: CommentsPanelProps) {
                 key={thread.id}
                 boardId={boardId}
                 thread={thread}
-                userId={userId}
+                user={user}
                 canComment={canComment}
                 target={
                   thread.object_id === null
@@ -110,13 +111,13 @@ function Threads({ boardId, userId, canComment, doc }: CommentsPanelProps) {
 function ThreadItem({
   boardId,
   thread,
-  userId,
+  user,
   canComment,
   target,
 }: {
   boardId: string;
   thread: Thread;
-  userId: string;
+  user: CommentAuthor;
   canComment: boolean;
   target: BoardObject | null | undefined;
 }) {
@@ -131,10 +132,15 @@ function ThreadItem({
             variant="quiet"
             className="w-full flex-col items-start! p-2 text-start font-normal"
           >
-            <span className="text-sm font-bold">
-              {thread.author.name}
-              {target ? ` on ${objectLabel(target)}` : ""}
-              {thread.resolved_at ? " · Resolved" : ""}
+            <span className="flex items-center gap-2 text-sm font-bold">
+              <span aria-hidden>
+                <Avatar user={thread.author} size={24} />
+              </span>
+              <span>
+                {thread.author.name}
+                {target ? ` on ${objectLabel(target)}` : ""}
+                {thread.resolved_at ? " · Resolved" : ""}
+              </span>
             </span>
             {first && first.deleted_at === null ? (
               <CommentBody body={first.body} />
@@ -148,7 +154,7 @@ function ThreadItem({
           <ThreadView
             boardId={boardId}
             thread={thread}
-            userId={userId}
+            user={user}
             canComment={canComment}
           />
         </DisclosurePanel>
@@ -159,13 +165,15 @@ function ThreadItem({
 
 function NewThread({
   boardId,
+  user,
   objects,
 }: {
   boardId: string;
+  user: CommentAuthor;
   objects: ReadonlyMap<string, BoardObject>;
 }) {
   const [target, setTarget] = useState<string>(BOARD);
-  const { createThread } = useThreadMutations(boardId);
+  const { createThread } = useThreadMutations(boardId, user);
   const items = [
     { id: BOARD, name: "The board" },
     ...[...objects.values()].map((object) => ({
