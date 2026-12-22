@@ -32,6 +32,8 @@ A Vercel preview is cross-site to the API, so the Strict refresh cookie does not
 
 Passwords use argon2id with 64 MiB memory, three iterations, and two threads.
 Login is limited to 10 attempts per 10 minutes per IP and per email and always returns `invalid_credentials` for a bad login.
+Signup is limited to 60 attempts per minute per IP.
+Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
 
 ## Realtime tickets
