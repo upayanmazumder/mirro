@@ -269,3 +269,56 @@ async fn board_events_and_notifications_reach_their_sockets() -> Result<()> {
     server.stop().await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn membership_change_from_valkey_applies_to_open_sockets() -> Result<()> {
+    let db = Database::new().await?;
+    let server = Service::start(&db, "membership").await?;
+    let mut editor = server.connect(db.board, db.user, true).await?;
+    let other = uuid::Uuid::new_v4();
+    let mut bystander = server.connect(db.board, other, true).await?;
+    next(&mut editor).await?;
+    next(&mut bystander).await?;
+    let client = redis::Client::open(db.valkey_url.as_str())?;
+    let mut connection = client.get_multiplexed_async_connection().await?;
+    let channel = format!("mirro:board:{}:events", db.board);
+    wait_subscribers(&mut connection, &channel, 1).await?;
+    let change = |user: uuid::Uuid, caps: serde_json::Value| {
+        serde_json::json!({"type":"membership.changed","board_id":db.board,"user_id":user,"caps":caps}).to_string()
+    };
+    // A downgrade keeps the socket open but refuses writes.
+    let _: i64 = redis::cmd("PUBLISH")
+        .arg(&channel)
+        .arg(change(db.user, serde_json::json!(["board.read"])))
+        .query_async(&mut connection)
+        .await?;
+    next(&mut editor).await?;
+    let doc = Doc::new();
+    let update = object(&doc, "denied", "after downgrade");
+    send(
+        &mut editor,
+        YMessage::Sync(SyncMessage::Update(update.clone())),
+    )
+    .await?;
+    let Message::Binary(bytes) = next(&mut editor).await? else {
+        bail!("missing read_only error");
+    };
+    assert!(String::from_utf8_lossy(&bytes).contains("read_only"));
+    // Removal closes only that member's socket, with a code the web client treats as final.
+    let _: i64 = redis::cmd("PUBLISH")
+        .arg(&channel)
+        .arg(change(db.user, serde_json::Value::Null))
+        .query_async(&mut connection)
+        .await?;
+    let close = loop {
+        if let Message::Close(frame) = next(&mut editor).await? {
+            break frame.map(|f| u16::from(f.code));
+        }
+    };
+    assert_eq!(close, Some(4404));
+    send(&mut bystander, YMessage::Sync(SyncMessage::Update(update))).await?;
+    let state = sync_state(&mut bystander).await?;
+    assert!(value(&state).to_string().contains("after downgrade"));
+    server.stop().await?;
+    Ok(())
+}
