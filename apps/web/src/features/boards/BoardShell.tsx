@@ -22,7 +22,7 @@ import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { useHistoryEvents } from "../history/useHistoryEvents";
 import { NotificationBell } from "../notifications/NotificationBell";
-import { PeopleList } from "../presence/PeopleList";
+import { PeopleList, type FollowControl } from "../presence/PeopleList";
 import { SaveStatus } from "../realtime/SaveStatus";
 import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { useConnection } from "../realtime/useBoardRealtime";
@@ -56,6 +56,8 @@ interface BoardShellProps {
   objects: ReactNode;
   /** The content of the AI tab. */
   ai: ReactNode;
+  /** Lets the people avatars follow a person's view on the canvas. */
+  follow?: FollowControl;
 }
 
 /** Phones get the panel as a bottom sheet below this width. */
@@ -82,6 +84,7 @@ export function BoardShell({
   objects,
   realtime,
   ai,
+  follow,
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
@@ -155,7 +158,11 @@ export function BoardShell({
         </div>
         <div className="flex shrink-0 items-center gap-1 md:gap-2">
           {realtime ? (
-            <PeopleList awareness={realtime.awareness} self={user} />
+            <PeopleList
+              awareness={realtime.awareness}
+              self={user}
+              follow={follow}
+            />
           ) : (
             <ul aria-label="People on this board" className="flex px-1">
               <li>

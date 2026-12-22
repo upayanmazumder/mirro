@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
 import { toWorld, type OverlayCamera } from "./camera";
@@ -29,8 +29,24 @@ export function PresenceOverlay({
   const ref = useRef<HTMLDivElement>(null);
   const presence = useLocalPresence(awareness, user);
   const peers = usePeers(awareness);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => presence.setSelection(selection), [presence, selection]);
+
+  // The overlay covers the canvas, so its size is the size of this user's view.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setSize({ w: element.clientWidth, h: element.clientHeight }),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (size) presence.setView({ ...camera, ...size });
+  }, [presence, camera, size]);
 
   useEffect(() => {
     const element = ref.current;
