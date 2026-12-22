@@ -83,7 +83,7 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 	if err := validateBody(body); err != nil {
 		return db.Comment{}, err
 	}
-	mentioned, err := accessibleMentions(ctx, q, boardID, ParseMentions(body))
+	mentioned, err := boardReaders(ctx, q, boardID, ParseMentions(body))
 	if err != nil {
 		return db.Comment{}, err
 	}
@@ -119,6 +119,10 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 				continue
 			}
 			replies = append(replies, id)
+		}
+		// Earlier participants may have lost access to the board since they wrote.
+		if replies, err = boardReaders(ctx, q, boardID, replies); err != nil {
+			return db.Comment{}, err
 		}
 		if err = notifyUsers(ctx, tx, notification.KindReply, boardID, threadID, commentID, actorID, replies); err != nil {
 			return db.Comment{}, err
@@ -157,7 +161,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 		if err = validateBody(body); err != nil {
 			return err
 		}
-		mentioned, err := accessibleMentions(ctx, q, boardID, ParseMentions(body))
+		mentioned, err := boardReaders(ctx, q, boardID, ParseMentions(body))
 		if err != nil {
 			return err
 		}
@@ -269,7 +273,8 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID, actorID 
 	return items[0], nil
 }
 
-func accessibleMentions(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
+// boardReaders keeps the users in ids who can still read the board, in their original order.
+func boardReaders(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

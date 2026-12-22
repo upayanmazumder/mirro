@@ -104,7 +104,7 @@ ESLint bans `dangerouslySetInnerHTML`. Comment bodies render as text nodes. Avat
 - Sync WebSocket: 2 MiB frame limit, 200 messages per second, 30-second ping, 75-second pong timeout.
 - AI jobs: 10 per board per 10 minutes, at most 40 created objects.
 - Board size: 20,000 objects, then 409 `board_full`.
-- Eval hooks: 60 requests per minute per IP, 24-hour tokens, and hourly cleanup of workspaces older than 48 hours.
+- Eval hooks: 10 requests per 10 minutes per IP and 24-hour tokens. Eval accounts use the reserved `eval.mirro.local` domain. Hourly cleanup deletes eval workspaces, eval accounts and their tokens after 48 hours. It never matches workspaces by name.
 - Postgres: pool size 10 and `statement_timeout=5000`.
 
 ## Secrets

@@ -3,7 +3,11 @@ package idempotency
 import (
 	"bytes"
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 
@@ -38,19 +42,66 @@ func Hash(method, path string, body []byte) []byte {
 	return digest.Sum(nil)
 }
 
+// Responses can hold access tokens and share-link tokens. The table stores a hash of the
+// client's key and seals each response with a key derived from it, so only a caller that
+// holds the idempotency key can read a stored response.
+func storedKey(key string) string {
+	sum := sha256.Sum256([]byte("mirro-idempotency-key\n" + key))
+	return hex.EncodeToString(sum[:])
+}
+
+func responseCipher(key string) (cipher.AEAD, error) {
+	sum := sha256.Sum256([]byte("mirro-idempotency-response\n" + key))
+	block, err := aes.NewCipher(sum[:])
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(block)
+}
+
+// seal returns a JSON string value that holds the encrypted response.
+func seal(key string, response []byte) ([]byte, error) {
+	aead, err := responseCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, aead.NonceSize())
+	if _, err = rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	return json.Marshal(aead.Seal(nonce, nonce, response, nil))
+}
+
+func open(key string, stored []byte) ([]byte, error) {
+	var sealed []byte
+	if err := json.Unmarshal(stored, &sealed); err != nil {
+		return nil, err
+	}
+	aead, err := responseCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	if len(sealed) < aead.NonceSize() {
+		return nil, errors.New("idempotency response is too short")
+	}
+	return aead.Open(nil, sealed[:aead.NonceSize()], sealed[aead.NonceSize():], nil)
+}
+
 func Get(ctx context.Context, q Queryer, userID uuid.UUID, key string) (Entry, error) {
 	var entry Entry
 	var status *int16
 	var response []byte
-	err := q.QueryRow(ctx, "SELECT request_hash, status, response FROM idempotency_keys WHERE user_id = $1 AND key = $2", userID, key).Scan(&entry.RequestHash, &status, &response)
+	err := q.QueryRow(ctx, "SELECT request_hash, status, response FROM idempotency_keys WHERE user_id = $1 AND key = $2", userID, storedKey(key)).Scan(&entry.RequestHash, &status, &response)
 	if err != nil {
 		return Entry{}, err
 	}
 	if status == nil {
 		entry.Pending = true
-	} else {
-		entry.Status = *status
-		entry.Response = response
+		return entry, nil
+	}
+	entry.Status = *status
+	if entry.Response, err = open(key, response); err != nil {
+		return Entry{}, err
 	}
 	return entry, nil
 }
@@ -66,7 +117,7 @@ func Resolve(entry Entry, hash []byte) (int16, []byte, error) {
 }
 
 func Claim(ctx context.Context, q Queryer, userID uuid.UUID, key, method, path string, hash []byte) (bool, *Entry, error) {
-	tag, err := q.Exec(ctx, "INSERT INTO idempotency_keys (user_id, key, method, path, request_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, key) DO NOTHING", userID, key, method, path, hash)
+	tag, err := q.Exec(ctx, "INSERT INTO idempotency_keys (user_id, key, method, path, request_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, key) DO NOTHING", userID, storedKey(key), method, path, hash)
 	if err != nil {
 		return false, nil, err
 	}
@@ -84,7 +135,11 @@ func Complete(ctx context.Context, q Queryer, userID uuid.UUID, key string, stat
 	if len(response) == 0 {
 		response = []byte("null")
 	}
-	_, err := q.Exec(ctx, "UPDATE idempotency_keys SET status = $3, response = $4::jsonb WHERE user_id = $1 AND key = $2", userID, key, status, string(response))
+	sealed, err := seal(key, response)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx, "UPDATE idempotency_keys SET status = $3, response = $4::jsonb WHERE user_id = $1 AND key = $2", userID, storedKey(key), status, string(sealed))
 	return err
 }
 
@@ -94,7 +149,11 @@ func Record(ctx context.Context, q Queryer, userID uuid.UUID, key, method, path 
 	} else if !json.Valid(response) {
 		return errors.New("idempotency response is not JSON")
 	}
-	_, err := q.Exec(ctx, "INSERT INTO idempotency_keys (user_id, key, method, path, request_hash, status, response) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", userID, key, method, path, hash, status, string(response))
+	sealed, err := seal(key, response)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx, "INSERT INTO idempotency_keys (user_id, key, method, path, request_hash, status, response) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", userID, storedKey(key), method, path, hash, status, string(sealed))
 	return err
 }
 

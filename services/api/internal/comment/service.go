@@ -194,6 +194,10 @@ func threadResponse(row db.CommentThread, comments []db.Comment, authors map[uui
 }
 
 func commentResponse(row db.Comment, authors map[uuid.UUID]apigen.CommentAuthor) apigen.Comment {
+	// Comments deleted before the delete cleared their text still hold it, so the response hides it.
+	if row.DeletedAt.Valid {
+		row.Body, row.Mentions = "", nil
+	}
 	mentions := make([]openapi_types.UUID, len(row.Mentions))
 	for i, mention := range row.Mentions {
 		mentions[i] = uuid.UUID(mention.Bytes)
