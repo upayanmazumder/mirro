@@ -110,8 +110,11 @@ test("the Objects list shows no empty message until the board has synced", async
   });
   await page.goto(`/b/${boardId}`);
   const grid = page.getByRole("grid", { name: "Objects" });
-  await expect(grid).toBeVisible();
-  await expect(grid.getByRole("status")).toBeVisible();
+  // The placeholder rows sit next to the list, which has no rows to show yet.
+  const loading = page
+    .getByRole("status")
+    .filter({ hasText: "Loading the board." });
+  await expect(loading).toBeVisible();
   await expect(page.getByText("Add a note and it shows up here.")).toHaveCount(
     0,
   );
@@ -120,5 +123,5 @@ test("the Objects list shows no empty message until the board has synced", async
   await expect(
     grid.getByRole("row", { name: "Sticky note: Already here" }),
   ).toBeVisible();
-  await expect(grid.getByRole("status")).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
 });
