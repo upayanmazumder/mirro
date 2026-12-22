@@ -32,6 +32,7 @@ import { createCanvasSession, fitBoard, type CanvasSession } from "./session";
 import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
 import { ToolDock } from "./ToolDock";
+import type { VoteState } from "./vote-state";
 import { ZoomControls } from "./ZoomControls";
 
 interface BoardCanvasProps {
@@ -67,6 +68,12 @@ interface BoardCanvasProps {
    * Without it the canvas offers no comment action.
    */
   comment?: (object: BoardObject, close: () => void) => ReactNode;
+  /** Dot voting. While it is active a click on a sticky places a vote. */
+  votes?: VoteState;
+  /** Buttons that the page adds to the tool dock, after Undo and Redo. */
+  dockActions?: ReactNode;
+  /** Renders the reaction control of the selection toolbar for the selected sticky notes. */
+  react?: (ids: readonly string[]) => ReactNode;
 }
 
 /** The map needs room beside the tool dock, so it shows on wide screens only. */
@@ -88,6 +95,9 @@ export function BoardCanvas({
   synced,
   authors,
   comment,
+  votes,
+  dockActions,
+  react,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
@@ -103,6 +113,8 @@ export function BoardCanvas({
   // The author names arrive after the renderer starts, so the renderer reads the latest names through a ref.
   const painter = useRef<Renderer | null>(null);
   const names = useRef(authors);
+  // Input reads the latest vote state through a ref, so a new vote does not reattach the input.
+  const voting = useRef(votes);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [commentAt, setCommentAt] = useState<{
     at: Point;
@@ -134,6 +146,7 @@ export function BoardCanvas({
       const author = names.current?.get(id);
       return author === undefined ? null : initials(author);
     });
+    renderer.setVoteCount((id) => voting.current?.count(id) ?? 0);
     painter.current = renderer;
     const observer = new ResizeObserver(([entry]) => {
       if (entry !== undefined)
@@ -165,6 +178,19 @@ export function BoardCanvas({
       canEdit,
       undo,
       announce,
+      vote: (id, remove) => {
+        const state = voting.current;
+        if (state === undefined || !state.active) return false;
+        if (state.cast(id, remove))
+          announce(remove ? "Vote removed." : "Vote added.");
+        else
+          announce(
+            remove
+              ? "You have no vote on this note."
+              : "You have no votes left.",
+          );
+        return true;
+      },
     });
     return () => {
       detach();
@@ -198,6 +224,11 @@ export function BoardCanvas({
     names.current = authors;
     painter.current?.invalidate();
   }, [authors]);
+
+  useEffect(() => {
+    voting.current = votes;
+    painter.current?.setVoteCount(votes === undefined ? () => 0 : votes.count);
+  }, [votes]);
 
   const zoomBy = (factor: number) => {
     const { camera } = store.getState();
@@ -257,6 +288,7 @@ export function BoardCanvas({
           selection={selection}
           onComment={onComment}
           onMore={(at) => setMenu({ ...at, onObject: true })}
+          react={react}
         />
       ) : null}
       <ContextMenu
@@ -268,6 +300,7 @@ export function BoardCanvas({
         onAnchorChange={setMenu}
         onComment={onComment}
         onFit={() => fitBoard(session)}
+        votes={votes}
       />
       {commentAt === null || comment === undefined ? null : (
         <PointPopover
@@ -295,6 +328,7 @@ export function BoardCanvas({
         session={session}
         canEdit={canEdit}
         announce={announce}
+        actions={dockActions}
         end={dockEnd}
       />
       {hasMap ? <Minimap scene={scene} store={store} host={host} /> : null}

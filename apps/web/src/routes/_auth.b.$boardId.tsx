@@ -25,6 +25,11 @@ import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
+import { useVoteState } from "../features/session/hooks";
+import { ReactButton } from "../features/session/ReactButton";
+import { ReactionChips } from "../features/session/ReactionChips";
+import { SessionBanners } from "../features/session/SessionBanners";
+import { SessionDock } from "../features/session/SessionDock";
 import { recordRecent } from "../lib/recent";
 import { useTitle } from "../lib/useTitle";
 
@@ -77,6 +82,7 @@ function BoardPage() {
     })),
   ]);
   const { following, onFollow, onStop, onView } = useFollow(session);
+  const votes = useVoteState(session.doc, user.id, canEdit);
   return (
     <BoardShell
       boardId={boardId}
@@ -94,6 +100,11 @@ function BoardPage() {
           session={session}
           synced={synced}
           dockEnd={dockEnd}
+          votes={votes}
+          dockActions={<SessionDock doc={open.doc} userId={user.id} />}
+          react={(ids) => (
+            <ReactButton doc={open.doc} userId={user.id} ids={ids} />
+          )}
           authors={authors}
           comment={
             canComment
@@ -122,6 +133,19 @@ function BoardPage() {
                 camera={camera}
                 selection={selection}
               />
+              <ReactionChips
+                doc={open.doc}
+                scene={session.scene}
+                userId={user.id}
+                canReact={canEdit}
+                camera={camera}
+              />
+              <SessionBanners
+                doc={open.doc}
+                userId={user.id}
+                canEdit={canEdit}
+                lowered={following !== null}
+              />
               <FollowBanner
                 awareness={open.awareness}
                 following={following}
@@ -132,7 +156,7 @@ function BoardPage() {
           )}
         />
       )}
-      objects={<ObjectsPanel session={session} />}
+      objects={<ObjectsPanel session={session} votes={votes} />}
       ai={<BoardAi boardId={boardId} userId={user.id} session={session} />}
     />
   );

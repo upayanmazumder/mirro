@@ -108,3 +108,52 @@ describe("ObjectsPanel", () => {
     disconnect();
   });
 });
+
+describe("ObjectsPanel votes", () => {
+  const votesFor = (counts: Record<string, number>, revealed: boolean) => ({
+    active: !revealed,
+    revealed,
+    count: (id: string) => counts[id] ?? 0,
+    cast: () => false,
+  });
+
+  it("shows your own votes while voting runs", () => {
+    const { session, inside } = board();
+    render(
+      <ObjectsPanel
+        session={session}
+        votes={votesFor({ [inside]: 2 }, false)}
+      />,
+    );
+    expect(
+      screen.getByRole("row", { name: /Ship it, Your votes: 2/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the most voted notes first after the vote ends, with the frame on top", () => {
+    const session = createCanvasSession("board-2");
+    const make = (text: string, z: string) =>
+      createObject(
+        session.doc,
+        { type: "sticky", x: 0, y: 0, w: 100, h: 100, text, z },
+        { createdBy: USER },
+      );
+    const first = make("First", "a0");
+    const second = make("Second", "a1");
+    session.scene.connect();
+    render(
+      <ObjectsPanel
+        session={session}
+        votes={votesFor({ [first]: 1, [second]: 3 }, true)}
+      />,
+    );
+    const rows = screen
+      .getAllByRole("row")
+      .map((row) => row.getAttribute("aria-label"))
+      .filter((name) => name !== null);
+    expect(rows).toEqual([
+      "Sticky note: Second, 3 votes",
+      "Sticky note: First, 1 vote",
+    ]);
+  });
+});

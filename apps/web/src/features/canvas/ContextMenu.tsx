@@ -13,6 +13,8 @@ import {
   SquareDashedMousePointer,
   StickyNote,
   Trash2,
+  Undo2,
+  Vote,
 } from "lucide-react";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Keyboard } from "react-aria-components";
@@ -26,6 +28,7 @@ import { HIT_PIXELS } from "./gesture";
 import { PointPopover } from "./PointPopover";
 import { editable, screenBox } from "./selection-style";
 import type { CanvasSession } from "./session";
+import type { VoteState } from "./vote-state";
 import { deleteSelection, pasteCopies, placeShape } from "./shortcuts";
 
 /** Where the menu opens, in canvas element pixels, and whether it is about the selection. */
@@ -50,6 +53,8 @@ interface ContextMenuProps {
   /** Opens the comment form at the point. Without it the menu has no Add comment item. */
   onComment?: (at: Point) => void;
   onFit: () => void;
+  /** Dot voting. While it is active a sticky has Vote and Remove my vote items. */
+  votes?: VoteState;
 }
 
 function Shortcut({ children }: { children: string }) {
@@ -145,6 +150,7 @@ export function ContextMenu({
   onAnchorChange,
   onComment,
   onFit,
+  votes,
 }: ContextMenuProps) {
   const { doc, scene, store } = session;
   useMenuTriggers(session, onAnchorChange);
@@ -159,6 +165,11 @@ export function ContextMenu({
   const canPaste = canEdit && !clipboard.isEmpty;
   const close = () => onAnchorChange(null);
   const at = (): Point => toCanvas(store.getState().camera, anchor);
+  const only = objects.length === 1 ? objects[0] : undefined;
+  const voteFor =
+    votes?.active === true && canEdit && only?.type === "sticky"
+      ? { votes, id: only.id }
+      : null;
   const actions: Record<string, () => void> = {
     copy: () => clipboard.copy(scene, selection),
     paste: () =>
@@ -173,6 +184,8 @@ export function ContextMenu({
     note: () => placeShape({ doc, scene, store, userId }, "sticky", at()),
     all: () => store.getState().select(scene.all().map((object) => object.id)),
     fit: onFit,
+    vote: () => voteFor?.votes.cast(voteFor.id, false),
+    unvote: () => voteFor?.votes.cast(voteFor.id, true),
   };
 
   return (
@@ -194,6 +207,22 @@ export function ContextMenu({
       >
         {onObject ? (
           <>
+            {voteFor !== null ? (
+              <>
+                <MenuItem id="vote" textValue="Vote for this note">
+                  <Row icon={<Vote aria-hidden size={16} />}>
+                    Vote for this note
+                  </Row>
+                </MenuItem>
+                {voteFor.votes.count(voteFor.id) > 0 ? (
+                  <MenuItem id="unvote" textValue="Remove my vote">
+                    <Row icon={<Undo2 aria-hidden size={16} />}>
+                      Remove my vote
+                    </Row>
+                  </MenuItem>
+                ) : null}
+              </>
+            ) : null}
             <MenuItem id="copy" textValue="Copy">
               <Row icon={<Copy aria-hidden size={16} />}>Copy</Row>
               <Shortcut>{`${MOD} C`}</Shortcut>
