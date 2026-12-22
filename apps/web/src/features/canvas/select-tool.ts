@@ -50,12 +50,16 @@ function snapTargets(
     .map(bounds);
 }
 
+/** Locked objects never move, so a drag carries only the free ones. It is null when nothing can move. */
 function moveGesture(
   ctx: ToolContext,
   start: Point,
-  ids: readonly string[],
-): Gesture {
+  selection: readonly string[],
+): Gesture | null {
+  const ids = selection.filter((id) => ctx.scene.get(id)?.locked !== true);
   const moving = movingSet(ctx.scene, ids);
+  for (const [id, object] of moving) if (object.locked) moving.delete(id);
+  if (moving.size === 0) return null;
   const skip = new Set(moving.keys());
   const box = unionBounds([...moving.values()].map(bounds)) ?? {
     ...start,
@@ -193,7 +197,8 @@ function handleGesture(ctx: ToolContext, pointer: Pointer): Gesture | null {
     ctx.selection.length === 1 && id !== undefined
       ? ctx.scene.get(id)
       : undefined;
-  if (!ctx.canEdit || only === undefined || !showsHandles(only)) return null;
+  if (!ctx.canEdit || only === undefined || only.locked || !showsHandles(only))
+    return null;
   const reach = HANDLE_PIXELS / ctx.zoom;
   if (only.type === "connector") {
     const [from, to] = connectorPath(only, ctx.scene.get);
@@ -224,5 +229,5 @@ export function startSelect(ctx: ToolContext, pointer: Pointer): Gesture {
   }
   const ids = ctx.selection.includes(hit.id) ? [...ctx.selection] : [hit.id];
   ctx.select(ids);
-  return ctx.canEdit ? moveGesture(ctx, pointer.point, ids) : idle;
+  return (ctx.canEdit ? moveGesture(ctx, pointer.point, ids) : null) ?? idle;
 }

@@ -41,14 +41,25 @@ export const FONT_FAMILY = '"Atkinson Hyperlegible Next Variable", sans-serif';
 export const LINE_HEIGHT = 1.3;
 
 const FILLS: Record<ShapeObject["type"], string | null> = {
-  sticky: "#ffe48a",
-  rect: "#ffffff",
-  ellipse: "#ffffff",
+  sticky: "#FFE38A",
+  rect: "#FFFFFF",
+  ellipse: "#FFFFFF",
   text: null,
   frame: null,
 };
 
+/** The fill that a shape shows, as an uppercase hex string, or null for shapes without one. */
+export function fillOf(object: ShapeObject): string | null {
+  return object.style.fill ?? FILLS[object.type];
+}
+
 const SHAPE_INK = "#1f1b16";
+/** Author initials on a sticky. Sticky fills are light in every theme, so the color is fixed. */
+const STICKY_MUTED = "#5e574d";
+/** The soft shadow under a sticky, so it reads as paper above the board. */
+const STICKY_SHADOW = "rgba(31, 27, 22, 0.12)";
+/** Room around a sticky for its shadow, in canvas units. */
+export const STICKY_SHADOW_PAD = 10;
 
 interface TextLayout {
   size: number;
@@ -171,13 +182,14 @@ export const FRAME_DASH = [6, 4];
 interface ShapePaint {
   fill: string | null;
   stroke: string | null;
+  width: number;
   dashed: boolean;
   ink: string;
 }
 
 /** Returns the colors of a shape. The canvas and the exports both use it, so they match. */
 export function shapePaint(object: ShapeObject, theme: Theme): ShapePaint {
-  const fill = object.style.fill ?? FILLS[object.type];
+  const fill = fillOf(object);
   const stroke =
     object.type === "frame"
       ? (object.style.stroke ?? theme.line)
@@ -187,32 +199,78 @@ export function shapePaint(object: ShapeObject, theme: Theme): ShapePaint {
   return {
     fill,
     stroke,
+    width: object.style.strokeWidth ?? STROKE_WIDTH,
     dashed: object.type === "frame",
     ink: fill === null ? theme.ink : SHAPE_INK,
   };
 }
 
-/** Paints a shape at the origin of the context, in canvas units. */
+/** A darker line along the bottom of a sticky, like the glued edge of a paper note. */
+function stickyEdge(ctx: CanvasRenderingContext2D, object: ShapeObject): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, object.w, object.h, 4);
+  ctx.clip();
+  ctx.fillStyle = STICKY_SHADOW;
+  ctx.fillRect(0, object.h - 1, object.w, 1);
+  ctx.restore();
+}
+
+/**
+ * Paints a shape at the origin of the context, in canvas units.
+ * With `shadow`, a sticky casts a soft shadow, so the caller leaves STICKY_SHADOW_PAD of room around it.
+ */
 export function paintShape(
   ctx: CanvasRenderingContext2D,
   object: ShapeObject,
   theme: Theme,
   showText: boolean,
+  shadow = false,
 ): void {
   const paint = shapePaint(object, theme);
   outline(ctx, object);
   if (paint.fill !== null) {
+    ctx.save();
+    if (shadow && object.type === "sticky") {
+      ctx.shadowColor = STICKY_SHADOW;
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+    }
     ctx.fillStyle = paint.fill;
     ctx.fill();
+    ctx.restore();
   }
+  if (object.type === "sticky") stickyEdge(ctx, object);
   if (paint.stroke !== null) {
     ctx.setLineDash(paint.dashed ? FRAME_DASH : []);
     ctx.strokeStyle = paint.stroke;
-    ctx.lineWidth = STROKE_WIDTH;
+    ctx.lineWidth = paint.width;
     ctx.stroke();
     ctx.setLineDash([]);
   }
   if (showText) paintText(ctx, object, paint.ink);
+}
+
+/** Stickies smaller than this show no author initials, so the text keeps its room. */
+const INITIALS_MIN = { w: 120, h: 80 };
+
+/** Paints the author's initials in the bottom right corner of a sticky at the context origin. */
+export function paintInitials(
+  ctx: CanvasRenderingContext2D,
+  object: ShapeObject,
+  initials: string,
+): void {
+  if (
+    object.type !== "sticky" ||
+    object.w < INITIALS_MIN.w ||
+    object.h < INITIALS_MIN.h
+  )
+    return;
+  ctx.font = `11px ${FONT_FAMILY}`;
+  ctx.fillStyle = STICKY_MUTED;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillText(initials, object.w - 8, object.h - 6);
 }
 
 /** Paints a pen path at the context origin with midpoint smoothing. */
@@ -269,12 +327,13 @@ export function paintConnector(
   ctx: CanvasRenderingContext2D,
   path: [Point, Point],
   color: string,
+  width = STROKE_WIDTH,
 ): void {
   const [from, to] = path;
   const [tip, left, right] = arrowHead(path);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = STROKE_WIDTH;
+  ctx.lineWidth = width;
   ctx.beginPath();
   ctx.moveTo(from.x, from.y);
   ctx.lineTo(to.x, to.y);

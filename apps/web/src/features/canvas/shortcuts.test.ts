@@ -97,6 +97,44 @@ describe("runShortcut", () => {
     expect(position(child)).toEqual({ x: 10, y: 10 });
   });
 
+  it("copies with Control C and pastes a selected copy with Control V", () => {
+    const { doc, store, child, press, position } = setup();
+    store.getState().select([child]);
+    expect(press("c", { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(press("v", { metaKey: true }).defaultPrevented).toBe(true);
+    const [copy] = store.getState().selection;
+    expect(copy).not.toBe(child);
+    expect(position(copy ?? "")).toEqual({ x: 26, y: 26 });
+    expect(objectsMap(doc).size).toBe(3);
+  });
+
+  it("selects every object with Control A only when focus is on the canvas", () => {
+    const { store, frame, child, press } = setup();
+    expect(press("a", { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(store.getState().selection.sort()).toEqual([frame, child].sort());
+    const outside = setup({ inCanvas: false });
+    expect(outside.press("a", { metaKey: true }).defaultPrevented).toBe(false);
+    expect(outside.store.getState().selection).toEqual([]);
+  });
+
+  it("keeps locked objects on Delete and says how many stayed", () => {
+    const { ctx, doc, store, frame, child, press, position } = setup();
+    const locked = createObject(
+      doc,
+      { type: "sticky", x: 500, y: 500, w: 50, h: 50, locked: true },
+      { createdBy: USER },
+    );
+    store.getState().select([child, locked]);
+    press("Delete");
+    expect(position(child)).toBeNull();
+    expect(position(locked)).toEqual({ x: 500, y: 500 });
+    expect(store.getState().selection).toEqual([locked]);
+    expect(ctx.announce).toHaveBeenCalledWith(
+      "1 locked object was not deleted.",
+    );
+    expect(position(frame)).toEqual({ x: 0, y: 0 });
+  });
+
   it("does not undo for a viewer", () => {
     const { child, press, position } = setup({ canEdit: false });
     expect(press("z", { ctrlKey: true }).defaultPrevented).toBe(true);

@@ -1,3 +1,4 @@
+import type { BoardObject, Point } from "@mirro/board-model";
 import {
   useCallback,
   useEffect,
@@ -12,15 +13,21 @@ import { subscribeTheme } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
+import { Dialog } from "react-aria-components";
+import { initials } from "./authors";
+import { ContextMenu, type MenuAnchor } from "./ContextMenu";
 import { zoomAt } from "./camera";
 import { readTheme } from "./draw";
 import { attachInput } from "./input";
 import { ExportMenu } from "./ExportMenu";
 import { Minimap } from "./Minimap";
 import { animateCamera } from "./motion";
+import { LockHint } from "./LockHint";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
+import { PointPopover } from "./PointPopover";
 import { Renderer } from "./renderer";
+import { SelectionToolbar } from "./SelectionToolbar";
 import { createCanvasSession, fitBoard, type CanvasSession } from "./session";
 import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
@@ -53,6 +60,13 @@ interface BoardCanvasProps {
    * Without it the canvas never shows the hint.
    */
   synced?: boolean;
+  /** Names of the people on the board by user id. Stickies show their author's initials. */
+  authors?: ReadonlyMap<string, string>;
+  /**
+   * Renders the form that adds a comment to the object. The canvas shows it in a popover at the selection.
+   * Without it the canvas offers no comment action.
+   */
+  comment?: (object: BoardObject, close: () => void) => ReactNode;
 }
 
 /** The map needs room beside the tool dock, so it shows on wide screens only. */
@@ -72,6 +86,8 @@ export function BoardCanvas({
   layer,
   dockEnd,
   synced,
+  authors,
+  comment,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
@@ -84,6 +100,14 @@ export function BoardCanvas({
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
   const selection = useStore(store, (state) => state.selection);
+  // The author names arrive after the renderer starts, so the renderer reads the latest names through a ref.
+  const painter = useRef<Renderer | null>(null);
+  const names = useRef(authors);
+  const [menu, setMenu] = useState<MenuAnchor | null>(null);
+  const [commentAt, setCommentAt] = useState<{
+    at: Point;
+    object: BoardObject;
+  } | null>(null);
   const hasMap = useMediaQuery(MAP_QUERY);
   // The live region only speaks when its text changes, so a repeated summary gets a different ending.
   const announce = useCallback(
@@ -106,6 +130,11 @@ export function BoardCanvas({
       () => ({ ...store.getState(), overlay, motion }),
       readTheme(element),
     );
+    renderer.setAuthorLabel((id) => {
+      const author = names.current?.get(id);
+      return author === undefined ? null : initials(author);
+    });
+    painter.current = renderer;
     const observer = new ResizeObserver(([entry]) => {
       if (entry !== undefined)
         renderer.resize(
@@ -149,6 +178,7 @@ export function BoardCanvas({
       observer.disconnect();
       renderer.dispose();
       disconnect();
+      if (painter.current === renderer) painter.current = null;
     };
   }, [
     announce,
@@ -164,6 +194,11 @@ export function BoardCanvas({
     userId,
   ]);
 
+  useEffect(() => {
+    names.current = authors;
+    painter.current?.invalidate();
+  }, [authors]);
+
   const zoomBy = (factor: number) => {
     const { camera } = store.getState();
     const element = host.current;
@@ -171,6 +206,15 @@ export function BoardCanvas({
     const middle = { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     animateCamera(store, zoomAt(camera, middle, camera.zoom * factor));
   };
+  // A thread belongs to one object, so a comment on several goes on the first one.
+  const onComment =
+    comment === undefined
+      ? undefined
+      : (at: Point) => {
+          const [id] = store.getState().selection;
+          const object = id === undefined ? undefined : scene.get(id);
+          if (object !== undefined) setCommentAt({ at, object });
+        };
 
   return (
     <section
@@ -188,8 +232,10 @@ export function BoardCanvas({
         the view. Use the Objects panel to find objects. Press Enter on an
         object there to show it here. Press the arrow keys to move the selected
         object 8 pixels. Hold Shift to move it 1 pixel. Press Enter to edit its
-        text. Press Delete to remove it. Press Control Z to undo and Control
-        Shift Z to redo. Press Escape to clear the selection.
+        text. Press Delete to remove it. Press Control C to copy it and Control
+        V to paste. Press Control A to select everything. Press Shift F10 for
+        more actions. Press Control Z to undo and Control Shift Z to redo. Press
+        Escape to clear the selection.
       </p>
       <p role="status" className="sr-only">
         {message}
@@ -203,6 +249,39 @@ export function BoardCanvas({
         </div>
       )}
       <TextEditor doc={doc} scene={scene} store={store} />
+      <LockHint session={session} camera={camera} />
+      {canEdit && selection.length > 0 ? (
+        <SelectionToolbar
+          session={session}
+          camera={camera}
+          selection={selection}
+          onComment={onComment}
+          onMore={(at) => setMenu({ ...at, onObject: true })}
+        />
+      ) : null}
+      <ContextMenu
+        session={session}
+        userId={userId}
+        canEdit={canEdit}
+        announce={announce}
+        anchor={menu}
+        onAnchorChange={setMenu}
+        onComment={onComment}
+        onFit={() => fitBoard(session)}
+      />
+      {commentAt === null || comment === undefined ? null : (
+        <PointPopover
+          x={commentAt.at.x}
+          y={commentAt.at.y}
+          isOpen
+          onClose={() => setCommentAt(null)}
+          className="w-80 p-3"
+        >
+          <Dialog aria-label="Add a comment" className="outline-none">
+            {comment(commentAt.object, () => setCommentAt(null))}
+          </Dialog>
+        </PointPopover>
+      )}
       <ExportMenu scene={scene} name={name} />
       {synced === undefined ? null : (
         <StartHint
