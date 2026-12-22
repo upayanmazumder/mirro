@@ -12,4 +12,6 @@ export function safeNext(value: unknown): string {
 
 export const nextSearch = z.object({
   next: z.string().optional().transform(safeNext),
+  /** Fills the sign-in form with the shared demo account. */
+  demo: z.literal("editor").optional().catch(undefined),
 });
