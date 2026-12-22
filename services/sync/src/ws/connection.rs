@@ -24,6 +24,12 @@ pub(crate) async fn reject(mut socket: WebSocket, error: ErrorInfo) {
         })))
         .await;
 }
+/// Longest time one socket stays open. Each new ticket re-checks the session and the membership,
+/// so this bounds how long a change that no event announced can go unnoticed.
+pub(crate) const MAX_LIFETIME: Duration = Duration::from_mins(15);
+/// Close code that tells the client to fetch a new ticket and reconnect at once.
+pub(crate) const RENEW_CLOSE_CODE: u16 = 4410;
+const RENEW_CLOSE_REASON: &str = "ticket_renewal";
 /// How long one write may block before the client is treated as gone.
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -51,6 +57,8 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
         Instant::now() + Duration::from_secs(30),
         Duration::from_secs(30),
     );
+    let lifetime = tokio::time::sleep(MAX_LIFETIME);
+    tokio::pin!(lifetime);
     loop {
         tokio::select! {
             incoming=socket.next()=>{
@@ -81,6 +89,10 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
                 Some(Output::Close(code,reason))=>{let _=send_within(&mut socket,Message::Close(Some(CloseFrame {code,reason:reason.into()})),SEND_TIMEOUT).await;break;}
                 None=>break,
             },
+            ()=&mut lifetime=>{
+                let _=send_within(&mut socket,Message::Close(Some(CloseFrame {code:RENEW_CLOSE_CODE,reason:RENEW_CLOSE_REASON.into()})),SEND_TIMEOUT).await;
+                break;
+            }
             ()=tokio::time::sleep_until(last_pong+Duration::from_secs(75))=>{
                 let _=socket.close().await;break;
             }

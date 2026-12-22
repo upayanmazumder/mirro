@@ -68,9 +68,12 @@ The sender gets `validation_error` or `board_full`, and the twentieth such updat
 Other root maps are not checked.
 Readers skip an object they cannot parse and log it.
 
-Every awareness state must have `user.id` equal to ticket `sub`.
-One connection cannot take another connection's awareness client id.
-Sync deletes a connection's awareness states when that connection leaves.
+Every awareness state must have `user.id` equal to ticket `sub` and `user.color` as `#RRGGBB`.
+Sync replaces `user.name` with the ticket `name`.
+A state is at most 64 KiB, and one connection owns at most 4 awareness client ids.
+One connection cannot take a client id that another connection or another user holds.
+Sync deletes a connection's awareness states when that connection leaves and tells other instances.
+Sync drops a remote awareness state that its instance has not renewed for 60 seconds.
 Malformed protocol or awareness data produces a validation error and closes the socket.
 
 ## Board document fields
@@ -101,12 +104,16 @@ It does not restore or change the live board.
 - A connection may ask for full state (`SyncStep1` or an awareness query) 5 times in 10 seconds. Close code: 4429.
 - Outgoing queues hold at most 256 messages and 8 MiB. A slow client disconnects and resynchronizes.
 - A write that blocks for 10 seconds closes the connection.
+- Maximum socket lifetime: 15 minutes. Close code: 4410. The client fetches a new ticket and reconnects.
 - Shutdown flushes actors, closes sockets with 1012, and waits at most 20 seconds.
 
 Each loaded board actor subscribes to its doc, awareness, and events channels before it loads the board.
 It polls durable `board_updates` rows every two seconds and runs catch-up after a Valkey reconnect.
 Membership and session events arrive as tag 100 frames.
-The connection keeps the capabilities from its ticket until it reconnects.
+A connection starts with the capabilities from its ticket.
+A `membership.changed` event replaces them on that user's open connections, so a role change takes effect at once.
+When the new capabilities lack `board.read`, or the member was removed, sync closes the socket with 4404.
+A socket also ends after 15 minutes with close code 4410, and the web client then reconnects at once with a fresh ticket.
 A reconnect needs a fresh ticket, so a member who left the board or a revoked session cannot open a new socket.
 
 ## Related
