@@ -120,15 +120,71 @@ func (q *Queries) CreateEvalWorkspace(ctx context.Context, arg CreateEvalWorkspa
 	return id, err
 }
 
-const deleteOldEvalWorkspaces = `-- name: DeleteOldEvalWorkspaces :execrows
-DELETE FROM workspaces
-WHERE name LIKE 'Eval %' AND created_at < now() - interval '48 hours'
+const deleteEvalUser = `-- name: DeleteEvalUser :execrows
+WITH tokens AS (
+  DELETE FROM api_tokens WHERE user_id = $1
+), refresh AS (
+  DELETE FROM refresh_tokens r USING sessions s WHERE r.session_id = s.id AND s.user_id = $1
+), user_sessions AS (
+  DELETE FROM sessions WHERE user_id = $1
+), user_notifications AS (
+  DELETE FROM notifications WHERE user_id = $1 OR actor_id = $1
+), workspace_roles AS (
+  DELETE FROM workspace_members WHERE user_id = $1
+), board_roles AS (
+  DELETE FROM board_members WHERE user_id = $1
+)
+DELETE FROM users target WHERE target.id = $1
 `
 
-func (q *Queries) DeleteOldEvalWorkspaces(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteOldEvalWorkspaces)
+// Foreign keys are checked at the end of the statement, so the access rows and the user go together.
+func (q *Queries) DeleteEvalUser(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEvalUser, userID)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteOldEvalWorkspaces = `-- name: DeleteOldEvalWorkspaces :execrows
+DELETE FROM workspaces w
+USING users u
+WHERE w.created_by = u.id
+  AND u.email LIKE '%@' || $1::text
+  AND w.created_at < now() - interval '48 hours'
+`
+
+// Only eval accounts own eval workspaces. Matching on the name would also delete real workspaces.
+func (q *Queries) DeleteOldEvalWorkspaces(ctx context.Context, domain string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldEvalWorkspaces, domain)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listOldEvalUsers = `-- name: ListOldEvalUsers :many
+SELECT id FROM users
+WHERE email LIKE '%@' || $1::text
+  AND created_at < now() - interval '48 hours'
+`
+
+func (q *Queries) ListOldEvalUsers(ctx context.Context, domain string) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listOldEvalUsers, domain)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

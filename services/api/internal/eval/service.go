@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/oklog/ulid/v2"
@@ -24,11 +26,15 @@ import (
 )
 
 const (
-	rateLimit     = 60
-	rateWindow    = time.Minute
+	rateLimit  = 10
+	rateWindow = 10 * time.Minute
+	// evalDomain marks accounts that eval sessions create. Signup rejects this domain.
+	evalDomain    = "eval.mirro.local"
 	tokenLifetime = 24 * time.Hour
-	tokenPrefix   = "mro_"
-	tokenBytes    = 32
+	// foreignKeyViolation is the Postgres error code 23503.
+	foreignKeyViolation = "23503"
+	tokenPrefix         = "mro_"
+	tokenBytes          = 32
 )
 
 type roleSpec struct {
@@ -80,7 +86,7 @@ func (s *Service) Create(ctx context.Context, ip string) (apigen.EvalSession, er
 		userIDs := make([]pgtype.UUID, len(roles))
 		for i, spec := range roles {
 			id, err := q.CreateEvalUser(ctx, db.CreateEvalUserParams{
-				Email: fmt.Sprintf("eval-%s-%s@eval.mirro.local", spec.label, suffix),
+				Email: fmt.Sprintf("eval-%s-%s@%s", spec.label, suffix, evalDomain),
 				Name:  "Eval " + title(spec.label),
 			})
 			if err != nil {
@@ -144,9 +150,41 @@ func (s *Service) Create(ctx context.Context, ip string) (apigen.EvalSession, er
 	}, nil
 }
 
+// Cleanup removes eval workspaces and eval accounts with their tokens after 48 hours.
+// An eval account that still owns content elsewhere stays until that content is gone.
 func Cleanup(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := db.New(pool).DeleteOldEvalWorkspaces(ctx)
-	return err
+	return postgres.InTx(ctx, pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		if _, err := q.DeleteOldEvalWorkspaces(ctx, evalDomain); err != nil {
+			return err
+		}
+		users, err := q.ListOldEvalUsers(ctx, evalDomain)
+		if err != nil {
+			return err
+		}
+		for _, user := range users {
+			if err = deleteEvalUser(ctx, tx, user); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func deleteEvalUser(ctx context.Context, tx pgx.Tx, user pgtype.UUID) error {
+	savepoint, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err = db.New(savepoint).DeleteEvalUser(ctx, user); err != nil {
+		_ = savepoint.Rollback(ctx)
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation {
+			return nil
+		}
+		return err
+	}
+	return savepoint.Commit(ctx)
 }
 
 type tokenPair struct {
