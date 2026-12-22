@@ -96,9 +96,12 @@ test("the Objects list shows no empty message until the board has synced", async
   // The server's answer waits, as on a slow connection.
   let release = () => {};
   const held: (string | Buffer)[] = [];
-  const intercepted = Promise.withResolvers<void>();
+  let opened = () => {};
+  const intercepted = new Promise<void>((resolve) => {
+    opened = resolve;
+  });
   await page.routeWebSocket(/\/v1\/boards\//, (socket) => {
-    intercepted.resolve();
+    opened();
     const server = socket.connectToServer();
     let open = false;
     server.onMessage((message) => {
@@ -123,7 +126,7 @@ test("the Objects list shows no empty message until the board has synced", async
   );
 
   // The release can only work once the page has opened its socket.
-  await intercepted.promise;
+  await intercepted;
   release();
   await expect(
     grid.getByRole("row", { name: "Sticky note: Already here" }),
