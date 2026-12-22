@@ -6,6 +6,7 @@ export const TOOLS = [
   { id: "text", name: "Text", key: "T", edits: true },
   { id: "connector", name: "Connector", key: "C", edits: true },
   { id: "frame", name: "Frame", key: "F", edits: true },
+  { id: "pen", name: "Pen", key: "P", edits: true },
   { id: "pan", name: "Pan", key: "H", edits: false },
 ] as const;
 

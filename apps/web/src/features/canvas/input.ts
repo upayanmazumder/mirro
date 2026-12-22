@@ -3,6 +3,7 @@ import type * as Y from "yjs";
 import { isTyping } from "../../lib/keys";
 import { panBy, toCanvas, wheelZoomFactor, zoomAt } from "./camera";
 import { startConnector, startShape } from "./create-tool";
+import { startPen } from "./pen-tool";
 import { idle, type Gesture, type Pointer, type ToolContext } from "./gesture";
 import type { OverlayState } from "./overlay";
 import type { Renderer } from "./renderer";
@@ -50,6 +51,7 @@ function startTool(ctx: ToolContext, tool: ToolId, pointer: Pointer): Gesture {
   if (tool === "select" || !ctx.canEdit) return startSelect(ctx, pointer);
   if (tool === "connector") return startConnector(ctx, pointer);
   if (tool === "pan") return idle;
+  if (tool === "pen") return startPen(ctx, pointer);
   return startShape(ctx, tool, pointer);
 }
 
