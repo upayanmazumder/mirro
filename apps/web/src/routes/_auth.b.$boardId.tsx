@@ -172,16 +172,12 @@ function BoardPage() {
                 onStop={onStop}
               />
               {result === null ? null : (
-                <AiResultBar
+                <BoardResultBar
                   key={result.jobId}
                   boardId={boardId}
+                  session={session}
                   result={result}
                   canRevert={board.capabilities.includes("ai.revert")}
-                  onShow={
-                    outsideView(session, camera, result.ids)
-                      ? () => showObjects(session, result.ids)
-                      : undefined
-                  }
                   onDismiss={() => setResult(null)}
                 />
               )}
@@ -224,6 +220,30 @@ function BoardPage() {
           session={session}
           onApplied={onApplied}
         />
+      }
+    />
+  );
+}
+
+interface BoardResultBarProps {
+  boardId: string;
+  session: CanvasSession;
+  result: AiResult;
+  canRevert: boolean;
+  onDismiss: () => void;
+}
+
+/** The result bar offers Show while a changed object is out of view, so it follows the camera. */
+function BoardResultBar({ session, result, ...props }: BoardResultBarProps) {
+  const camera = useStore(session.store, (state) => state.camera);
+  return (
+    <AiResultBar
+      {...props}
+      result={result}
+      onShow={
+        outsideView(session, camera, result.ids)
+          ? () => showObjects(session, result.ids)
+          : undefined
       }
     />
   );
