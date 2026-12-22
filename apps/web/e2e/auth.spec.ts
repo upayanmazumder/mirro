@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { PASSWORD, person, test } from "./support";
+import { BOARD_READY, PASSWORD, person, test } from "./support";
 
 /** The e2e stack issues access tokens for 5 s. */
 const PAST_TOKEN_LIFE_MS = 6_000;
@@ -66,4 +66,33 @@ test("signing out in one tab signs out the other tab and closes its socket", asy
   await expect(page).toHaveURL(/\/login/);
   await expect(board).toHaveURL(/\/login/);
   await expect.poll(() => ws.isClosed()).toBe(true);
+});
+
+test("signing up opens the Welcome to Mirro board without the start hint", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Wen Welcome");
+  await page.getByLabel("Email").fill(`wen-${Date.now()}@e2e.mirro.test`);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/b\//);
+  await expect(page).toHaveTitle("Welcome to Mirro · Mirro");
+  await page.waitForFunction(
+    (mark) => performance.getEntriesByName(mark).length > 0,
+    BOARD_READY,
+  );
+  await page.getByRole("tab", { name: "Objects" }).click();
+  // The welcome board has one frame and eight notes. The grid adds a header row.
+  await expect(
+    page.getByRole("grid", { name: "Objects" }).getByRole("row"),
+  ).toHaveCount(10);
+  await expect(
+    page.getByRole("heading", { name: "Your board is ready" }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: "/tmp/mirro-review/step16/after-signup.png",
+  });
 });

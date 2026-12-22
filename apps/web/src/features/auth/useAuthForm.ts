@@ -22,6 +22,8 @@ export function useAuthForm<TBody>(
   schema: z.ZodMiniType<TBody>,
   options: AuthMutation<TBody>,
   next: string,
+  /** Picks the page after sign-in. It replaces `next` only when this returns a path. */
+  landing?: (next: string) => Promise<string>,
 ) {
   const navigate = useNavigate();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -30,7 +32,9 @@ export function useAuthForm<TBody>(
     ...options,
     onSuccess: async (data) => {
       session.signIn(data);
-      await navigate({ href: next });
+      await navigate({
+        href: landing === undefined ? next : await landing(next),
+      });
     },
     onError: (error) => {
       setFieldErrors(error.fieldErrors);
