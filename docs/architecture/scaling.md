@@ -60,7 +60,7 @@ The seed Job runs after install and upgrade when `MIRRO_SEED_DEMO` is true.
 
 - One board actor serializes all changes for that board. This makes each board single-threaded by design and keeps Yjs transitions ordered.
 - A board holds at most 20,000 objects. More returns 409 `board_full`.
-- AI jobs are limited to 10 per board per 10 minutes and create at most 40 objects.
+- AI jobs are limited to 10 per board and 30 per user per 10 minutes, with at most 10 unfinished jobs per user. A job creates at most 40 objects.
 - Sync WebSocket frames are limited to 2 MiB, 200 messages per second, and a 75-second pong timeout.
 - API JSON bodies are limited to 1 MiB. Voice uploads are limited to 2.5 MiB.
 - Postgres uses a pool of 10 connections and `statement_timeout=5000`.
