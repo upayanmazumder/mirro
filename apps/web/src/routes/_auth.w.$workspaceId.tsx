@@ -2,13 +2,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Settings } from "lucide-react";
 import { AppHeader } from "../app/AppHeader";
+import { BoardGridSkeleton } from "../features/boards/BoardCard";
 import { BoardList } from "../features/boards/BoardList";
 import { NewBoardButton } from "../features/boards/NewBoardDialog";
 import { boardListSearch, boardsQuery } from "../features/boards/queries";
 import { workspaceQuery } from "../features/workspaces/queries";
 import { WorkspaceIcon } from "../features/workspaces/WorkspaceIcon";
 import { Link } from "../ui/Link";
-import { PageLayout } from "../ui/PageLayout";
+import { PageLayout, PageSkeleton } from "../ui/PageLayout";
 import { Tooltip } from "../ui/Tooltip";
 
 export const Route = createFileRoute("/_auth/w/$workspaceId")({
@@ -25,6 +26,14 @@ export const Route = createFileRoute("/_auth/w/$workspaceId")({
         staleTime: "static",
       }),
     ]),
+  pendingComponent: () => (
+    <PageSkeleton header={<AppHeader />} label="Loading the boards.">
+      <BoardGridSkeleton
+        count={6}
+        columns="grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
+      />
+    </PageSkeleton>
+  ),
   component: WorkspacePage,
 });
 

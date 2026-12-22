@@ -1,9 +1,4 @@
-import {
-  bounds,
-  unionBounds,
-  type BoardObject,
-  type Point,
-} from "@mirro/board-model";
+import type { BoardObject, Point } from "@mirro/board-model";
 import {
   useCallback,
   useEffect,
@@ -20,8 +15,8 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
 import { Dialog } from "react-aria-components";
 import { initials } from "./authors";
-import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import { ContextMenu, type MenuAnchor } from "./ContextMenu";
+import { zoomAt } from "./camera";
 import { readTheme } from "./draw";
 import { attachInput } from "./input";
 import { ExportMenu } from "./ExportMenu";
@@ -33,7 +28,7 @@ import { saveCamera } from "./persist";
 import { PointPopover } from "./PointPopover";
 import { Renderer } from "./renderer";
 import { SelectionToolbar } from "./SelectionToolbar";
-import { createCanvasSession, type CanvasSession } from "./session";
+import { createCanvasSession, fitBoard, type CanvasSession } from "./session";
 import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
 import { ToolDock } from "./ToolDock";
@@ -211,17 +206,6 @@ export function BoardCanvas({
     const middle = { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     animateCamera(store, zoomAt(camera, middle, camera.zoom * factor));
   };
-  const fit = () => {
-    const element = host.current;
-    if (element === null) return;
-    const box = unionBounds(scene.all().map(bounds));
-    animateCamera(
-      store,
-      box === null
-        ? DEFAULT_CAMERA
-        : fitRect(box, element.clientWidth, element.clientHeight),
-    );
-  };
   // A thread belongs to one object, so a comment on several goes on the first one.
   const onComment =
     comment === undefined
@@ -283,7 +267,7 @@ export function BoardCanvas({
         anchor={menu}
         onAnchorChange={setMenu}
         onComment={onComment}
-        onFit={fit}
+        onFit={() => fitBoard(session)}
       />
       {commentAt === null || comment === undefined ? null : (
         <PointPopover
@@ -314,7 +298,11 @@ export function BoardCanvas({
         end={dockEnd}
       />
       {hasMap ? <Minimap scene={scene} store={store} host={host} /> : null}
-      <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
+      <ZoomControls
+        zoom={camera.zoom}
+        onZoom={zoomBy}
+        onFit={() => fitBoard(session)}
+      />
     </section>
   );
 }

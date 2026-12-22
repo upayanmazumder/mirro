@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { session } from "../features/auth/session";
+import { NotificationEventsProvider } from "../features/realtime/useNotificationEvents";
 
 /** Every page below this route needs a session. A signed-out visit to the home page shows the welcome page. */
 export const Route = createFileRoute("/_auth")({
@@ -11,5 +12,10 @@ export const Route = createFileRoute("/_auth")({
     }
     return { user };
   },
-  component: Outlet,
+  // One notification socket serves every signed-in page, so page changes do not reconnect it.
+  component: () => (
+    <NotificationEventsProvider>
+      <Outlet />
+    </NotificationEventsProvider>
+  ),
 });

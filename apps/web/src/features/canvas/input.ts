@@ -1,5 +1,6 @@
 import type { Point } from "@mirro/board-model";
 import type * as Y from "yjs";
+import { isTyping } from "../../lib/keys";
 import { panBy, toCanvas, wheelZoomFactor, zoomAt } from "./camera";
 import { startConnector, startShape } from "./create-tool";
 import { idle, type Gesture, type Pointer, type ToolContext } from "./gesture";
@@ -47,14 +48,6 @@ function startTool(ctx: ToolContext, tool: ToolId, pointer: Pointer): Gesture {
   if (tool === "connector") return startConnector(ctx, pointer);
   if (tool === "pan") return idle;
   return startShape(ctx, tool, pointer);
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
 }
 
 /** Keys go to the canvas when focus is on the page body, or on an element marked data-canvas-keys. */

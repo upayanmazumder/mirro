@@ -18,8 +18,20 @@ import { Button } from "../../ui/Button";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { RoleSelect } from "../../ui/RoleSelect";
+import { Skeleton } from "../../ui/Skeleton";
 import { TextField } from "../../ui/TextField";
 import { workspaceMembersQuery, workspaceQuery } from "./queries";
+
+/** Member rows with the size of the loaded ones. */
+export function MembersSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-2">
+      {Array.from({ length: 3 }, (_, index) => (
+        <Skeleton key={index} className="rounded-card h-[74px]" />
+      ))}
+    </div>
+  );
+}
 
 export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient();
