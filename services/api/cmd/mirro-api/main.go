@@ -144,6 +144,10 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	versionService := version.NewService(pool, codec, syncClient)
 	evalService := eval.NewService(pool, ratelimit.New(cache.Client), cfg.EvalHooksEnabled)
 	aiService := aijob.NewService(pool, codec, ratelimit.New(cache.Client), syncClient, commentService)
+	aiUserID, err := aiService.EnsureAuthor(ctx)
+	if err != nil {
+		return err
+	}
 	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
@@ -160,6 +164,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Comment:      comment.NewHandler(commentService, authorizer),
 		Notification: notification.NewHandler(notificationService),
 		AIJob:        aijob.NewHandler(aiService, authorizer),
+		AIUserID:     aiUserID,
 		Database:     pool,
 		Metrics:      telemetry.AppMetrics,
 	}, telemetry.Logger)
@@ -168,7 +173,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	}
 	metrics := http.NewServeMux()
 	metrics.Handle("GET /metrics", telemetry.Metrics)
-	workerHandler := aijob.NewWorkerHandler(aiService)
+	workerHandler := aijob.NewWorkerHandler(aiService, aiUserID)
 	internal, err := httpapi.Internal(telemetry.Logger, cfg.InternalToken, httpapi.InternalDependencies{AIWorker: workerHandler, Threads: workerHandler})
 	if err != nil {
 		return err

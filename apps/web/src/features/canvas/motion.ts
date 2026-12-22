@@ -9,6 +9,27 @@ const CAMERA_MS = 200;
 /** The length of the move when an AI job arranges objects. */
 export const ARRANGE_MS = 450;
 
+/** How long a new object takes to appear. */
+export const APPEAR_MS = 200;
+
+/** The scale a new object starts from. */
+const APPEAR_SCALE = 0.96;
+
+/**
+ * How far along the appear motion an object is: 0 just created, 1 done.
+ * Old objects, objects with a creation time in the future (a clock that runs fast), and reduced motion give 1.
+ */
+export function appearProgress(createdAt: number, now: number): number {
+  const age = now - createdAt;
+  if (age < 0 || age >= APPEAR_MS || prefersReducedMotion()) return 1;
+  return easeOut(age / APPEAR_MS);
+}
+
+/** The scale for an appear progress. */
+export function appearScale(progress: number): number {
+  return APPEAR_SCALE + (1 - APPEAR_SCALE) * progress;
+}
+
 /** Cubic ease-out: fast at the start, slow at the end. */
 function easeOut(t: number): number {
   return 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;

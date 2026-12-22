@@ -32,7 +32,10 @@ export function WorkspaceSwitcher({ currentId }: { currentId?: string }) {
       <MenuTrigger>
         <Button variant="quiet" className="max-w-[min(14rem,40vw)] px-2">
           {current ? <WorkspaceIcon workspace={current} size={24} /> : null}
-          <span className="truncate">{current?.name ?? "Workspaces"}</span>
+          {/* Phones have no room for the name next to the search and account buttons, so the tile stands in. The name stays for screen readers. */}
+          <span className={current ? "truncate max-sm:sr-only" : "truncate"}>
+            {current?.name ?? "Workspaces"}
+          </span>
           <ChevronsUpDown aria-hidden size={16} className="text-muted" />
         </Button>
         <Popover placement="bottom start" className="w-64">

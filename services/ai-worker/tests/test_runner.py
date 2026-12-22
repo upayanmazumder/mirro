@@ -71,6 +71,9 @@ class FakeInternalApi:
     async def delete_thread(self, thread_id: UUID) -> None:
         raise NotImplementedError
 
+    async def ai_author_id(self) -> UUID:
+        raise NotImplementedError
+
     async def probe(self) -> bool:
         return True
 

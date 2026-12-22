@@ -13,7 +13,8 @@ import { NO_GUIDES, type Gap, type Guides } from "./snapping";
 
 type Preview =
   | { kind: "shape"; type: ShapeType; rect: Rect }
-  | { kind: "line"; from: Point; to: Point };
+  | { kind: "line"; from: Point; to: Point }
+  | { kind: "path"; points: readonly Point[] };
 
 /** Gesture feedback that is not part of the document. Gestures change it in place. */
 export interface OverlayState {
@@ -75,12 +76,36 @@ function paintSelection(
     square(ctx, handlePoint(box, handle), HANDLE_PIXELS);
 }
 
+/** Draws the stroke being drawn as a solid line, so it looks like the path it becomes. */
+function paintStroke(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  points: readonly Point[],
+  theme: Theme,
+): void {
+  ctx.strokeStyle = theme.ink;
+  ctx.lineWidth = 3 * camera.zoom;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    const screen = toScreen(camera, point);
+    if (index === 0) ctx.moveTo(screen.x, screen.y);
+    else ctx.lineTo(screen.x, screen.y);
+  });
+  ctx.stroke();
+}
+
 function paintPreview(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   preview: Preview,
   theme: Theme,
 ): void {
+  if (preview.kind === "path") {
+    paintStroke(ctx, camera, preview.points, theme);
+    return;
+  }
   ctx.strokeStyle = theme.accent;
   ctx.setLineDash([4, 4]);
   ctx.beginPath();

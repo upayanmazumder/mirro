@@ -25,7 +25,7 @@ const TYPE_NAMES: Record<ObjectType, string> = {
   text: "Text",
   connector: "Connector",
   frame: "Frame",
-  path: "Path",
+  path: "Drawing",
 };
 
 export function objectLabel(object: BoardObject): string {
@@ -128,7 +128,7 @@ export function ObjectsPanel({
           )
       }
       onAction={(key) => reveal(session, String(key))}
-      renderEmptyState={() => "The objects on this board show here."}
+      renderEmptyState={() => "Add a note and it shows up here."}
       className="flex flex-col gap-2"
     >
       {groups.map((group) => (

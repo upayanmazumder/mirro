@@ -38,6 +38,7 @@ export function BoardThumbnail({
   objects,
   width,
   height,
+  className,
 }: BoardThumbnailProps) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -73,6 +74,11 @@ export function BoardThumbnail({
   }, [objects, width, height]);
 
   return (
-    <canvas ref={ref} aria-hidden className="block" style={{ width, height }} />
+    <canvas
+      ref={ref}
+      aria-hidden
+      className={className ?? "block"}
+      style={className === undefined ? { width, height } : undefined}
+    />
   );
 }

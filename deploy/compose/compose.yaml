@@ -9,7 +9,7 @@ services:
     command: [serve, --migrate]
     env_file: ../../.env
     ports:
-      - 127.0.0.1:8080:8080
+      - 127.0.0.1:${MIRRO_API_PORT:-8080}:8080
     depends_on:
       postgres:
         condition: service_healthy
@@ -32,7 +32,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
       POSTGRES_DB: mirro
     ports:
-      - 127.0.0.1:5432:5432
+      - 127.0.0.1:${MIRRO_POSTGRES_PORT:-5432}:5432
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -45,7 +45,7 @@ services:
     image: valkey/valkey:8.1.13-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     command: [valkey-server, --appendonly, "yes"]
     ports:
-      - 127.0.0.1:6379:6379
+      - 127.0.0.1:${MIRRO_VALKEY_PORT:-6379}:6379
     volumes:
       - valkeydata:/data
     healthcheck:
@@ -66,7 +66,7 @@ services:
       MIRRO_METRICS_ADDR: 0.0.0.0:9090
       MIRRO_INSTANCE_ID: sync-a
     ports:
-      - 127.0.0.1:8090:8080
+      - 127.0.0.1:${MIRRO_SYNC_A_PORT:-8090}:8080
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -88,7 +88,7 @@ services:
       MIRRO_METRICS_ADDR: 0.0.0.0:9090
       MIRRO_INSTANCE_ID: sync-b
     ports:
-      - 127.0.0.1:8091:8080
+      - 127.0.0.1:${MIRRO_SYNC_B_PORT:-8091}:8080
 
   ai-worker:
     build:
@@ -127,7 +127,7 @@ services:
     environment:
       VITE_API_PROXY: http://api:8080
     ports:
-      - 127.0.0.1:5173:5173
+      - 127.0.0.1:${MIRRO_WEB_PORT:-5173}:5173
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

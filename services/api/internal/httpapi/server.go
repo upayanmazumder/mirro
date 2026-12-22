@@ -51,6 +51,7 @@ type (
 		AIJob                  AIJob
 		Comment                Comment
 		Notification           Notification
+		AIUserID               uuid.UUID
 		Database               idempotency.Queryer
 		Metrics                *obs.Metrics
 	}
@@ -126,7 +127,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 }
 
 func (s *Server) GetConfig(_ context.Context, _ apigen.GetConfigRequestObject) (apigen.GetConfigResponseObject, error) {
-	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", SyncUrl: s.config.SyncPublicURL}, nil
+	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", SyncUrl: s.config.SyncPublicURL, AiUserId: s.dependencies.AIUserID}, nil
 }
 
 func withRequest(next http.Handler) http.Handler {

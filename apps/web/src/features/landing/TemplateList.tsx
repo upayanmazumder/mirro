@@ -16,7 +16,7 @@ const TEMPLATES: readonly { name: string; objects: BoardObject[] }[] = [
 
 export function TemplateList() {
   return (
-    <ul className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-4">
+    <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-5 gap-y-6 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
       {TEMPLATES.map(({ name, objects }) => (
         <li key={name} className="flex min-w-0 flex-col gap-2">
           <BoardThumbnail

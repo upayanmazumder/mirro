@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Maximize } from "lucide-react";
 import { z } from "zod/mini";
 import { useStore } from "zustand";
+import { configQuery } from "../api/client";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
 import { AiResultBar } from "../features/ai/AiResultBar";
@@ -52,6 +53,7 @@ function BoardPage() {
   const { thread } = Route.useSearch();
   const { user } = Route.useRouteContext();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  const { data: config } = useSuspenseQuery(configQuery());
   useTitle(board.name);
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
@@ -119,6 +121,7 @@ function BoardPage() {
             <ReactButton doc={open.doc} userId={user.id} ids={ids} />
           )}
           authors={authors}
+          aiUserId={config.ai_user_id}
           comment={
             canComment
               ? (object, close) => (

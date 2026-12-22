@@ -10,6 +10,7 @@ import {
   type Pointer,
   type ToolContext,
 } from "./gesture";
+import { startPen } from "./pen-tool";
 import type { OverlayState } from "./overlay";
 import type { Renderer } from "./renderer";
 import type { Scene } from "./scene";
@@ -61,6 +62,7 @@ function startTool(ctx: ToolContext, tool: ToolId, pointer: Pointer): Gesture {
   if (tool === "select" || !ctx.canEdit) return startSelect(ctx, pointer);
   if (tool === "connector") return startConnector(ctx, pointer);
   if (tool === "pan") return idle;
+  if (tool === "pen") return startPen(ctx, pointer);
   return startShape(ctx, tool, pointer);
 }
 

@@ -4,6 +4,7 @@ import {
   Hand,
   type LucideIcon,
   MousePointer2,
+  PenLine,
   Redo2,
   Spline,
   Square,
@@ -29,6 +30,7 @@ export const toolIcons: Record<ToolId, LucideIcon> = {
   text: Type,
   connector: Spline,
   frame: Frame,
+  pen: PenLine,
   pan: Hand,
 };
 

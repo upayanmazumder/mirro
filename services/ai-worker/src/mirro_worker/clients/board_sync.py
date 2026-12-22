@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Protocol, cast
+from uuid import UUID
 
 import grpc
 from google.protobuf import struct_pb2
@@ -71,7 +72,14 @@ class BoardSyncStub(Protocol):
 
 
 class GrpcBoardSync:
-    def __init__(self, addr: str, *, stub: BoardSyncStub | None = None) -> None:
+    def __init__(
+        self,
+        addr: str,
+        *,
+        stub: BoardSyncStub | None = None,
+        ai_author: Callable[[], Awaitable[UUID]] | None = None,
+    ) -> None:
+        self._ai_author = ai_author
         self._channel = grpc.aio.insecure_channel(addr) if stub is None else None
         if stub is None:
             if self._channel is None:
@@ -93,6 +101,10 @@ class GrpcBoardSync:
         origin: str,
         mutations: Sequence[sync_pb2.Mutation],
     ) -> sync_pb2.ApplyMutationsResponse:
+        # Sync records the actor as the creator of new objects and uses it for
+        # nothing else. Undo, permissions and the job record keep the requester.
+        if self._ai_author is not None and origin.startswith("ai:"):
+            actor_user_id = str(await self._ai_author())
         request = sync_pb2.ApplyMutationsRequest(
             board_id=board_id,
             actor_user_id=actor_user_id,

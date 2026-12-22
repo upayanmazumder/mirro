@@ -81,9 +81,7 @@ describe("ObjectsPanel", () => {
 
   it("shows a message when the board is empty", () => {
     render(<ObjectsPanel session={createCanvasSession("board-2")} />);
-    expect(
-      screen.getByText("The objects on this board show here."),
-    ).toBeDefined();
+    expect(screen.getByText("Add a note and it shows up here.")).toBeDefined();
   });
 
   it("lists an object that another client creates after the panel shows", () => {

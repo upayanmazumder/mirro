@@ -23,6 +23,7 @@ import {
 import { zCreateAiJobBody } from "../../api/gen/zod.gen";
 import { mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
+import { EmptyState } from "../../ui/EmptyState";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
@@ -138,9 +139,7 @@ export function AiPanel({
           Ask Mo
         </h2>
         {canRun ? null : (
-          <p className="text-muted text-sm">
-            You can see AI jobs. Editors can start them.
-          </p>
+          <p className="text-muted text-sm">Only editors can ask Mo.</p>
         )}
         <ul className="flex flex-col gap-2">
           <ActionRow
@@ -223,12 +222,12 @@ export function AiPanel({
       </section>
       <section aria-labelledby="ai-jobs" className="flex flex-col gap-2">
         <h2 id="ai-jobs" className="font-heading text-xl">
-          AI jobs
+          Recent requests
         </h2>
         {jobs.isError ? (
           <FormError message={toUserMessage(jobs.error)} />
         ) : jobs.data?.items.length === 0 ? (
-          <p className="text-sm">No AI jobs on this board yet.</p>
+          <EmptyState pose="sleep" title="Nothing yet. Ask Mo to start." />
         ) : (
           <ul aria-labelledby="ai-jobs" className="flex flex-col gap-2">
             {jobs.data?.items.map((job) => (

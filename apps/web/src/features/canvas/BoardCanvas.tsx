@@ -63,6 +63,8 @@ interface BoardCanvasProps {
   synced?: boolean;
   /** Names of the people on the board by user id. Stickies show their author's initials. */
   authors?: ReadonlyMap<string, string>;
+  /** The system user that Mo's objects are credited to. It is not a board member, so its stickies show "Mo". */
+  aiUserId?: string;
   /**
    * Renders the form that adds a comment to the object. The canvas shows it in a popover at the selection.
    * Without it the canvas offers no comment action.
@@ -96,6 +98,7 @@ export function BoardCanvas({
   dockEnd,
   synced,
   authors,
+  aiUserId = "",
   comment,
   votes,
   dockActions,
@@ -117,6 +120,7 @@ export function BoardCanvas({
   const names = useRef(authors);
   // Input reads the latest vote state through a ref, so a new vote does not reattach the input.
   const voting = useRef(votes);
+  const aiUser = useRef(aiUserId);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [commentAt, setCommentAt] = useState<{
     at: Point;
@@ -147,8 +151,7 @@ export function BoardCanvas({
       readTheme(element),
     );
     renderer.setAuthorLabel((id) => {
-      const author = names.current?.get(id);
-      return author === undefined ? null : authorLabel(author);
+      return authorLabel(id, names.current, aiUser.current);
     });
     renderer.setVoteCount((id) => voting.current?.count(id) ?? 0);
     painter.current = renderer;
@@ -232,8 +235,9 @@ export function BoardCanvas({
 
   useEffect(() => {
     names.current = authors;
+    aiUser.current = aiUserId;
     painter.current?.invalidate();
-  }, [authors]);
+  }, [authors, aiUserId]);
 
   useEffect(() => {
     voting.current = votes;
