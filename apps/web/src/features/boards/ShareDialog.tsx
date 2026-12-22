@@ -189,6 +189,8 @@ function BoardMembers({ board }: { board: Board }) {
                 {member.user.name}
               </span>
               <RoleSelect
+                hideLabel
+                className="w-40"
                 label={`Role for ${member.user.name}`}
                 value={member.role}
                 isDisabled={!canManage || setRole.isPending}

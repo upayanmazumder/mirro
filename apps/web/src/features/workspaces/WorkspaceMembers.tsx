@@ -72,7 +72,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           .map((member) => (
             <li
               key={member.user.id}
-              className="rounded-card border-line bg-surface shadow-paper flex flex-wrap items-end gap-3 border p-3"
+              className="rounded-card border-line bg-surface shadow-paper flex flex-wrap items-center gap-3 border p-3"
             >
               <Avatar user={member.user} />
               <div className="flex min-w-0 flex-1 flex-col">
@@ -80,6 +80,8 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
                 <span className="text-sm">{member.user.email}</span>
               </div>
               <RoleSelect
+                hideLabel
+                className="w-40"
                 label={`Role for ${member.user.name}`}
                 value={member.role}
                 isDisabled={!canManage || setRole.isPending}

@@ -1,7 +1,7 @@
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { toApiError } from "../api/errors";
+import { toApiError, type ApiError } from "../api/errors";
 import { useTitle } from "../lib/useTitle";
 import { Button } from "../ui/Button";
 import { Mo, type MoPose } from "../ui/brand/Mo";
@@ -47,10 +47,41 @@ export function PendingPage() {
   );
 }
 
+/** What a missing thing is called in the not-found title, by the code the API sends. */
+const missing: Partial<Record<ApiError["code"], string>> = {
+  board_not_found: "board",
+  workspace_not_found: "workspace",
+  not_found: "page",
+};
+
+function NotFoundState({ what }: { what: string }) {
+  useTitle(`${what[0]?.toUpperCase()}${what.slice(1)} not found`);
+  return (
+    <StatePage pose="sleep" title={`We can't find this ${what}`}>
+      <Link to="/" className={homeLink}>
+        Go home
+      </Link>
+    </StatePage>
+  );
+}
+
 export function ErrorPage({ error, reset }: ErrorComponentProps) {
+  const apiError = toApiError(error);
+  const what = missing[apiError.code];
+  // A retry cannot bring back a board or workspace that is gone, so it gets its own page.
+  if (what !== undefined) return <NotFoundState what={what} />;
+  return <FailedState error={apiError} reset={reset} />;
+}
+
+function FailedState({
+  error: apiError,
+  reset,
+}: {
+  error: ApiError;
+  reset: () => void;
+}) {
   const router = useRouter();
   const queryReset = useQueryErrorResetBoundary();
-  const apiError = toApiError(error);
   useTitle("This page did not load");
 
   useEffect(() => {
@@ -87,12 +118,5 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
 }
 
 export function NotFoundPage() {
-  useTitle("Page not found");
-  return (
-    <StatePage pose="sleep" title="We can't find this page">
-      <Link to="/" className={homeLink}>
-        Go home
-      </Link>
-    </StatePage>
-  );
+  return <NotFoundState what="page" />;
 }

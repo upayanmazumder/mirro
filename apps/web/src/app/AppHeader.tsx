@@ -58,7 +58,7 @@ export function AppHeader() {
           <Kbd>K</Kbd>
         </span>
       </Button>
-      <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center justify-end gap-1 sm:flex-1 sm:gap-2">
         <NotificationBell />
         {user ? <AccountMenu user={user} /> : null}
       </div>

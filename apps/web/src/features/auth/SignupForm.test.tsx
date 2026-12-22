@@ -97,7 +97,7 @@ describe("SignupForm", () => {
       screen.getByRole("button", { name: "Create account" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This request is still in progress.",
+      "This is still being saved. Wait a moment.",
     );
 
     await userEvent.click(

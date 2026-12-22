@@ -104,7 +104,7 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
           )
       }
       onAction={(key) => reveal(session, String(key))}
-      renderEmptyState={() => "The objects on this board show here."}
+      renderEmptyState={() => "Add a note and it shows up here."}
       className="flex flex-col gap-2"
     >
       {groups.map((group) => (
