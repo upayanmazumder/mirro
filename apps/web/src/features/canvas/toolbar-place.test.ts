@@ -26,4 +26,29 @@ describe("toolbarTop", () => {
       200 - GAP - 44,
     );
   });
+
+  it("flips below when the spot above would cover the banners", () => {
+    const placement = {
+      top: 120,
+      bottom: 320,
+      reach: 320,
+      height: 44,
+      span: { left: 300, right: 700 } as const,
+    };
+    const banners = { left: 380, top: 12, right: 620, bottom: 100 };
+    expect(toolbarTop({ ...placement, avoid: banners })).toBe(320 + GAP);
+    expect(toolbarTop({ ...placement, avoid: null })).toBe(120 - GAP - 44);
+  });
+
+  it("stays above when the banners are to the side of it", () => {
+    const placement = { top: 120, bottom: 320, reach: 320, height: 44 };
+    const banners = { left: 380, top: 12, right: 620, bottom: 100 };
+    expect(
+      toolbarTop({
+        ...placement,
+        span: { left: 20, right: 300 },
+        avoid: banners,
+      }),
+    ).toBe(120 - GAP - 44);
+  });
 });

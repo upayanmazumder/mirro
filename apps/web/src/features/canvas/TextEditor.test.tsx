@@ -1,7 +1,7 @@
 import { createObject, updateObject } from "@mirro/board-model";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCanvasSession } from "./session";
 import { TextEditor } from "./TextEditor";
 
@@ -33,6 +33,35 @@ describe("TextEditor", () => {
     });
     await userEvent.type(field, "Plan");
     expect(field.value).toBe("Plan");
+    disconnect();
+  });
+
+  it("puts the caret at the end of the text of an existing note", async () => {
+    const { session, id, disconnect } = editing();
+    // A browser puts the caret at the start of a textarea that it focuses for the first time.
+    const focus = vi
+      .spyOn(HTMLTextAreaElement.prototype, "focus")
+      .mockImplementation(function (this: HTMLTextAreaElement) {
+        HTMLElement.prototype.focus.call(this);
+        this.setSelectionRange(0, 0);
+      });
+    act(() => {
+      session.store.getState().edit(null);
+    });
+    act(() => {
+      updateObject(session.doc, id, { text: "editing note" });
+    });
+    act(() => {
+      session.store.getState().edit(id);
+    });
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Object text",
+    });
+    expect(field.selectionStart).toBe("editing note".length);
+    expect(field.selectionEnd).toBe("editing note".length);
+    await userEvent.keyboard("!");
+    expect(field.value).toBe("editing note!");
+    focus.mockRestore();
     disconnect();
   });
 

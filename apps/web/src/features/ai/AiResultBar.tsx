@@ -16,7 +16,7 @@ interface AiResultBarProps {
   onDismiss: () => void;
 }
 
-/** Sits over the top of the canvas after Mo changes the board, so the user can keep or undo it there. */
+/** Sits in the top stack of the canvas after Mo changes the board, so the user can keep or undo it there. */
 export function AiResultBar({
   boardId,
   result,
@@ -42,7 +42,7 @@ export function AiResultBar({
   return (
     <section
       aria-label="Mo's changes"
-      className="rounded-card border-line bg-surface text-ink shadow-float motion-rise pointer-events-auto absolute top-3 left-1/2 z-10 flex w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 border py-2 ps-2 pe-3 @lg:w-max"
+      className="rounded-card border-line bg-surface text-ink shadow-float motion-rise pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-x-3 gap-y-2 border py-2 ps-2 pe-3 @lg:w-max"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 @max-lg:basis-full">
         <Mo pose="cheer" size={44} />

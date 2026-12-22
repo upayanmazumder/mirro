@@ -32,6 +32,7 @@ import { createCanvasSession, fitBoard, type CanvasSession } from "./session";
 import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
 import { ToolDock } from "./ToolDock";
+import { TopStack } from "./TopStack";
 import type { VoteState } from "./vote-state";
 import { ZoomControls } from "./ZoomControls";
 
@@ -80,6 +81,8 @@ interface BoardCanvasProps {
   reserve?: (object: BoardObject, zoom: number) => number;
   /** Controls for people who can edit on phones, where the dock has no room for dockActions. */
   dockMore?: ReactNode;
+  /** Banners for the top center, such as voting and the result from Mo. The canvas stacks them in a column. */
+  top?: ReactNode;
 }
 
 /** The map needs room beside the tool dock, so it shows on wide screens only. */
@@ -109,6 +112,7 @@ export function BoardCanvas({
   react,
   reserve,
   dockMore,
+  top: banners,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
@@ -121,6 +125,8 @@ export function BoardCanvas({
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
   const selection = useStore(store, (state) => state.selection);
+  const editing = useStore(store, (state) => state.editing);
+  const stack = useRef<HTMLDivElement>(null);
   // The author names arrive after the renderer starts, so the renderer reads the latest names through a ref.
   const painter = useRef<Renderer | null>(null);
   const names = useRef(authors);
@@ -317,13 +323,14 @@ export function BoardCanvas({
       )}
       <TextEditor doc={doc} scene={scene} store={store} />
       <LockHint session={session} camera={camera} />
-      {canEdit && selection.length > 0 && !isPhone ? (
+      {canEdit && selection.length > 0 && editing === null && !isPhone ? (
         <SelectionToolbar
           session={session}
           camera={camera}
           selection={selection}
           onComment={onComment}
           onMore={(at) => setMenu({ ...at, onObject: true })}
+          stack={stack}
           react={react}
           reserve={reserve}
         />
@@ -352,6 +359,7 @@ export function BoardCanvas({
           </Dialog>
         </PointPopover>
       )}
+      <TopStack contentRef={stack}>{banners}</TopStack>
       <ExportMenu scene={scene} name={name} />
       {synced === undefined ? null : (
         <StartHint

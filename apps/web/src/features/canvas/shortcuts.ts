@@ -11,6 +11,7 @@ import {
   restack,
 } from "./commands";
 import { shapeRect } from "./create-tool";
+import { freeSpot } from "./free-spot";
 import type { Scene } from "./scene";
 import type { CanvasStore } from "./store";
 import { toolForKey } from "./tools";
@@ -41,14 +42,18 @@ const SHAPE_TOOLS: ReadonlySet<string> = new Set<ShapeType>([
 /**
  * Adds a shape of its default size centered on the point, selects it, and opens its text.
  * The keyboard and the context menu create shapes this way.
+ * A point that comes from a click keeps its spot. With `stepAside` the point is only a default,
+ * such as the middle of the view, so the shape moves clear of any shape already there.
  */
 export function placeShape(
   ctx: Pick<ShortcutContext, "doc" | "scene" | "store" | "userId">,
   type: ShapeType,
   point: Point,
+  stepAside = false,
 ): void {
   const state = ctx.store.getState();
-  const rect = shapeRect(type, point, point, false, state.camera.zoom);
+  const placed = shapeRect(type, point, point, false, state.camera.zoom);
+  const rect = stepAside ? freeSpot(ctx.scene, placed) : placed;
   const id = createObject(
     ctx.doc,
     { type, ...rect },
@@ -71,7 +76,7 @@ function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
     !SHAPE_TOOLS.has(state.tool)
   )
     return false;
-  placeShape(ctx, state.tool as ShapeType, ctx.center);
+  placeShape(ctx, state.tool as ShapeType, ctx.center, true);
   return true;
 }
 
