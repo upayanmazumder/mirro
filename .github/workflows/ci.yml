@@ -499,7 +499,8 @@ jobs:
             args+=(--lockfile "$lockfile")
           done < <(git ls-files -z -- '**/go.mod' 'go.mod' '**/Cargo.lock' 'Cargo.lock' '**/pnpm-lock.yaml' 'pnpm-lock.yaml' '**/uv.lock' 'uv.lock')
           if [ "${#args[@]}" -gt 0 ]; then
-            osv-scanner scan source "${args[@]}"
+            # One root config so ignores also apply to lockfiles in subdirectories.
+            osv-scanner scan source --config osv-scanner.toml "${args[@]}"
           fi
       - if: hashFiles('services/api/go.mod') != ''
         name: Scan Go vulnerabilities
