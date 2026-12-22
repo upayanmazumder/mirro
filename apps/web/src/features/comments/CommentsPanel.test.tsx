@@ -180,7 +180,7 @@ describe("CommentsPanel", () => {
     expect(screen.queryByLabelText("New comment")).toBeNull();
   });
 
-  it("adds a mention from the picker and creates a pinned thread on the object", async () => {
+  it("adds a mention typed after an @ and creates a pinned thread on the object", async () => {
     const fetch = stubApi();
     renderWithProviders(
       <CommentsPanel
@@ -195,11 +195,7 @@ describe("CommentsPanel", () => {
     await userEvent.click(
       await screen.findByRole("option", { name: "Sticky: Ship it" }),
     );
-    await userEvent.type(screen.getByLabelText("New comment"), "Ask");
-    await userEvent.type(
-      screen.getByRole("combobox", { name: "Mention a board member" }),
-      "Ol",
-    );
+    await userEvent.type(screen.getByLabelText("New comment"), "Ask @Ol");
     await userEvent.click(await screen.findByRole("option", { name: "Olive" }));
     expect(screen.getByLabelText("New comment")).toHaveValue(
       `Ask @[Olive](user:${olive.id}) `,

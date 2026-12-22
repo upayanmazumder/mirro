@@ -72,7 +72,10 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   ).toBeHidden();
   await page.keyboard.press("Escape");
 
+  // textContent() waits for the element until the 2 minute test timeout, so a page that left the board
+  // (for example one that shows an error page) hung the run. This wait fails in seconds and the report shows the page.
   const zoom = page.getByLabel("Zoom level");
+  await expect(zoom).toBeVisible();
   const before = Number.parseInt((await zoom.textContent()) ?? "0", 10);
   const left = { x: middle.x - 40, y: middle.y };
   const right = { x: middle.x + 40, y: middle.y };

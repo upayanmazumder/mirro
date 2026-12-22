@@ -16,11 +16,13 @@ test("a mention gives the other person one unread notification", async ({
   await openBoard(owner.page, boardId);
   const page = owner.page;
   await page.getByRole("tab", { name: "Comments" }).click();
-  await page.getByLabel("Mention a board member").fill("Mira");
-  await page.getByRole("option", { name: "Mira" }).click();
-  await page
-    .getByRole("textbox", { name: "New comment" })
-    .pressSequentially(" can you check this?");
+  // Typing @ and the first letters of a name lists the members. Enter picks the first one.
+  const comment = page.getByRole("textbox", { name: "New comment" });
+  await comment.pressSequentially("@Mir");
+  await expect(page.getByRole("option", { name: "Mira" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(comment).toHaveValue(/^@\[Mira\]\(user:[0-9a-f-]{36}\) $/);
+  await comment.pressSequentially("can you check this?");
   await page.getByRole("button", { name: "Add comment" }).click();
 
   await mentioned.page.reload();

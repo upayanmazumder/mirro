@@ -30,10 +30,36 @@ const TYPE_NAMES: Record<ObjectType, string> = {
   path: "Drawing",
 };
 
-export function objectLabel(object: BoardObject): string {
+const SHORT_LABEL = 24;
+
+/** The text of an object on one line, or the name of its type when it has none. Long text is cut. */
+function shortLabel(object: BoardObject): string {
+  const text = object.text.trim().replace(/\s+/g, " ");
+  if (text === "") return TYPE_NAMES[object.type];
+  return text.length > SHORT_LABEL
+    ? `${text.slice(0, SHORT_LABEL - 1)}…`
+    : text;
+}
+
+/**
+ * The row label of an object. A connector without text of its own names the two objects it joins,
+ * and stays "Connector" while an end is free.
+ */
+export function objectLabel(
+  object: BoardObject,
+  resolve: (id: string) => BoardObject | undefined = () => undefined,
+): string {
   const text = object.text.trim().replace(/\s+/g, " ");
   const name = TYPE_NAMES[object.type];
-  return text === "" ? name : `${name}: ${text}`;
+  if (text !== "") return `${name}: ${text}`;
+  if (object.type !== "connector") return name;
+  const { objectId: fromId } = object.from;
+  const { objectId: toId } = object.to;
+  const from = fromId === null ? undefined : resolve(fromId);
+  const to = toId === null ? undefined : resolve(toId);
+  return from === undefined || to === undefined
+    ? name
+    : `${name}: ${shortLabel(from)} to ${shortLabel(to)}`;
 }
 
 interface Group {
@@ -121,6 +147,7 @@ export function ObjectsPanel({
   const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const selection = useStore(store, (state) => state.selection);
   const groups = groupByFrame(objects);
+  const label = (object: BoardObject) => objectLabel(object, scene.get);
   const list = (
     <GridList
       aria-label="Objects"
@@ -154,14 +181,12 @@ export function ObjectsPanel({
                   key={object.id}
                   id={object.id}
                   textValue={
-                    note === ""
-                      ? objectLabel(object)
-                      : `${objectLabel(object)}, ${note}`
+                    note === "" ? label(object) : `${label(object)}, ${note}`
                   }
                   className="rounded-control hover:bg-paper selected:bg-accent/15 flex h-8 cursor-default items-center gap-2 px-2"
                 >
                   <span className="min-w-0 flex-1 truncate">
-                    {objectLabel(object)}
+                    {label(object)}
                   </span>
                   {note === "" ? null : (
                     <span className="bg-accent-soft text-ink shrink-0 rounded-full px-2 text-xs font-bold">
