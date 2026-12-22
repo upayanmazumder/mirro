@@ -16,6 +16,8 @@ tags:
 security:
   - internalToken: []
 paths:
+  /internal/ai-author:
+    $ref: ./paths/ai-author.yaml
   /internal/ai-jobs/{id}/start:
     $ref: ./paths/ai-jobs_{id}_start.yaml
   /internal/ai-jobs/{id}/progress:

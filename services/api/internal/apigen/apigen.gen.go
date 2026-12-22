@@ -1530,9 +1530,11 @@ type CommentUpdatedEventType string
 
 // Config defines model for Config.
 type Config struct {
-	ApiUrl        string `json:"api_url"`
-	GithubEnabled bool   `json:"github_enabled"`
-	SyncUrl       string `json:"sync_url"`
+	// AiUserId The system user that Mo's objects are credited to.
+	AiUserId      openapi_types.UUID `json:"ai_user_id"`
+	ApiUrl        string             `json:"api_url"`
+	GithubEnabled bool               `json:"github_enabled"`
+	SyncUrl       string             `json:"sync_url"`
 }
 
 // CreateBoardInput defines model for CreateBoardInput.
