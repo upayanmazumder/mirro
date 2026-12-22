@@ -114,9 +114,9 @@ function useNewBoardTarget(workspaces: readonly Workspace[]): string | null {
   );
 }
 
-/** Finds boards and runs actions from anywhere. Ctrl K or ⌘ K opens it. */
-export function CommandPalette() {
-  const { isOpen, setOpen } = usePalette();
+/** Finds boards and runs actions from anywhere. Ctrl K or ⌘ K opens it. PaletteOverlays loads it on the first open. */
+export function CommandPalette({ isOpen }: { isOpen: boolean }) {
+  const { setOpen } = usePalette();
   const [creating, setCreating] = useState<Creating>(null);
   const [target, setTarget] = useState<string | null>(null);
   return (

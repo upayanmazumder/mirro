@@ -1,6 +1,10 @@
 import type { RealtimeEvent } from "../../api/gen";
-import { readEventFrame } from "./frames";
-import { backoffDelay, parseEvent, type TicketSource } from "./provider";
+import {
+  backoffDelay,
+  parseEvent,
+  readEventFrame,
+  type TicketSource,
+} from "./events";
 
 export type NotificationSocketOptions = {
   url: (ticket: string) => string;

@@ -1,15 +1,11 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { AppHeader } from "../app/AppHeader";
 import { useUser } from "../features/auth/useUser";
-import { BoardGridSkeleton } from "../features/boards/BoardCard";
 import { RecentBoards } from "../features/boards/RecentBoards";
 import { workspacesQuery } from "../features/workspaces/queries";
-import {
-  WorkspaceList,
-  WorkspaceListSkeleton,
-} from "../features/workspaces/WorkspaceList";
-import { PageLayout, PageSkeleton } from "../ui/PageLayout";
+import { WorkspaceList } from "../features/workspaces/WorkspaceList";
+import { PageLayout } from "../ui/PageLayout";
 
 export const Route = createFileRoute("/_auth/")({
   loader: ({ context }) =>
@@ -17,14 +13,9 @@ export const Route = createFileRoute("/_auth/")({
       ...workspacesQuery(),
       staleTime: "static",
     }),
-  pendingComponent: () => (
-    <PageSkeleton header={<AppHeader />} label="Loading your workspaces.">
-      <BoardGridSkeleton
-        count={4}
-        columns="grid-cols-[repeat(auto-fill,minmax(200px,1fr))]"
-      />
-      <WorkspaceListSkeleton />
-    </PageSkeleton>
+  pendingComponent: lazyRouteComponent(
+    () => import("../app/PendingPages"),
+    "HomePending",
   ),
   component: HomePage,
 });

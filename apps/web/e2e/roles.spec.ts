@@ -1,7 +1,8 @@
 import { createObject } from "@mirro/board-model";
 import { expect, type WebSocketRoute } from "@playwright/test";
 import * as Y from "yjs";
-import { readEventFrame, updateFrame } from "../src/features/realtime/frames";
+import { readEventFrame } from "../src/features/realtime/events";
+import { updateFrame } from "../src/features/realtime/frames";
 import { openBoard, person, test } from "./support";
 
 for (const role of ["viewer", "commenter"] as const) {
