@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+} from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   Bell,
@@ -66,7 +71,11 @@ function useDebounced(value: string, ms: number): string {
   return debounced;
 }
 
-/** Boards whose names match the query, from the first workspaces of this account. */
+/**
+ * Boards whose names match the query, from the first workspaces of this account.
+ * `settled` is false while the search for the current text is still on its way.
+ * The boards of the last search stay in view until the new ones arrive.
+ */
 function useBoardResults(query: string, enabled: boolean) {
   const q = useDebounced(query.trim(), SEARCH_DELAY_MS);
   const workspaces = useInfiniteQuery({ ...workspacesQuery(), enabled });
@@ -81,17 +90,25 @@ function useBoardResults(query: string, enabled: boolean) {
         query: { q, limit: BOARDS_PER_WORKSPACE },
       }),
       enabled: enabled && q !== "",
+      placeholderData: keepPreviousData,
     })),
   });
   const all = workspaces.data?.pages.flatMap((page) => page.items) ?? [];
-  if (q === "") return { workspaces: all, boards: [] };
+  // Signed-out visitors have no boards to search, so nothing is on its way for them.
+  if (!enabled) return { workspaces: all, boards: [], settled: true };
+  if (q === "")
+    return { workspaces: all, boards: [], settled: query.trim() === "" };
   const boards = results.flatMap((result, index) =>
     (result.data?.items ?? []).map((board) => ({
       board,
       workspaceName: searched[index]?.name,
     })),
   );
-  return { workspaces: all, boards };
+  const settled =
+    q === query.trim() &&
+    !workspaces.isLoading &&
+    results.every((result) => !result.isFetching);
+  return { workspaces: all, boards, settled };
 }
 
 type Creating = "board" | "workspace" | null;
@@ -172,7 +189,7 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
   const { registry, setShortcutsOpen } = usePalette();
   const pageActions = useSyncExternalStore(registry.subscribe, registry.get);
   const recent = useSyncExternalStore(subscribeRecent, listRecent);
-  const { workspaces, boards } = useBoardResults(query, signedIn);
+  const { workspaces, boards, settled } = useBoardResults(query, signedIn);
   const newBoardIn = useNewBoardTarget(workspaces);
 
   const openBoard = (boardId: string) =>
@@ -298,7 +315,7 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
           }}
           renderEmptyState={() => (
             <p className="text-muted px-4 py-8 text-center">
-              Nothing matches “{query.trim()}”.
+              {settled ? `Nothing matches “${query.trim()}”.` : "Searching"}
             </p>
           )}
         >

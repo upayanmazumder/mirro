@@ -125,7 +125,7 @@ describe("groupByFrame", () => {
 describe("ObjectsPanel", () => {
   it("lists objects by frame, syncs the selection, and passes axe", async () => {
     const { session, inside } = board();
-    const { container } = render(<ObjectsPanel session={session} />);
+    const { container } = render(<ObjectsPanel session={session} synced />);
     const grid = screen.getByRole("grid", { name: "Objects" });
     expect(within(grid).getByText("Not in a frame")).toBeDefined();
     await userEvent.click(
@@ -136,8 +136,24 @@ describe("ObjectsPanel", () => {
   });
 
   it("shows a message when the board is empty", () => {
-    render(<ObjectsPanel session={createCanvasSession("board-2")} />);
+    render(<ObjectsPanel session={createCanvasSession("board-2")} synced />);
     expect(screen.getByText("Add a note and it shows up here.")).toBeDefined();
+  });
+
+  it("shows placeholder rows, not the empty message, until the board has synced", () => {
+    const session = createCanvasSession("board-2");
+    session.scene.connect();
+    const { rerender } = render(
+      <ObjectsPanel session={session} synced={false} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the board.");
+    expect(
+      screen.queryByText("Add a note and it shows up here."),
+    ).not.toBeInTheDocument();
+
+    rerender(<ObjectsPanel session={session} synced />);
+    expect(screen.getByText("Add a note and it shows up here.")).toBeVisible();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("lists an object that another client creates after the panel shows", () => {
@@ -148,7 +164,7 @@ describe("ObjectsPanel", () => {
       Y.applyUpdate(session.doc, update, "remote"),
     );
     const disconnect = session.scene.connect();
-    render(<ObjectsPanel session={session} />);
+    render(<ObjectsPanel session={session} synced />);
     act(() => {
       createObject(
         other,
@@ -176,6 +192,7 @@ describe("ObjectsPanel votes", () => {
     render(
       <ObjectsPanel
         session={session}
+        synced
         votes={votesFor({ [inside]: 2 }, false)}
       />,
     );
@@ -198,6 +215,7 @@ describe("ObjectsPanel votes", () => {
     render(
       <ObjectsPanel
         session={session}
+        synced
         votes={votesFor({ [first]: 1, [second]: 3 }, true)}
       />,
     );

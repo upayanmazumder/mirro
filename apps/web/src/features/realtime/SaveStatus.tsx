@@ -5,10 +5,11 @@ import {
   LoaderCircle,
   type LucideIcon,
 } from "lucide-react";
+import { useOnline } from "../../lib/useOnline";
 import type { MirroProvider } from "./provider";
 import { useConnection } from "./useBoardRealtime";
 
-type State = "saved" | "connecting" | "offline" | "stopped";
+type State = "saved" | "connecting" | "reconnecting" | "offline" | "stopped";
 
 const states: Record<
   State,
@@ -19,6 +20,11 @@ const states: Record<
     text: "Connecting",
     icon: LoaderCircle,
     className: "text-muted motion-safe:[&>svg]:animate-spin",
+  },
+  reconnecting: {
+    text: "Reconnecting. Your changes are kept on this device.",
+    icon: LoaderCircle,
+    className: "text-ink motion-safe:[&>svg]:animate-spin",
   },
   offline: {
     text: "Offline. Your changes are kept on this device.",
@@ -35,9 +41,13 @@ const states: Record<
 /** Tells the user whether their changes reached the server. Phones show the icon and keep the words for screen readers. */
 export function SaveStatus({ provider }: { provider: MirroProvider }) {
   const { status, synced } = useConnection(provider);
+  const online = useOnline();
+  // A browser with a network and no socket means the server is the one that is out of reach.
   const state: State =
     status === "disconnected"
-      ? "offline"
+      ? online
+        ? "reconnecting"
+        : "offline"
       : status === "stopped"
         ? "stopped"
         : status === "connected" && synced

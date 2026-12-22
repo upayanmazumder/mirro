@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { configQuery } from "../../api/client";
 import { openBoardRealtime, type BoardRealtime } from "./connection";
 import type { ConnectionStatus, MirroProvider } from "./provider";
@@ -28,6 +28,25 @@ export function useBoardRealtime(boardId: string): BoardRealtime | null {
     [boardId, config.sync_url],
   );
   return useSyncExternalStore(subscribe, () => open.get(boardId) ?? null);
+}
+
+/**
+ * True once the doc has held the server copy at least once, and stays true when the socket drops.
+ * Until then an empty doc means "not loaded yet", not "empty board".
+ */
+export function useEverSynced(realtime: BoardRealtime | null): boolean {
+  const provider = realtime?.provider ?? null;
+  const subscribe = useCallback(
+    (notify: () => void) => provider?.subscribe(notify) ?? (() => undefined),
+    [provider],
+  );
+  const synced = useSyncExternalStore(
+    subscribe,
+    () => provider?.synced ?? false,
+  );
+  const [latched, setLatched] = useState<MirroProvider | null>(null);
+  if (synced && provider !== null && latched !== provider) setLatched(provider);
+  return synced || (provider !== null && latched === provider);
 }
 
 export function useConnection(provider: MirroProvider): {

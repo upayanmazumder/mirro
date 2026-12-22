@@ -5,6 +5,7 @@ import { client } from "./gen/client.gen";
 import { getConfigOptions } from "./gen/@tanstack/react-query.gen";
 import {
   getBoardPreview,
+  getConfig,
   getVersionObjects,
   putBoardPreview,
 } from "./gen/sdk.gen";
@@ -78,6 +79,20 @@ export function configureClient(): void {
       return error;
     return toApiError(error, response);
   });
+}
+
+/** Asks the API for its public configuration, to learn whether it answers. The answer itself does not matter. */
+export async function apiAnswers(): Promise<boolean> {
+  try {
+    await getConfig({
+      responseValidator: undefined,
+      signal: AbortSignal.timeout(4_000),
+      throwOnError: true,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Binary payloads bypass the generator's string validators, but retain its typed route and authentication. */

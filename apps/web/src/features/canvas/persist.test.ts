@@ -23,8 +23,43 @@ describe("camera persistence", () => {
       { x: 3900, y: 0, w: 100, h: 100 },
     ];
     const fitted = firstOpenCamera("b1", DEFAULT_CAMERA, wide, 1000, 800);
-    expect(fitted?.zoom).toBeCloseTo((1000 - 96 * 2) / 4000);
+    // The room is 8% of the shorter side on an 800 px tall canvas.
+    expect(fitted?.zoom).toBeCloseTo((1000 - 64 * 2) / 4000);
     expect(fitted?.x).toBeLessThan(0);
+  });
+
+  it("keeps the full 96 px of room on a large canvas", () => {
+    const wide = [
+      { x: 0, y: 0, w: 100, h: 100 },
+      { x: 3900, y: 0, w: 100, h: 100 },
+    ];
+    const fitted = firstOpenCamera("b1", DEFAULT_CAMERA, wide, 2400, 1600);
+    expect(fitted?.zoom).toBeCloseTo((2400 - 96 * 2) / 4000);
+  });
+
+  it("scales the room with the canvas on a phone and does not open below half size", () => {
+    const retro = [{ x: 0, y: 0, w: 1000, h: 600 }];
+    // Fitting 1000 units into 375 px would give 31%, and the old 96 px margin gave 19%.
+    const camera = firstOpenCamera("b1", DEFAULT_CAMERA, retro, 375, 640);
+    expect(camera?.zoom).toBe(0.5);
+    // The view starts at the top-left corner of the content with the scaled room (8% of 375 = 30 px).
+    expect(camera?.x).toBeCloseTo(-60);
+    expect(camera?.y).toBeCloseTo(-60);
+  });
+
+  it("fits the whole board on a phone when it is readable at half size or more", () => {
+    const small = [{ x: 0, y: 0, w: 600, h: 400 }];
+    const camera = firstOpenCamera("b1", DEFAULT_CAMERA, small, 375, 640);
+    expect(camera?.zoom).toBeCloseTo((375 - 30 * 2) / 600);
+    expect(camera?.zoom).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it("still fits the whole board on a tablet and wider", () => {
+    const retro = [{ x: 0, y: 0, w: 3000, h: 600 }];
+    const camera = firstOpenCamera("b1", DEFAULT_CAMERA, retro, 768, 900);
+    // The room is 8% of the 768 px side.
+    expect(camera?.zoom).toBeCloseTo((768 - 61.44 * 2) / 3000);
+    expect(camera?.zoom).toBeLessThan(0.5);
   });
 
   it("does not zoom out past half size on a board with many objects", () => {
@@ -35,8 +70,8 @@ describe("camera persistence", () => {
       h: 200,
     }));
     expect(firstOpenCamera("b1", DEFAULT_CAMERA, grid, 1000, 800)).toEqual({
-      x: -192,
-      y: -192,
+      x: -128,
+      y: -128,
       zoom: 0.5,
     });
   });

@@ -53,3 +53,72 @@ test("a board from a template gets a preview, shows as recent, and comes back af
   );
   expect(boards.items.map((board) => board.name)).toContain("Team retro");
 });
+
+test("a guest who joined through a share link goes back home, and the page never asks for their workspace", async ({
+  browser,
+}) => {
+  const owner = await person(browser, "Owner", { serviceWorkers: "block" });
+  const guest = await person(browser, "Guest", { serviceWorkers: "block" });
+  const workspaceId = await owner.api.workspace("Owner team");
+  const boardId = await owner.api.board(workspaceId);
+  await owner.api.share(boardId, guest.api, "viewer");
+
+  const asked: string[] = [];
+  guest.page.on("request", (request) =>
+    asked.push(new URL(request.url()).pathname),
+  );
+  await openBoard(guest.page, boardId);
+  const home = guest.page.getByRole("link", { name: "Back to home" });
+  await expect(home).toHaveAttribute("href", "/");
+  await expect(
+    guest.page.getByRole("link", { name: /^Back to Owner/ }),
+  ).toHaveCount(0);
+  // The guest list of workspaces loaded, and the workspace itself was never requested.
+  expect(asked).toContain("/api/workspaces");
+  expect(asked).not.toContain(`/api/workspaces/${workspaceId}`);
+
+  // A member of the workspace keeps the named link.
+  await openBoard(owner.page, boardId);
+  await expect(
+    owner.page.getByRole("link", { name: "Back to Owner team" }),
+  ).toHaveAttribute("href", `/w/${workspaceId}`);
+});
+
+test("the Objects list shows no empty message until the board has synced", async ({
+  browser,
+}) => {
+  const { api, page } = await person(browser, "Quinn", {
+    serviceWorkers: "block",
+  });
+  const boardId = await api.board(await api.workspace());
+  await api.sticky(boardId, 0, 0, "Already here");
+
+  // The server's answer waits, as on a slow connection.
+  let release = () => {};
+  const held: (string | Buffer)[] = [];
+  await page.routeWebSocket(/\/v1\/boards\//, (socket) => {
+    const server = socket.connectToServer();
+    let open = false;
+    server.onMessage((message) => {
+      if (open) socket.send(message);
+      else held.push(message);
+    });
+    release = () => {
+      open = true;
+      for (const message of held) socket.send(message);
+    };
+  });
+  await page.goto(`/b/${boardId}`);
+  const grid = page.getByRole("grid", { name: "Objects" });
+  await expect(grid).toBeVisible();
+  await expect(grid.getByRole("status")).toBeVisible();
+  await expect(page.getByText("Add a note and it shows up here.")).toHaveCount(
+    0,
+  );
+
+  release();
+  await expect(
+    grid.getByRole("row", { name: "Sticky note: Already here" }),
+  ).toBeVisible();
+  await expect(grid.getByRole("status")).toHaveCount(0);
+});
