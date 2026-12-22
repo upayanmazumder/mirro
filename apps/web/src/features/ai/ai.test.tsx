@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configureClient } from "../../api/client";
 import type { AiJob } from "../../api/gen";
@@ -107,6 +108,60 @@ describe("AiPanel", () => {
     ).toBeEnabled();
     expect(await screen.findByText("Failed")).toBeInTheDocument();
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+});
+
+describe("AiPanel empty list", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("never says nothing yet while the first request is on its way", async () => {
+    let created = false;
+    let finishPost: () => void = () => undefined;
+    const posted = new Promise<void>((resolve) => {
+      finishPost = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/config"))
+          return jsonResponse(200, {
+            api_url: "http://localhost:3000",
+            sync_url: "ws://localhost:3000",
+          });
+        if (!url.pathname.endsWith("/ai-jobs")) return jsonResponse(200, {});
+        if (request.method === "POST") {
+          await posted;
+          created = true;
+          return jsonResponse(202, job({}));
+        }
+        return jsonResponse(200, {
+          items: created ? [job({})] : [],
+          next_cursor: null,
+        });
+      }),
+    );
+    panel();
+    expect(
+      await screen.findByText("Nothing yet. Ask Mo to start."),
+    ).toBeVisible();
+
+    // From the press until the new request shows, no frame may carry the empty text.
+    const empty = /Nothing yet/;
+    const seen: boolean[] = [];
+    const watcher = new MutationObserver(() =>
+      seen.push(empty.test(document.body.textContent)),
+    );
+    watcher.observe(document.body, { childList: true, subtree: true });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Summarize board" }),
+    );
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+    finishPost();
+    expect(await screen.findByRole("progressbar")).toBeVisible();
+    watcher.disconnect();
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+    expect(seen).not.toContain(true);
   });
 });
 

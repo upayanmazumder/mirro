@@ -1,5 +1,10 @@
 import type { Point } from "@mirro/board-model";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   Group,
   MessageSquareWarning,
@@ -21,12 +26,13 @@ import {
   listAiJobsQueryKey,
 } from "../../api/gen/@tanstack/react-query.gen";
 import { zCreateAiJobBody } from "../../api/gen/zod.gen";
-import { mutations } from "../../api/mutations";
+import { AI_JOB_CREATE, mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
+import { SkeletonRows } from "../../ui/Skeleton";
 import { JobCard } from "./JobCard";
 
 // The recorder loads only when the AI tab shows.
@@ -131,6 +137,9 @@ export function AiPanel({
   }
 
   const clusterReady = selection.length >= MIN_CLUSTER;
+  // The list is empty before the first request shows up, so "Nothing yet" waits until no request is on its way.
+  const asking = useIsMutating({ mutationKey: AI_JOB_CREATE }) > 0;
+  const listing = jobs.isPending || jobs.isFetching;
 
   return (
     <div className="flex flex-col gap-5">
@@ -226,6 +235,12 @@ export function AiPanel({
         </h2>
         {jobs.isError ? (
           <FormError message={toUserMessage(jobs.error)} />
+        ) : (jobs.data?.items.length ?? 0) === 0 && (asking || listing) ? (
+          <SkeletonRows
+            label="Loading your requests."
+            count={1}
+            rowClassName="rounded-card h-20"
+          />
         ) : jobs.data?.items.length === 0 ? (
           <EmptyState pose="sleep" title="Nothing yet. Ask Mo to start." />
         ) : (

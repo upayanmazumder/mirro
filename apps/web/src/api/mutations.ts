@@ -38,6 +38,9 @@ import type { ApiError } from "./errors";
 
 type Variables = { headers?: object };
 
+/** Every mutation that asks Mo for something uses this key, so the AI panel can tell that a request is on its way. */
+export const AI_JOB_CREATE = ["ai-job", "create"] as const;
+
 /** The client error interceptor turns every failure into an ApiError, so the wrappers state that type. */
 function normalized<TData, TError, TVariables>(
   options: UseMutationOptions<TData, TError, TVariables>,
@@ -101,7 +104,10 @@ export const mutations = {
   createComment: () => idempotent(createCommentMutation()),
   updateComment: () => normalized(updateCommentMutation()),
   deleteComment: () => normalized(deleteCommentMutation()),
-  createAiJob: () => idempotent(createAiJobMutation()),
+  createAiJob: () => ({
+    ...idempotent(createAiJobMutation()),
+    mutationKey: AI_JOB_CREATE,
+  }),
   cancelAiJob: () => normalized(cancelAiJobMutation()),
   revertAiJob: () => normalized(revertAiJobMutation()),
 };
