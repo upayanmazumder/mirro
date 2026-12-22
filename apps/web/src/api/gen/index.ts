@@ -315,6 +315,7 @@ export type {
   Member,
   MemberInput,
   MembershipChangedEvent,
+  MemberUser,
   NameInput,
   Notification,
   NotificationCreatedEvent,

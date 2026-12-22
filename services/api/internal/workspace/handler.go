@@ -93,10 +93,13 @@ func (h *Handler) ListWorkspaceMembers(ctx context.Context, request apigen.ListW
 	if err != nil {
 		return nil, err
 	}
-	if _, err = h.authz.AuthorizeWorkspace(ctx, identity.UserID, request.WorkspaceId, authz.BoardRead); err != nil {
+	role, err := h.authz.AuthorizeWorkspace(ctx, identity.UserID, request.WorkspaceId, authz.BoardRead)
+	if err != nil {
 		return nil, err
 	}
-	list, err := h.members.ListWorkspaceMembers(ctx, request.WorkspaceId, request.Params)
+	// Workspace viewers and commenters see members without emails.
+	emails := role == authz.RoleOwner || role == authz.RoleEditor
+	list, err := h.members.ListWorkspaceMembers(ctx, request.WorkspaceId, request.Params, emails)
 	if err != nil {
 		return nil, err
 	}
