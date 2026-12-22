@@ -45,7 +45,7 @@ export function LandingPage() {
               width={1600}
               height={1000}
               loading="lazy"
-              alt="A retro board with notes from four people and their cursors"
+              alt="A retro board with notes in three frames: Went well, Could improve and Actions"
               className="rounded-card border-line shadow-float h-auto w-full border"
             />
           </picture>
@@ -72,11 +72,11 @@ export function LandingPage() {
         />
         <section
           aria-labelledby="offline"
-          className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-12 sm:px-8 sm:py-16 md:flex-row md:items-center md:gap-12"
+          className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-12 sm:px-8 sm:py-16 md:flex-row md:items-center md:gap-12 [&>div]:min-w-0"
         >
           <Mo pose="sleep" size={200} />
           <div className="flex flex-col gap-4">
-            <h2 id="offline" className="text-display">
+            <h2 id="offline" className="text-display break-words">
               Works offline
             </h2>
             <p className="max-w-prose text-lg">

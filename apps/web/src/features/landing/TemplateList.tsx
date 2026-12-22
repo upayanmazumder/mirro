@@ -13,9 +13,9 @@ export function TemplateList() {
   return (
     <ul className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-4">
       {TEMPLATES.map(({ name, template }) => (
-        <li key={name} className="flex flex-col gap-2">
+        <li key={name} className="flex min-w-0 flex-col gap-2">
           <TemplateThumb template={template} />
-          <span className="font-bold">{name}</span>
+          <span className="font-bold break-words">{name}</span>
         </li>
       ))}
     </ul>

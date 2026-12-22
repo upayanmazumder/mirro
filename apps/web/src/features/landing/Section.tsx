@@ -15,7 +15,7 @@ export function Section({
       aria-labelledby={id}
       className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-12 sm:px-8 sm:py-16"
     >
-      <h2 id={id} className="text-3xl">
+      <h2 id={id} className="text-3xl break-words">
         {title}
       </h2>
       {children}
@@ -42,7 +42,7 @@ export function Feature({
       className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 md:gap-16 ${flip ? "md:grid-cols-[3fr_2fr]" : "md:grid-cols-[2fr_3fr]"}`}
     >
       <div className={`flex flex-col gap-4 ${flip ? "md:order-last" : ""}`}>
-        <h2 id={id} className="text-3xl">
+        <h2 id={id} className="text-3xl break-words">
           {title}
         </h2>
         <p className="max-w-prose text-lg">{text}</p>
