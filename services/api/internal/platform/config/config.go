@@ -23,6 +23,7 @@ type Config struct {
 	PublicURL, APIPublicURL, SyncPublicURL, SyncGRPCAddr string
 	AllowedOrigins                                       []string
 	AllowedOriginPattern                                 *regexp.Regexp
+	ClientIPHeader                                       string
 	InternalToken, RealtimeTicketSecret, CursorKey       string
 	GithubClientID, GithubClientSecret                   string
 	DemoPassword                                         string
@@ -32,6 +33,8 @@ type Config struct {
 	AccessTokenPreviousPublicKey                         ed25519.PublicKey
 	AccessTokenTTL, RefreshTokenTTL                      time.Duration
 }
+
+var headerName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)
 
 func Load(get func(string) string) (Config, error) {
 	var c Config
@@ -133,6 +136,10 @@ func Load(get func(string) string) (Config, error) {
 	c.RefreshTokenTTL, err = parsePositiveDuration(value("MIRRO_REFRESH_TOKEN_TTL", "720h"), "MIRRO_REFRESH_TOKEN_TTL")
 	if err != nil {
 		return c, err
+	}
+	c.ClientIPHeader = strings.TrimSpace(get("MIRRO_CLIENT_IP_HEADER"))
+	if !headerName.MatchString(c.ClientIPHeader) {
+		return c, fmt.Errorf("invalid MIRRO_CLIENT_IP_HEADER")
 	}
 	c.EvalHooksEnabled, err = strconv.ParseBool(value("MIRRO_EVAL_HOOKS_ENABLED", "false"))
 	if err != nil {
