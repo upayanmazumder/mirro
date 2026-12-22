@@ -1,6 +1,7 @@
 import { MenuTrigger, ToggleButton } from "react-aria-components";
 import type { Awareness } from "y-protocols/awareness";
 import type { User } from "../../api/gen";
+import { popIn } from "../../lib/motion";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem } from "../../ui/Menu";
@@ -35,6 +36,7 @@ function leadClient(person: Person): number | undefined {
 function PersonAvatar({ user }: { user: PresenceUser }) {
   return (
     <li
+      ref={popIn}
       title={user.name}
       className="rounded-full"
       style={ringStyle(user.color)}
@@ -162,7 +164,7 @@ export function PeopleList({
         follow === undefined || leadClient(person) === undefined ? (
           <PersonAvatar key={person.user.id} user={person.user} />
         ) : (
-          <li key={person.user.id}>
+          <li key={person.user.id} ref={popIn}>
             <FollowButton person={person} follow={follow} />
           </li>
         ),

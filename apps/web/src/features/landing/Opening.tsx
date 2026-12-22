@@ -38,7 +38,7 @@ export function Opening() {
       <h1
         id="landing-title"
         tabIndex={-1}
-        className="text-display col-span-full max-w-[18ch] leading-[1.07] outline-none lg:max-w-none"
+        className="text-display col-span-full max-w-[18ch] leading-[1.07] outline-none max-[360px]:text-[2.125rem] lg:max-w-none"
       >
         Think out loud{" "}
         <span className="inline-block w-[1.2em] align-[-0.12em] [&_svg]:h-auto [&_svg]:w-full">

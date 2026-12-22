@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { centerOn } from "./camera";
 import {
   animateCamera,
+  APPEAR_MS,
+  appearProgress,
+  appearScale,
   ARRANGE_MS,
   ArrangeMotion,
   interpolate,
@@ -98,6 +101,29 @@ describe("ArrangeMotion", () => {
     const motion = new ArrangeMotion();
     motion.play([change("x", 0, 100)], 0);
     expect(motion.advance(0)).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("appear motion", () => {
+  it("grows from 96% and fades in over 200 ms, then stops", () => {
+    expect(appearProgress(1000, 1000)).toBe(0);
+    expect(appearScale(0)).toBeCloseTo(0.96);
+    const mid = appearProgress(1000, 1100);
+    expect(mid).toBeGreaterThan(0.5);
+    expect(mid).toBeLessThan(1);
+    expect(appearProgress(1000, 1000 + APPEAR_MS)).toBe(1);
+    expect(appearScale(1)).toBe(1);
+  });
+
+  it("skips old objects and creation times in the future", () => {
+    expect(appearProgress(0, 50_000)).toBe(1);
+    expect(appearProgress(5000, 1000)).toBe(1);
+  });
+
+  it("shows the final frame under reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    expect(appearProgress(1000, 1000)).toBe(1);
     vi.unstubAllGlobals();
   });
 });

@@ -30,7 +30,7 @@ export function ExportMenu({ scene, name }: ExportMenuProps) {
       setStatus(
         saved
           ? `The ${format.toUpperCase()} file is ready.`
-          : "The board is empty. Add an object, then export again.",
+          : "Add something to the board first.",
       );
     } catch {
       setStatus("The export did not finish. Try again.");

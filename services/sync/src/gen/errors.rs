@@ -27,7 +27,7 @@ pub const UNAUTHENTICATED: ErrorInfo = ErrorInfo {
 pub const TOKEN_EXPIRED: ErrorInfo = ErrorInfo {
     code: "token_expired",
     status: 401,
-    message: "Your access token expired.",
+    message: "Your sign-in expired. Sign in again.",
     ws_close: None,
 };
 pub const INVALID_CREDENTIALS: ErrorInfo = ErrorInfo {
@@ -51,7 +51,7 @@ pub const SESSION_REVOKED: ErrorInfo = ErrorInfo {
 pub const CSRF_ORIGIN_MISMATCH: ErrorInfo = ErrorInfo {
     code: "csrf_origin_mismatch",
     status: 403,
-    message: "This origin is not allowed.",
+    message: "This site is not allowed to do that.",
     ws_close: None,
 };
 pub const FORBIDDEN: ErrorInfo = ErrorInfo {
@@ -141,13 +141,13 @@ pub const LINK_EXPIRED: ErrorInfo = ErrorInfo {
 pub const OBJECT_NOT_FOUND: ErrorInfo = ErrorInfo {
     code: "object_not_found",
     status: 404,
-    message: "The object was not found.",
+    message: "We can't find that item.",
     ws_close: None,
 };
 pub const BOARD_FULL: ErrorInfo = ErrorInfo {
     code: "board_full",
     status: 409,
-    message: "The board reached its object limit.",
+    message: "This board is full. Delete some items first.",
     ws_close: None,
 };
 pub const VERSION_NOT_FOUND: ErrorInfo = ErrorInfo {
@@ -177,43 +177,43 @@ pub const COMMENT_NOT_FOUND: ErrorInfo = ErrorInfo {
 pub const AI_JOB_NOT_FOUND: ErrorInfo = ErrorInfo {
     code: "ai_job_not_found",
     status: 404,
-    message: "The AI job was not found.",
+    message: "We can't find that request to Mo.",
     ws_close: None,
 };
 pub const AI_JOB_STATE_CONFLICT: ErrorInfo = ErrorInfo {
     code: "ai_job_state_conflict",
     status: 409,
-    message: "The AI job state changed.",
+    message: "Mo's request changed. Reload and try again.",
     ws_close: None,
 };
 pub const NOT_REVERTIBLE: ErrorInfo = ErrorInfo {
     code: "not_revertible",
     status: 409,
-    message: "This AI job cannot be undone.",
+    message: "Mo's change cannot be undone.",
     ws_close: None,
 };
 pub const AI_PROVIDER_UNAVAILABLE: ErrorInfo = ErrorInfo {
     code: "ai_provider_unavailable",
     status: 503,
-    message: "The AI provider is unavailable.",
+    message: "Mo is not available right now. Try again soon.",
     ws_close: None,
 };
 pub const AI_OUTPUT_INVALID: ErrorInfo = ErrorInfo {
     code: "ai_output_invalid",
     status: 502,
-    message: "The AI response was invalid.",
+    message: "Mo's answer was not usable. Try again.",
     ws_close: None,
 };
 pub const AI_JOB_TIMEOUT: ErrorInfo = ErrorInfo {
     code: "ai_job_timeout",
     status: 504,
-    message: "The AI job took too long.",
+    message: "Mo took too long. Try again.",
     ws_close: None,
 };
 pub const AI_JOB_RETRIES_EXHAUSTED: ErrorInfo = ErrorInfo {
     code: "ai_job_retries_exhausted",
     status: 503,
-    message: "The AI job could not finish.",
+    message: "Mo could not finish. Try again.",
     ws_close: None,
 };
 pub const AUDIO_TOO_LARGE: ErrorInfo = ErrorInfo {
@@ -231,25 +231,25 @@ pub const UNSUPPORTED_AUDIO_TYPE: ErrorInfo = ErrorInfo {
 pub const RATE_LIMITED: ErrorInfo = ErrorInfo {
     code: "rate_limited",
     status: 429,
-    message: "Too many requests. Try again later.",
+    message: "Too many tries. Wait a moment and try again.",
     ws_close: Some(4429),
 };
 pub const INVALID_CURSOR: ErrorInfo = ErrorInfo {
     code: "invalid_cursor",
     status: 400,
-    message: "The page cursor is invalid.",
+    message: "This list is out of date. Reload it.",
     ws_close: None,
 };
 pub const IDEMPOTENCY_KEY_MISMATCH: ErrorInfo = ErrorInfo {
     code: "idempotency_key_mismatch",
     status: 422,
-    message: "This request key was used with different input.",
+    message: "This was already sent with other details. Reload and try again.",
     ws_close: None,
 };
 pub const IDEMPOTENCY_IN_PROGRESS: ErrorInfo = ErrorInfo {
     code: "idempotency_in_progress",
     status: 409,
-    message: "This request is still in progress.",
+    message: "This is still being saved. Wait a moment.",
     ws_close: None,
 };
 pub const READ_ONLY: ErrorInfo = ErrorInfo {
@@ -261,25 +261,25 @@ pub const READ_ONLY: ErrorInfo = ErrorInfo {
 pub const FRAME_TOO_LARGE: ErrorInfo = ErrorInfo {
     code: "frame_too_large",
     status: 413,
-    message: "The message exceeds the size limit.",
+    message: "That change is too large to send.",
     ws_close: Some(1009),
 };
 pub const NOT_FOUND: ErrorInfo = ErrorInfo {
     code: "not_found",
     status: 404,
-    message: "The resource was not found.",
+    message: "We can't find that.",
     ws_close: None,
 };
 pub const SERVICE_UNAVAILABLE: ErrorInfo = ErrorInfo {
     code: "service_unavailable",
     status: 503,
-    message: "The service is unavailable.",
+    message: "Mirro is not available right now. Try again soon.",
     ws_close: None,
 };
 pub const REQUEST_TOO_LARGE: ErrorInfo = ErrorInfo {
     code: "request_too_large",
     status: 413,
-    message: "The request exceeds the size limit.",
+    message: "That is too large to send.",
     ws_close: None,
 };
 pub const NETWORK_ERROR: ErrorInfo = ErrorInfo {
@@ -291,12 +291,12 @@ pub const NETWORK_ERROR: ErrorInfo = ErrorInfo {
 pub const REQUEST_TIMEOUT: ErrorInfo = ErrorInfo {
     code: "request_timeout",
     status: 504,
-    message: "The request took too long.",
+    message: "That took too long. Try again.",
     ws_close: None,
 };
 pub const INVALID_RESPONSE: ErrorInfo = ErrorInfo {
     code: "invalid_response",
     status: 502,
-    message: "The server response was invalid.",
+    message: "Mirro sent back something unexpected. Try again.",
     ws_close: None,
 };

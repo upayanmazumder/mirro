@@ -8,7 +8,8 @@ import {
 } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PENDING_DELAY_MS, PendingPage } from "./RouteStates";
+import { ApiError } from "../api/errors";
+import { ErrorPage, PENDING_DELAY_MS, PendingPage } from "./RouteStates";
 
 // The app's TypeScript library predates Promise.withResolvers, so these use the constructor.
 function sleep(ms: number): Promise<unknown> {
@@ -49,5 +50,49 @@ describe("PendingPage", () => {
     expect(
       await screen.findByRole("status", {}, { timeout: PENDING_DELAY_MS * 3 }),
     ).toHaveTextContent("Loading");
+  });
+});
+
+describe("ErrorPage", () => {
+  function renderError(error: unknown) {
+    const root = createRootRoute({
+      component: () => (
+        <ErrorPage
+          error={error as Error}
+          reset={() => undefined}
+          info={undefined}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    return render(<RouterProvider router={router} />);
+  }
+
+  it("shows the not-found state for a board that does not exist", async () => {
+    renderError(new ApiError("board_not_found"));
+    expect(
+      await screen.findByRole("heading", { name: "We can't find this board" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Go home" })).toBeVisible();
+  });
+
+  it("shows the not-found state for a workspace that does not exist", async () => {
+    renderError(new ApiError("workspace_not_found"));
+    expect(
+      await screen.findByRole("heading", {
+        name: "We can't find this workspace",
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps Try again for other failures", async () => {
+    renderError(new ApiError("service_unavailable"));
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeVisible();
   });
 });

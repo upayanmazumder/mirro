@@ -114,7 +114,7 @@ describe("jobs", () => {
   it("reports skipped conflicts after a revert", () => {
     expect(revertMessage(3, 0)).toBe("Undid 3 changes.");
     expect(revertMessage(1, 1)).toBe(
-      "Undid 1 change. 1 change stays, because someone edited it after the job.",
+      "Undid 1 change. 1 change stays, because someone edited it after Mo changed it.",
     );
   });
 
