@@ -14,6 +14,27 @@ export function backoffDelay(attempt: number, random: () => number): number {
   return random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt);
 }
 
+/**
+ * Calls the handlers on the window `offline` and `online` events. Returns the function that removes them.
+ * Chromium keeps a dead socket open when the network drops, so the socket owners close it themselves.
+ */
+export function watchNetwork(handlers: {
+  offline: () => void;
+  online: () => void;
+}): () => void {
+  window.addEventListener("offline", handlers.offline);
+  window.addEventListener("online", handlers.online);
+  return () => {
+    window.removeEventListener("offline", handlers.offline);
+    window.removeEventListener("online", handlers.online);
+  };
+}
+
+/** True when the browser knows that it has no network. Retries wait for `online` then. */
+export function isOffline(): boolean {
+  return typeof navigator !== "undefined" && !navigator.onLine;
+}
+
 export function parseEvent(json: string): RealtimeEvent | null {
   try {
     const value: unknown = JSON.parse(json);

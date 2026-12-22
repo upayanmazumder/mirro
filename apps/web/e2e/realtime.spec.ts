@@ -3,7 +3,7 @@ import { expectReplica, snapshot } from "./document";
 import {
   addSticky,
   moveRight,
-  objectRows,
+  expectListed,
   openBoard,
   person,
   test,
@@ -65,7 +65,7 @@ test("six people editing at once converge to the API list", async ({
     .poll(async () => snapshot(await owner.api.objects(boardId)))
     .toEqual(expected);
   for (const { page } of people) {
-    await expect(objectRows(page, "Sticky note")).toHaveCount(total);
+    await expectListed(page, "Sticky note", total);
     await expectReplica(page, boardId, expected);
   }
 });

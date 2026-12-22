@@ -1,8 +1,10 @@
 import type { RealtimeEvent } from "../../api/gen";
 import {
   backoffDelay,
+  isOffline,
   parseEvent,
   readEventFrame,
+  watchNetwork,
   type TicketSource,
 } from "./events";
 
@@ -23,10 +25,17 @@ export class NotificationSocket {
   private socket: WebSocket | null = null;
   private attempt = 0;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** True while a ticket request runs, so a second `connect` cannot open a second socket. */
+  private connecting = false;
   private stopped = false;
+  private readonly stopNetwork: () => void;
 
   constructor(options: NotificationSocketOptions) {
     this.options = options;
+    this.stopNetwork = watchNetwork({
+      offline: this.onOffline,
+      online: this.onOnline,
+    });
     void this.connect();
   }
 
@@ -38,6 +47,11 @@ export class NotificationSocket {
   destroy(): void {
     this.stopped = true;
     clearTimeout(this.retryTimer);
+    this.stopNetwork();
+    this.closeSocket();
+  }
+
+  private closeSocket(): void {
     const socket = this.socket;
     this.socket = null;
     socket?.close();
@@ -48,16 +62,21 @@ export class NotificationSocket {
   }
 
   private async connect(): Promise<void> {
-    if (this.stopped || this.socket) return;
+    if (this.stopped || this.socket || this.connecting || isOffline()) return;
+    this.connecting = true;
     let ticket: string | null;
     try {
       ticket = await this.options.ticket();
     } catch {
+      this.connecting = false;
       this.scheduleRetry();
       return;
     }
+    this.connecting = false;
     // destroy() can run while the ticket request is in flight.
     if (this.isStopped()) return;
+    // The network can drop while the ticket request is in flight. The `online` handler connects again.
+    if (isOffline()) return;
     if (ticket === null) {
       this.destroy();
       return;
@@ -83,7 +102,7 @@ export class NotificationSocket {
   }
 
   private scheduleRetry(): void {
-    if (this.stopped) return;
+    if (this.stopped || isOffline()) return;
     const delay = backoffDelay(
       this.attempt,
       this.options.random ?? Math.random,
@@ -91,4 +110,19 @@ export class NotificationSocket {
     this.attempt += 1;
     this.retryTimer = setTimeout(() => void this.connect(), delay);
   }
+
+  /** A dead socket can stay open after the network drops, so it closes now. */
+  private readonly onOffline = () => {
+    if (this.stopped) return;
+    clearTimeout(this.retryTimer);
+    this.closeSocket();
+  };
+
+  /** A device that comes back online skips the rest of the backoff wait. */
+  private readonly onOnline = () => {
+    if (this.socket || this.stopped) return;
+    clearTimeout(this.retryTimer);
+    this.attempt = 0;
+    void this.connect();
+  };
 }

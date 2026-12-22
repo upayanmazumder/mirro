@@ -69,3 +69,24 @@ test("edits made offline merge with edits made online", async ({ browser }) => {
     await expectReplica(page, boardId, merged);
   }
 });
+
+test("the board shows offline within a second of the network dropping", async ({
+  browser,
+}) => {
+  const a = await person(browser, "Ana");
+  const boardId = await a.api.board(await a.api.workspace());
+  await openBoard(a.page, boardId);
+  const offline = a.page.getByRole("status").filter({ hasText: "offline" });
+  await expect(
+    a.page.getByRole("status").filter({ hasText: "Saved" }),
+  ).toBeVisible();
+
+  // The test leaves the socket open, as a real dropped network does.
+  await a.context.setOffline(true);
+  await expect(offline).toBeVisible({ timeout: 1_000 });
+  await addSticky(a.page, "written offline");
+
+  await a.context.setOffline(false);
+  await expect(offline).toHaveCount(0);
+  await expect.poll(async () => (await a.api.objects(boardId)).length).toBe(1);
+});
