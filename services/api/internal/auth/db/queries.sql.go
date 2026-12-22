@@ -326,7 +326,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 
 const linkGithubUser = `-- name: LinkGithubUser :one
 UPDATE users
-SET github_id = $2, avatar_url = COALESCE(avatar_url, $3)
+SET github_id = $2, avatar_url = COALESCE(avatar_url, $3), password_hash = NULL
 WHERE id = $1
 RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
 `
@@ -337,6 +337,7 @@ type LinkGithubUserParams struct {
 	AvatarUrl pgtype.Text
 }
 
+// Linking by email drops the password, because signup never proved who owns the email.
 func (q *Queries) LinkGithubUser(ctx context.Context, arg LinkGithubUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, linkGithubUser, arg.ID, arg.GithubID, arg.AvatarUrl)
 	var i User
@@ -365,6 +366,33 @@ func (q *Queries) RevokeSession(ctx context.Context, id pgtype.UUID) (int64, err
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeUserSessions = `-- name: RevokeUserSessions :many
+UPDATE sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) RevokeUserSessions(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, revokeUserSessions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const rotateRefreshToken = `-- name: RotateRefreshToken :exec

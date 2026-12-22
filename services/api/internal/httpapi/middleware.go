@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -36,6 +37,34 @@ func identify(next http.Handler) http.Handler {
 		w.Header().Set("X-Request-ID", id)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestIDKey{}, &requestMetadata{id: id})))
 	})
+}
+
+// clientAddress replaces RemoteAddr with the address in header when a proxy on a private
+// network sent the request. Production sits behind Traefik, which Cloudflare reaches on
+// public ranges only, and Cloudflare overwrites CF-Connecting-IP on every request.
+// A public peer cannot set the header, so its own socket address stays in use.
+func clientAddress(header string, next http.Handler) http.Handler {
+	if header == "" {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ip := forwardedClient(r, header); ip != nil {
+			r.RemoteAddr = net.JoinHostPort(ip.String(), "0")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func forwardedClient(r *http.Request, header string) net.IP {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	peer := net.ParseIP(host)
+	if peer == nil || !peer.IsPrivate() && !peer.IsLoopback() && !peer.IsLinkLocalUnicast() {
+		return nil
+	}
+	return net.ParseIP(strings.TrimSpace(r.Header.Get(header)))
 }
 
 func recoverPanic(logger *slog.Logger, next http.Handler) http.Handler {

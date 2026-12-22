@@ -76,10 +76,17 @@ VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
 RETURNING *;
 
 -- name: LinkGithubUser :one
+-- Linking by email drops the password, because signup never proved who owns the email.
 UPDATE users
-SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url'))
+SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), password_hash = NULL
 WHERE id = $1
 RETURNING *;
+
+-- name: RevokeUserSessions :many
+UPDATE sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL
+RETURNING id;
 
 -- name: UpdateGithubProfile :one
 UPDATE users

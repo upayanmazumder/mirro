@@ -87,19 +87,22 @@ func TestGithubSignInLinksExistingEmail(t *testing.T) {
 	}
 	var githubID int64
 	var name, storedEmail string
-	var passwordHash string
-	err = f.pool.QueryRow(t.Context(), "SELECT github_id, name, email, password_hash FROM users WHERE email = $1", email).Scan(&githubID, &name, &storedEmail, &passwordHash)
+	var noPassword bool
+	err = f.pool.QueryRow(t.Context(), "SELECT github_id, name, email, password_hash IS NULL FROM users WHERE email = $1", email).Scan(&githubID, &name, &storedEmail, &noPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if githubID != 999 || name != "Original Name" || storedEmail != email {
-		t.Fatalf("github_id=%d name=%q email=%q", githubID, name, storedEmail)
+	if githubID != 999 || name != "Original Name" || storedEmail != email || !noPassword {
+		t.Fatalf("github_id=%d name=%q email=%q noPassword=%v", githubID, name, storedEmail, noPassword)
 	}
-	if valid, verifyErr := VerifyPassword(password, passwordHash); verifyErr != nil || !valid {
-		t.Fatalf("password changed valid=%v err=%v", valid, verifyErr)
+	if _, err = f.login(email, password, uniqueIP()); !isCode(err, "invalid_credentials") {
+		t.Fatalf("password login after link err=%v", err)
 	}
-	if _, err = f.login(email, password, uniqueIP()); err != nil {
-		t.Fatal(err)
+	if _, err = f.service.Resolve(t.Context(), "Bearer "+signup.Body.AccessToken); err == nil {
+		t.Fatal("session from before the link still resolves")
+	}
+	if _, err = f.service.Resolve(t.Context(), "Bearer "+session.AccessToken); err != nil {
+		t.Fatalf("github session err=%v", err)
 	}
 	var users int
 	if err = f.pool.QueryRow(t.Context(), "SELECT count(*) FROM users WHERE github_id = 999").Scan(&users); err != nil || users != 1 {

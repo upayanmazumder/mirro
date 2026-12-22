@@ -261,7 +261,8 @@ func TestSignupRecordsClientDetails(t *testing.T) {
 	f := newFixture(t)
 	r := httptest.NewRequest(http.MethodPost, "/api/auth/signup", nil)
 	r.Header.Set("User-Agent", strings.Repeat("a", 1000))
-	r.Header.Set("X-Forwarded-For", "203.0.113.5, 10.0.0.1")
+	r.Header.Set("X-Forwarded-For", "198.51.100.77")
+	r.RemoteAddr = "203.0.113.5:1234"
 	body := apigen.SignupInput{Email: types.Email(uniqueEmail("meta")), Password: "supersecret-password", Name: "Meta"}
 	response, err := f.handler.Signup(WithRequest(t.Context(), r), apigen.SignupRequestObject{Body: &body})
 	if err != nil {
@@ -283,7 +284,7 @@ func TestClientIPAndTruncate(t *testing.T) {
 		remote, xff, want string
 	}{
 		{"198.51.100.1:443", "", "198.51.100.1"},
-		{"198.51.100.1:443", "203.0.113.9, 10.0.0.1", "203.0.113.9"},
+		{"198.51.100.1:443", "203.0.113.9, 10.0.0.1", "198.51.100.1"},
 		{"198.51.100.1:443", "not-an-ip", "198.51.100.1"},
 		{"198.51.100.1", "", "198.51.100.1"},
 		{"garbage", "", ""},

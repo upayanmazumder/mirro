@@ -2,6 +2,8 @@
 use anyhow::{Result, bail, ensure};
 const DIGITS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const SMALLEST: &str = "A00000000000000000000000000";
+/// Longest order key Mirro stores. Generated keys stay far shorter.
+pub(crate) const MAX_ORDER_KEY: usize = 256;
 
 fn integer_len(head: u8) -> Result<usize> {
     match head {
@@ -60,43 +62,48 @@ fn step(key: &str, up: bool) -> Option<String> {
     bytes.resize(len, if up { b'0' } else { b'z' });
     String::from_utf8(bytes).ok()
 }
-fn midpoint(a: &str, b: Option<&str>) -> Result<String> {
-    ensure!(
-        !a.ends_with('0') && b.is_none_or(|b| !b.ends_with('0') && a < b),
-        "invalid midpoint"
-    );
-    if let Some(b) = b {
-        let n = b
-            .bytes()
-            .enumerate()
-            .take_while(|(i, c)| a.as_bytes().get(*i).copied().unwrap_or(b'0') == *c)
-            .count();
-        if n > 0 {
-            return Ok(format!(
-                "{}{}",
-                &b[..n],
-                midpoint(a.get(n..).unwrap_or(""), Some(&b[n..]))?
-            ));
+/// Iterative form of the reference midpoint. Each step of the reference recursion
+/// appends a prefix and continues on the remaining digits, so a loop keeps stack use
+/// constant for any key length.
+fn midpoint(mut a: &str, mut b: Option<&str>) -> Result<String> {
+    let mut out = String::new();
+    loop {
+        ensure!(
+            !a.ends_with('0') && b.is_none_or(|b| !b.ends_with('0') && a < b),
+            "invalid midpoint"
+        );
+        if let Some(upper) = b {
+            let n = upper
+                .bytes()
+                .enumerate()
+                .take_while(|(i, c)| a.as_bytes().get(*i).copied().unwrap_or(b'0') == *c)
+                .count();
+            if n > 0 {
+                out.push_str(&upper[..n]);
+                a = a.get(n..).unwrap_or("");
+                b = Some(&upper[n..]);
+                continue;
+            }
         }
+        let da = a.bytes().next().map_or(0, digit);
+        let db = b.and_then(|b| b.bytes().next()).map_or(62, digit);
+        if db - da > 1 {
+            out.push(char::from(DIGITS[(da + db).div_ceil(2)]));
+            return Ok(out);
+        }
+        if let Some(upper) = b.filter(|b| b.len() > 1) {
+            out.push_str(&upper[..1]);
+            return Ok(out);
+        }
+        out.push(char::from(DIGITS[da]));
+        a = a.get(1..).unwrap_or("");
+        b = None;
     }
-    let da = a.bytes().next().map_or(0, digit);
-    let db = b.and_then(|b| b.bytes().next()).map_or(62, digit);
-    if db - da > 1 {
-        return Ok(char::from(DIGITS[(da + db).div_ceil(2)]).to_string());
-    }
-    if let Some(b) = b.filter(|b| b.len() > 1) {
-        return Ok(b[..1].to_owned());
-    }
-    Ok(format!(
-        "{}{}",
-        char::from(DIGITS[da]),
-        midpoint(a.get(1..).unwrap_or(""), None)?
-    ))
 }
 
-/// Report whether an order key matches the base-62 format.
+/// Report whether an order key matches the base-62 format and the length cap.
 pub(crate) fn is_valid(key: &str) -> bool {
-    integer(key).is_ok()
+    key.len() <= MAX_ORDER_KEY && integer(key).is_ok()
 }
 
 /// Generate a default base-62 key between two existing keys or open bounds.
@@ -170,5 +177,19 @@ mod tests {
             assert!(generate_key_between(Some(key), None).is_err());
         }
         Ok(())
+    }
+    #[test]
+    fn very_long_keys_do_not_exhaust_the_stack() -> Result<()> {
+        let top = "z".repeat(200_000);
+        let above = generate_key_between(Some(&top), None)?;
+        assert!(above > top);
+        let below = generate_key_between(None, Some(&top))?;
+        assert!(below < top);
+        Ok(())
+    }
+    #[test]
+    fn keys_over_the_cap_are_invalid() {
+        assert!(is_valid(&format!("a0{}", "V".repeat(MAX_ORDER_KEY - 2))));
+        assert!(!is_valid(&format!("a0{}", "V".repeat(MAX_ORDER_KEY - 1))));
     }
 }

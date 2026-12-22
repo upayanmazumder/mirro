@@ -19,7 +19,6 @@ pub(super) const MAX_COORDINATE: f64 = 10_000_000.0;
 pub(super) const MAX_ROTATION: f64 = 10_000_000.0;
 const MAX_TEXT: usize = 10_000;
 const MAX_ID: usize = 128;
-const MAX_ORDER_KEY: usize = 256;
 const MAX_STYLE_TEXT: usize = 100;
 const MIN_FONT_SIZE: f64 = 1.0;
 const MAX_FONT_SIZE: f64 = 1_000.0;
@@ -48,7 +47,7 @@ pub(super) fn validate_parent(parent: &str) -> Result<(), StoreError> {
 }
 
 pub(super) fn validate_order_key(z: &str) -> Result<(), StoreError> {
-    if z.is_empty() || z.len() > MAX_ORDER_KEY || !fractional_index::is_valid(z) {
+    if !fractional_index::is_valid(z) {
         return Err(invalid());
     }
     Ok(())

@@ -116,6 +116,13 @@ config:
     dev_default: http://localhost:5173
     prod_default: https://mirro.upayan.dev
     description: Comma-separated exact allowed origins.
+  - name: MIRRO_CLIENT_IP_HEADER
+    services:
+      - api
+    secret: false
+    dev_default: ""
+    prod_default: CF-Connecting-IP
+    description: Header that holds the client address. The API reads it only from a private peer. Empty uses the socket address.
   - name: MIRRO_METRICS_ADDR
     services:
       - api
