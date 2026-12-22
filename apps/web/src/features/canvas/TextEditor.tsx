@@ -28,7 +28,12 @@ export function TextEditor({ doc, scene, store }: TextEditorProps) {
   const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    field.current?.focus();
+    const element = field.current;
+    if (element === null) return;
+    element.focus();
+    // A textarea starts with the caret at the start, so typing would go in front of the text.
+    const end = element.value.length;
+    element.setSelectionRange(end, end);
   }, [editing]);
 
   if (

@@ -10,8 +10,6 @@ interface SessionBannersProps {
   doc: Y.Doc;
   userId: string;
   canEdit: boolean;
-  /** True while another banner sits at the top, such as following someone or a result from Mo, so these move below it. */
-  lowered?: boolean;
 }
 
 const pill =
@@ -30,11 +28,7 @@ function useNow(running: boolean): number {
   return now;
 }
 
-function VotingBanner({
-  doc,
-  userId,
-  canEdit,
-}: Omit<SessionBannersProps, "lowered">) {
+function VotingBanner({ doc, userId, canEdit }: SessionBannersProps) {
   const { voting, left } = useVoting(doc, userId);
   if (voting === null) return null;
   if (voting.revealed)
@@ -118,22 +112,15 @@ function TimerPill({
   );
 }
 
-/** The vote banner and the timer pill, at the top center of the canvas. Everyone sees them. */
-export function SessionBanners({
-  doc,
-  userId,
-  canEdit,
-  lowered = false,
-}: SessionBannersProps) {
+/** The vote banner and the timer pill. Everyone sees them. The canvas stacks them at the top center. */
+export function SessionBanners({ doc, userId, canEdit }: SessionBannersProps) {
   const timer = useTimer(doc);
   return (
-    <div
-      className={`pointer-events-none absolute left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-2 @max-3xl:max-w-[calc(100%-1.5rem)] ${lowered ? "top-16 @max-3xl:top-28" : "top-3 @max-3xl:top-16"}`}
-    >
+    <>
       <VotingBanner doc={doc} userId={userId} canEdit={canEdit} />
       {timer === null ? null : (
         <TimerPill doc={doc} timer={timer} canEdit={canEdit} />
       )}
-    </div>
+    </>
   );
 }

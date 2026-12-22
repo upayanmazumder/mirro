@@ -13,11 +13,16 @@ interface ZoomControlsProps {
   onFit: () => void;
 }
 
+/**
+ * The zoom controls sit at the bottom right. The tool dock is 588 px wide for people who can edit, and it stays centered,
+ * so the two clear each other only when the canvas is about 980 px wide or more (measured at 320 to 2560 px).
+ * Below 63rem the controls move up above the dock. The minimap uses the same width to stay above them.
+ */
 export function ZoomControls({ zoom, onZoom, onFit }: ZoomControlsProps) {
   return (
     <Group
       aria-label="Zoom"
-      className="rounded-card border-line bg-surface shadow-float absolute end-3 bottom-3 z-10 flex items-center gap-0.5 border p-1 @max-4xl:bottom-[4.25rem]"
+      className="rounded-card border-line bg-surface shadow-float absolute end-3 bottom-3 z-10 flex items-center gap-0.5 border p-1 @max-[63rem]:bottom-[4.5rem]"
     >
       <Tooltip label="Zoom out">
         <Button

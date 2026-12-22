@@ -276,7 +276,7 @@ export function Minimap({ scene, store, host }: MinimapProps) {
 
   if (!shown)
     return (
-      <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 border p-1 @max-4xl:bottom-32">
+      <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 border p-1 @max-[63rem]:bottom-[8.25rem]">
         <Tooltip label="Show map" placement="start">
           <Button
             variant="quiet"
@@ -290,7 +290,7 @@ export function Minimap({ scene, store, host }: MinimapProps) {
       </div>
     );
   return (
-    <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 overflow-hidden border @max-4xl:bottom-32">
+    <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 overflow-hidden border @max-[63rem]:bottom-[8.25rem]">
       <p id={help} hidden>
         Click or drag on the map to move the view there. Press the arrow keys to
         move the view. Hold Shift to move it farther.

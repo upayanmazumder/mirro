@@ -36,6 +36,8 @@ export interface MenuAnchor {
   x: number;
   y: number;
   onObject: boolean;
+  /** True when the keyboard opened the menu over empty space, so the point is only the middle of the view. */
+  atMiddle?: boolean;
 }
 
 const isMac =
@@ -84,7 +86,8 @@ function selectionAnchor(
     selection.flatMap((id) => scene.get(id) ?? []),
     camera,
   );
-  if (box === null) return { x: width / 2, y: height / 2, onObject: false };
+  if (box === null)
+    return { x: width / 2, y: height / 2, onObject: false, atMiddle: true };
   return {
     x: Math.min(Math.max(box.x + box.w, 0), width),
     y: Math.min(Math.max(box.y, 0), height),
@@ -196,7 +199,13 @@ export function ContextMenu({
     lock: () => setLocked(doc, selection, locking),
     comment: () => onComment?.(anchor),
     delete: () => deleteSelection({ doc, scene, store, announce }),
-    note: () => placeShape({ doc, scene, store, userId }, "sticky", at()),
+    note: () =>
+      placeShape(
+        { doc, scene, store, userId },
+        "sticky",
+        at(),
+        anchor.atMiddle === true,
+      ),
     all: () => store.getState().select(scene.all().map((object) => object.id)),
     fit: onFit,
     vote: () => voteFor?.votes.cast(voteFor.id, false),

@@ -31,6 +31,7 @@ import { setLocked, setStyle } from "./commands";
 import { editable, screenBox, sharedStyle } from "./selection-style";
 import type { CanvasSession } from "./session";
 import { EDGE, toolbarTop } from "./toolbar-place";
+import { useStackBox } from "./useStackBox";
 
 const TEXT_SIZES = [
   { id: 14, label: "S", name: "Small text" },
@@ -49,6 +50,8 @@ const LINE_WIDTHS = [
   { id: 4, name: "Medium line" },
   { id: 8, name: "Thick line" },
 ] as const;
+
+const NO_STACK: RefObject<HTMLElement | null> = { current: null };
 
 const toggleClass =
   "rounded-control text-ink hovered:bg-paper selected:bg-accent-soft selected:font-bold pressed:scale-[.96] grid size-8 place-items-center text-sm transition-[transform,background-color] duration-(--dur-fast) pointer-coarse:size-11";
@@ -108,6 +111,8 @@ interface SelectionToolbarProps {
   onComment?: (at: Point) => void;
   /** Opens the context menu of the selection at the point. */
   onMore: (at: Point) => void;
+  /** The banners at the top center. The toolbar flips below the selection rather than cover them. */
+  stack?: RefObject<HTMLElement | null>;
   /** Renders the reaction control for the selected sticky notes. Without it the toolbar has none. */
   react?: (ids: readonly string[]) => ReactNode;
   /**
@@ -134,6 +139,7 @@ export function SelectionToolbar({
   selection,
   onComment,
   onMore,
+  stack,
   react,
   reserve,
 }: SelectionToolbarProps) {
@@ -144,6 +150,7 @@ export function SelectionToolbar({
   const size = useSize(bar);
   const room = useSize(host);
   const dragging = usePointerDown(host);
+  const banners = useStackBox(host, stack ?? NO_STACK);
   const chosen = new Set(selection);
   const objects = all.filter((object) => chosen.has(object.id));
   const box = screenBox(objects, camera);
@@ -167,12 +174,6 @@ export function SelectionToolbar({
         : (object.y + object.h - camera.y) * camera.zoom + extent;
     }),
   );
-  const top = toolbarTop({
-    top: box.y,
-    bottom: box.y + box.h,
-    reach,
-    height,
-  });
   const half = size.width / 2;
   const middle = box.x + box.w / 2;
   const left =
@@ -182,6 +183,14 @@ export function SelectionToolbar({
           Math.max(middle, half + EDGE),
           Math.max(half + EDGE, room.width - half - EDGE),
         );
+  const top = toolbarTop({
+    top: box.y,
+    bottom: box.y + box.h,
+    reach,
+    height,
+    span: { left: left - half, right: left + half },
+    avoid: banners,
+  });
 
   const groups: ReactNode[] = [];
   if (fills.length > 0)
