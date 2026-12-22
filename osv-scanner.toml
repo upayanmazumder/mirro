@@ -7,3 +7,8 @@ reason = "Maintenance advisory only. yrs 0.28 requires smallstr and has no repla
 id = "RUSTSEC-2026-0543"
 effectiveUntil = 2027-03-21
 reason = "Maintenance advisory only. chrono is a disabled optional serde_with dependency recorded in Cargo.lock and is absent from cargo tree --target all."
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+effectiveUntil = 2027-03-21
+reason = "No fixed Pillow release exists. Pillow is a transitive AI worker dependency, and the worker never calls ImageMath divide or modulo."
