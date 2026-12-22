@@ -38,6 +38,25 @@ describe("watchRemoteChanges", () => {
     stop();
   });
 
+  it("stays quiet about the first sync, then announces later changes", () => {
+    const doc = new Y.Doc();
+    const announce = vi.fn();
+    let synced = false;
+    const stop = watchRemoteChanges(doc, announce, () => synced);
+    const server = new Y.Doc();
+    createObject(server, rect, { createdBy: USER });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(server), "server");
+    vi.advanceTimersByTime(ANNOUNCE_MS);
+    expect(announce).not.toHaveBeenCalled();
+
+    synced = true;
+    createObject(server, rect, { createdBy: USER });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(server), "server");
+    vi.advanceTimersByTime(ANNOUNCE_MS);
+    expect(announce).toHaveBeenLastCalledWith("Other people added 1 object.");
+    stop();
+  });
+
   it("ignores local edits", () => {
     const doc = new Y.Doc();
     const announce = vi.fn();

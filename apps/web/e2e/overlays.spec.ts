@@ -54,9 +54,17 @@ test("the tool dock and the zoom controls never cover each other", async ({
   for (const state of ["open", "closed"] as const) {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
-      if (state === "closed" && (await panel("Close").count()) > 0)
+      // The layout switches one frame after a resize. Until then the old panel button is still there.
+      // The e2e TypeScript lib has no Promise.withResolvers, so this uses the executor form.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      if (state === "closed" && (await panel("Close").isVisible()))
         await panel("Close").click();
-      if (state === "open" && (await panel("Open").count()) > 0)
+      if (state === "open" && (await panel("Open").isVisible()))
         await panel("Open").click();
       const where = `${width}x${height} with the panel ${state}`;
       const canvasBox = await boxOf(canvas(page));
@@ -179,9 +187,12 @@ test("a new note goes to the middle without covering the one before it, and neve
     ).toBeVisible();
   }
 
+  // A note reaches the server before its text does, so wait for both texts.
   await expect
-    .poll(async () => (await owner.api.objects(boardId)).length)
-    .toBe(3);
+    .poll(async () =>
+      (await owner.api.objects(boardId)).map((object) => object.text).sort(),
+    )
+    .toEqual(["Far away", "One", "Two"]);
   const objects = await owner.api.objects(boardId);
   const one = objects.find((object) => object.text === "One");
   const two = objects.find((object) => object.text === "Two");

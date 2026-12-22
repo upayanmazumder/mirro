@@ -33,11 +33,13 @@ function isRemote(origin: unknown): boolean {
 
 /**
  * Calls `announce` with a summary of the changes that other people make.
- * Returns a function that stops watching.
+ * `ready` stays false until the board has synced once, because the first sync
+ * brings the board as it was, not news. Returns a function that stops watching.
  */
 export function watchRemoteChanges(
   doc: Y.Doc,
   announce: (message: string) => void,
+  ready: () => boolean = () => true,
 ): () => void {
   const objects = objectsMap(doc);
   const added = new Set<string>();
@@ -61,7 +63,7 @@ export function watchRemoteChanges(
     events: Y.YEvent<Y.AbstractType<unknown>>[],
     transaction: Y.Transaction,
   ) => {
-    if (!isRemote(transaction.origin)) return;
+    if (!isRemote(transaction.origin) || !ready()) return;
     for (const event of events) {
       if (event.target === objects) {
         for (const [id, change] of event.changes.keys) {
