@@ -1,5 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
+import { Analytics } from "@vercel/analytics/react";
 import { useEffect } from "react";
 import { session } from "../features/auth/session";
 import { Toasts } from "../ui/Toasts";
@@ -24,6 +25,7 @@ export function App({ queryClient, router }: AppProps) {
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       <Toasts />
+      <Analytics />
     </QueryClientProvider>
   );
 }
