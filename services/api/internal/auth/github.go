@@ -13,8 +13,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
@@ -90,7 +92,7 @@ func upsertGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity gi
 	}
 	user, err = q.GetUserByEmail(ctx, identity.Email)
 	if err == nil {
-		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := linkGithubUser(ctx, tx, q, user, githubID, avatar)
 		return linked, false, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -126,10 +128,33 @@ func createGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity gi
 		if findErr != nil {
 			return db.User{}, false, findErr
 		}
-		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := linkGithubUser(ctx, tx, q, user, githubID, avatar)
 		return linked, false, err
 	}
 	return db.User{}, false, err
+}
+
+// linkGithubUser attaches a GitHub identity to an account found by email.
+// GitHub verified the email, but password signup did not. The link removes the password
+// and ends every existing session, so only the verified owner keeps access.
+func linkGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User, githubID pgtype.Int8, avatar pgtype.Text) (db.User, error) {
+	linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+	if err != nil {
+		return db.User{}, err
+	}
+	revoked, err := q.RevokeUserSessions(ctx, user.ID)
+	if err != nil {
+		return db.User{}, err
+	}
+	for _, sid := range revoked {
+		if err = events.Publish(ctx, tx, sessionRevokedChannel, apigen.SessionRevokedEvent{
+			Sid:  uuidFrom(sid),
+			Type: apigen.SessionRevokedEventTypeSessionRevoked,
+		}); err != nil {
+			return db.User{}, err
+		}
+	}
+	return linked, nil
 }
 
 func (s *Service) githubRedirectURI() string {
