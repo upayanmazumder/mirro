@@ -1,5 +1,7 @@
-import { useMemo, useSyncExternalStore } from "react";
+import type { BoardObject } from "@mirro/board-model";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
+import { chipsExtent } from "./chips-layout";
 import { createDocStore, type DocStore } from "./docStore";
 import {
   readReactions,
@@ -65,5 +67,24 @@ export function useVoteState(doc: Y.Doc, userId: string, canVote: boolean) {
         (remove ? removeVote(doc, userId, id) : castVote(doc, userId, id)),
     }),
     [canVote, doc, snapshot, userId],
+  );
+}
+
+/**
+ * How far the reaction chips of a note reach below it on screen, for the selection toolbar to stay clear of them.
+ * It gives 0 for objects without chips.
+ */
+export function useChipsReserve(doc: Y.Doc, userId: string) {
+  const reactions = useObjectReactions(doc, userId);
+  return useCallback(
+    (object: BoardObject, zoom: number) =>
+      object.type === "sticky"
+        ? chipsExtent(
+            reactions.get(object.id)?.length ?? 0,
+            object.w * zoom,
+            zoom,
+          )
+        : 0,
+    [reactions],
   );
 }

@@ -115,7 +115,7 @@ test("a one minute timer counts down for everyone and ends with Time's up", asyn
 
   await owner.page.getByRole("button", { name: "Timer" }).click();
   await owner.page.getByText("1 min", { exact: true }).click();
-  await owner.page.getByRole("button", { name: "Start" }).click();
+  await owner.page.getByRole("button", { name: "Start timer" }).click();
   for (const { page } of [owner, guest])
     await expect(page.getByRole("timer", { name: "Time left" })).toHaveText(
       /^(1:00|0:5\d)$/,
@@ -152,6 +152,18 @@ test("a reaction on a note shows as a chip for everyone and toggles off", async 
   await expect(
     chips(guest.page).getByRole("button", { name: "Heart, 1" }),
   ).toHaveAttribute("aria-pressed", "false");
+
+  // Alpha sits near the top, so its toolbar opens below it. It starts under the chips and stays on one row.
+  await expect(
+    chips(owner.page).getByRole("button", { name: "Heart, 1" }),
+  ).toBeVisible();
+  const toolbar = await owner.page
+    .getByRole("toolbar", { name: "Selection tools" })
+    .boundingBox();
+  const row = await chips(owner.page).boundingBox();
+  if (toolbar === null || row === null) throw new Error("A box is missing.");
+  expect(toolbar.y).toBeGreaterThanOrEqual(row.y + row.height);
+  expect(toolbar.height).toBeLessThan(60);
 
   await chips(guest.page).getByRole("button", { name: "Heart, 1" }).click();
   await expect(

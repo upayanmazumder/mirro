@@ -59,7 +59,7 @@ function VotingBanner({
       <p role="status" className="text-sm font-bold">
         {canEdit
           ? `Voting: ${left} of ${voting.perPerson} votes left`
-          : "Voting is on. Your team is placing votes."}
+          : "Voting is on. Only editors can vote."}
       </p>
       {canEdit ? (
         <Button
@@ -111,7 +111,7 @@ function TimerPill({
           className="rounded-full"
           onPress={() => stopTimer(doc)}
         >
-          Stop
+          Stop timer
         </Button>
       ) : null}
     </div>
@@ -128,7 +128,7 @@ export function SessionBanners({
   const timer = useTimer(doc);
   return (
     <div
-      className={`pointer-events-none absolute left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-2 @max-3xl:max-w-[calc(100%-1.5rem)] ${lowered ? "top-16 @max-3xl:top-28" : "top-3"}`}
+      className={`pointer-events-none absolute left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center gap-2 @max-3xl:max-w-[calc(100%-1.5rem)] ${lowered ? "top-16 @max-3xl:top-28" : "top-3 @max-3xl:top-16"}`}
     >
       <VotingBanner doc={doc} userId={userId} canEdit={canEdit} />
       {timer === null ? null : (
