@@ -76,14 +76,16 @@ export function WorkspaceAppearance({ workspaceId }: { workspaceId: string }) {
           This is how the workspace shows in lists and menus.
         </p>
       </div>
-      <TextField
-        label="Icon (optional)"
-        name="icon"
-        description="One emoji, or leave empty to show initials."
-        autoComplete="off"
-        value={icon}
-        onChange={setIcon}
-      />
+      <div className="max-w-sm">
+        <TextField
+          label="Icon (optional)"
+          name="icon"
+          description="One emoji, or leave empty to show initials."
+          autoComplete="off"
+          value={icon}
+          onChange={setIcon}
+        />
+      </div>
       <div className="flex flex-col gap-1.5">
         <span className="font-bold">Color</span>
         <ColorSwatches

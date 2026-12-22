@@ -6,7 +6,10 @@ async function seriousIssues(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter(({ impact }) => impact === "serious" || impact === "critical")
-    .map(({ id, help }) => `${id}: ${help}`);
+    .map(
+      ({ id, help, nodes }) =>
+        `${id}: ${help} at ${nodes.map((node) => node.target.join(" ")).join(", ")}`,
+    );
 }
 
 test("the login page and a board have no serious axe issues", async ({

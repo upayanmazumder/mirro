@@ -12,7 +12,10 @@ import { WorkspaceIcon } from "./WorkspaceIcon";
 
 const NEW_WORKSPACE = "new-workspace";
 
-/** Moves between workspaces from any page. The button shows the open workspace when there is one. */
+/**
+ * Moves between workspaces from any page. The button shows the open workspace when there is one.
+ * Its name is the visible workspace name, and the menu role tells screen readers that it opens a list.
+ */
 export function WorkspaceSwitcher({ currentId }: { currentId?: string }) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -23,11 +26,7 @@ export function WorkspaceSwitcher({ currentId }: { currentId?: string }) {
   return (
     <>
       <MenuTrigger>
-        <Button
-          variant="quiet"
-          aria-label={current ? `${current.name}, switch workspace` : undefined}
-          className="max-w-[min(14rem,40vw)] px-2"
-        >
+        <Button variant="quiet" className="max-w-[min(14rem,40vw)] px-2">
           {current ? <WorkspaceIcon workspace={current} size={24} /> : null}
           <span className="truncate">{current?.name ?? "Workspaces"}</span>
           <ChevronsUpDown aria-hidden size={16} className="text-muted" />

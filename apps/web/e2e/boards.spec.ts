@@ -10,7 +10,11 @@ test("a board from a template gets a preview, shows as recent, and comes back af
   // The empty workspace offers New board twice: in the page header and in the empty state.
   await page.getByRole("button", { name: "New board" }).first().click();
   await page.getByLabel("Board name").fill("Team retro");
-  await page.getByRole("radio", { name: "Retrospective" }).check();
+  // React Aria hides the radio input under its tile, so the test presses the tile.
+  await page.getByText("Retrospective", { exact: true }).click();
+  await expect(
+    page.getByRole("radio", { name: "Retrospective" }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Create board" }).click();
   await expect(page).toHaveURL(/\/b\//);
   const boardId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
@@ -34,7 +38,10 @@ test("a board from a template gets a preview, shows as recent, and comes back af
   ).toBeVisible();
 
   await page.goto(`/w/${workspaceId}`);
-  const card = page.getByRole("listitem").filter({ hasText: "Team retro" });
+  const card = page
+    .getByRole("region", { name: "Boards" })
+    .getByRole("listitem")
+    .filter({ hasText: "Team retro" });
   await expect(card.locator("img")).toBeVisible();
   await page.getByRole("button", { name: "Options for Team retro" }).click();
   await page.getByRole("menuitem", { name: "Delete board" }).click();

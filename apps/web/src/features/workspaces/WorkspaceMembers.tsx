@@ -149,9 +149,11 @@ function AddMemberForm({
             : null
         }
       />
-      <Button type="submit" variant="primary" isPending={add.isPending}>
-        Add member
-      </Button>
+      <div>
+        <Button type="submit" variant="primary" isPending={add.isPending}>
+          Add member
+        </Button>
+      </div>
     </Form>
   );
 }
