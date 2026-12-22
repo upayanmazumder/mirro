@@ -29,6 +29,13 @@ export interface ExportInput {
   theme: Theme;
 }
 
+/** Grows the area around its center to the width-to-height ratio, so a fitted picture does not stretch. */
+export function fitToRatio(area: Rect, ratio: number): Rect {
+  const w = Math.max(area.w, area.h * ratio);
+  const h = w / ratio;
+  return { x: area.x - (w - area.w) / 2, y: area.y - (h - area.h) / 2, w, h };
+}
+
 /** Returns the box that holds every object with a margin, or null for an empty board. */
 export function exportArea(
   objects: readonly BoardObject[],

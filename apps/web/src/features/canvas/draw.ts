@@ -19,6 +19,21 @@ export interface Theme {
   dot: string;
 }
 
+/** Reads the theme colors that apply to the element, so a canvas matches the app theme. */
+export function readTheme(element: HTMLElement): Theme {
+  const style = getComputedStyle(element);
+  const color = (name: string, fallback: string) =>
+    style.getPropertyValue(`--color-${name}`).trim() || fallback;
+  return {
+    ink: color("ink", "#1f1b16"),
+    paper: color("paper", "#f6f3ec"),
+    surface: color("surface", "#fffdf8"),
+    accent: color("accent", "#c93a1e"),
+    line: color("line", "#e4ded2"),
+    dot: color("dot", "#d9d2c4"),
+  };
+}
+
 export const FONT_FAMILY = '"Atkinson Hyperlegible Next Variable", sans-serif';
 export const LINE_HEIGHT = 1.3;
 

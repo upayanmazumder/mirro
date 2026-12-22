@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useStore } from "zustand";
 import { AiPanel } from "../features/ai/AiPanel";
 import { BoardShell } from "../features/boards/BoardShell";
@@ -8,12 +9,14 @@ import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
+import { usePreviewUploader } from "../features/canvas/previewUploader";
 import {
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
+import { recordRecent } from "../lib/recent";
 import { useTitle } from "../lib/useTitle";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
@@ -33,6 +36,11 @@ function BoardPage() {
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
   const session = useCanvasSession(boardId, realtime?.doc);
+  const { name, workspace_id: workspaceId } = board;
+  useEffect(() => {
+    recordRecent({ id: boardId, name, workspaceId });
+  }, [boardId, name, workspaceId]);
+  usePreviewUploader(session, board);
   return (
     <BoardShell
       boardId={boardId}

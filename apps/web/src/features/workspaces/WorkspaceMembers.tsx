@@ -60,7 +60,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           .map((member) => (
             <li
               key={member.user.id}
-              className="rounded-control border-line bg-surface flex flex-wrap items-end gap-3 border p-3"
+              className="rounded-card border-line bg-surface shadow-paper flex flex-wrap items-end gap-3 border p-3"
             >
               <Avatar user={member.user} />
               <div className="flex min-w-0 flex-1 flex-col">

@@ -5,7 +5,7 @@ import {
 } from "react-aria-components";
 
 /** The sticky fills from the theme. Fills are paper colors, so they stay the same in dark mode. */
-const STICKY_FILLS = [
+export const STICKY_FILLS = [
   { name: "Butter", hex: "#FFE38A" },
   { name: "Tomato", hex: "#FFB4A2" },
   { name: "Mint", hex: "#B6E8C8" },

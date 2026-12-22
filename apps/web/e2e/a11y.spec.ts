@@ -9,7 +9,7 @@ async function seriousIssues(page: Page): Promise<string[]> {
     .map(({ id, help }) => `${id}: ${help}`);
 }
 
-test("the login page, the board list, and a board have no serious axe issues", async ({
+test("the login page and a board have no serious axe issues", async ({
   browser,
   page,
 }) => {
@@ -20,12 +20,37 @@ test("the login page, the board list, and a board have no serious axe issues", a
   const owner = await person(browser, "Owner");
   const workspaceId = await owner.api.workspace();
   const boardId = await owner.api.board(workspaceId);
-  await owner.page.goto(`/w/${workspaceId}`);
-  await expect(owner.page.getByLabel("Board name")).toBeVisible();
-  expect(await seriousIssues(owner.page)).toEqual([]);
-
   await openBoard(owner.page, boardId);
   expect(await seriousIssues(owner.page)).toEqual([]);
+});
+
+test("the home page and the workspace page have no serious axe issues in either theme", async ({
+  browser,
+}) => {
+  const owner = await person(browser, "Owner");
+  const workspaceId = await owner.api.workspace();
+  const boardId = await owner.api.board(workspaceId);
+  const { page } = owner;
+  // Opening the board first fills the recent boards on the home page.
+  await openBoard(page, boardId);
+
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (choice) => localStorage.setItem("mirro.theme", choice),
+      theme,
+    );
+    await page.goto("/");
+    await expect(
+      page
+        .getByRole("region", { name: "Recent boards" })
+        .getByRole("link", { name: "E2E board" }),
+    ).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+
+    await page.goto(`/w/${workspaceId}`);
+    await expect(page.getByRole("link", { name: "E2E board" })).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+  }
 });
 
 test("the keyboard alone can add, select, move, and undo a sticky note", async ({
