@@ -26,6 +26,8 @@ Refresh and logout require an allowed `Origin`, or they return 403 `csrf_origin_
 
 The resolver accepts a bearer JWT with three dot-separated segments, or an `mro_` API token.
 It reads the session row on every request, so a revoked or expired session fails at once.
+GitHub sign-in links to an existing account when the verified GitHub email matches.
+Password signup does not verify email, so the link removes the password and revokes every earlier session.
 Roles never appear in access tokens. `authz.Authorize` reads the membership rows for each board request.
 The web client refreshes when the token has 60 seconds or less left, retries one `token_expired` response, and coordinates refresh across tabs with `navigator.locks` and `BroadcastChannel`.
 A Vercel preview is cross-site to the API, so the Strict refresh cookie does not flow. Previews keep the access token in memory only.
