@@ -13,33 +13,16 @@ use yrs::{
 
 impl BoardActor {
     pub(super) async fn frame(&mut self, id: Uuid, messages: Vec<Message>) -> anyhow::Result<()> {
-        let Some(connection) = self.connections.get_mut(&id) else {
+        ensure_one_request_each(&messages)?;
+        if !self.allow_state_request(id, &messages) {
             return Ok(());
-        };
-        let denied = !connection.claims.can_edit()
-            && messages.iter().any(|m| {
-                matches!(
-                    m,
-                    Message::Sync(SyncMessage::SyncStep2(_) | SyncMessage::Update(_))
-                )
-            });
-        let close = denied && connection.limits.read_only();
-        if denied {
-            self.send(
-                id,
-                Output::Binary(protocol::error(errors::READ_ONLY).into()),
-            );
-            if close {
-                self.send(
-                    id,
-                    Output::Close(
-                        errors::READ_ONLY.ws_close.unwrap_or(4403),
-                        errors::READ_ONLY.code,
-                    ),
-                );
-            }
         }
+        let denied = self.deny_writes(id, &messages);
         for message in messages {
+            // A connection dropped mid-frame (for example a full queue) gets no more work.
+            if !self.connections.contains_key(&id) {
+                return Ok(());
+            }
             match message {
                 Message::Sync(SyncMessage::SyncStep2(data) | SyncMessage::Update(data)) => {
                     if denied {
@@ -106,6 +89,62 @@ impl BoardActor {
         }
         Ok(())
     }
+    /// Answers a viewer's write with `read_only` and closes after repeated tries.
+    /// Returns true when the frame's writes must be skipped.
+    fn deny_writes(&mut self, id: Uuid, messages: &[Message]) -> bool {
+        let Some(connection) = self.connections.get_mut(&id) else {
+            return false;
+        };
+        let denied = !connection.claims.can_edit()
+            && messages.iter().any(|m| {
+                matches!(
+                    m,
+                    Message::Sync(SyncMessage::SyncStep2(_) | SyncMessage::Update(_))
+                )
+            });
+        if !denied {
+            return false;
+        }
+        let close = connection.limits.read_only();
+        self.send(
+            id,
+            Output::Binary(protocol::error(errors::READ_ONLY).into()),
+        );
+        if close {
+            self.send(
+                id,
+                Output::Close(
+                    errors::READ_ONLY.ws_close.unwrap_or(4403),
+                    errors::READ_ONLY.code,
+                ),
+            );
+        }
+        true
+    }
+    /// Full-state replies encode the whole board, so a connection gets a small budget of them.
+    /// Returns false and closes the connection when it is gone or over budget.
+    fn allow_state_request(&mut self, id: Uuid, messages: &[Message]) -> bool {
+        let Some(connection) = self.connections.get_mut(&id) else {
+            return false;
+        };
+        let asks_state = messages.iter().any(|m| {
+            matches!(
+                m,
+                Message::Sync(SyncMessage::SyncStep1(_)) | Message::AwarenessQuery
+            )
+        });
+        if !asks_state || connection.limits.state_request() {
+            return true;
+        }
+        let error = errors::RATE_LIMITED;
+        self.send(id, Output::Binary(protocol::error(error).into()));
+        self.send(
+            id,
+            Output::Close(error.ws_close.unwrap_or(4429), error.code),
+        );
+        self.leave(id);
+        false
+    }
     pub(super) fn send(&mut self, id: Uuid, message: Output) {
         if self
             .connections
@@ -150,4 +189,15 @@ impl BoardActor {
             self.metrics.connections.dec();
         }
     }
+}
+
+/// Each state request encodes the whole document, so a frame may carry one of each.
+fn ensure_one_request_each(messages: &[Message]) -> anyhow::Result<()> {
+    let count = |wanted: fn(&Message) -> bool| messages.iter().filter(|m| wanted(m)).count();
+    anyhow::ensure!(
+        count(|m| matches!(m, Message::Sync(SyncMessage::SyncStep1(_)))) <= 1
+            && count(|m| matches!(m, Message::AwarenessQuery)) <= 1,
+        "frame repeats a state request"
+    );
+    Ok(())
 }

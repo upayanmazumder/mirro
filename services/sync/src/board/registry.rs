@@ -1,5 +1,5 @@
 use super::{
-    actor::{BoardActor, Command, Output},
+    actor::{BoardActor, Command, Outbox},
     changeset::{ApplyResult, RevertResult},
 };
 use crate::{
@@ -37,7 +37,7 @@ impl BoardHandle {
         &self,
         id: Uuid,
         claims: Claims,
-        output: mpsc::Sender<Output>,
+        output: Outbox,
     ) -> Result<(), StoreError> {
         self.request(|reply| Command::Join {
             id,
