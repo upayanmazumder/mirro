@@ -148,13 +148,24 @@ export function BoardCanvas({
     [],
   );
 
+  // The first sync loads the board as it was, so only changes after it are announced.
+  // A canvas without a realtime connection has nothing to wait for.
+  const hasSynced = useRef(synced !== false);
+  useEffect(() => {
+    if (synced === true) hasSynced.current = true;
+  }, [synced]);
+
   useEffect(() => {
     const element = host.current;
     if (element === null || base.current === null || top.current === null)
       return;
     const disconnect = scene.connect();
     const disconnectUndo = undo.connect();
-    const stopAnnouncer = watchRemoteChanges(doc, announce);
+    const stopAnnouncer = watchRemoteChanges(
+      doc,
+      announce,
+      () => hasSynced.current,
+    );
     const renderer = new Renderer(
       base.current,
       top.current,
