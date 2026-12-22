@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,7 +17,20 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
+// reservedEmailDomain and its subdomains belong to system and eval accounts. Signup must not
+// claim them, or a system account would attach to a user-held password and eval cleanup
+// would treat a real account as an eval account.
+const reservedEmailDomain = "mirro.local"
+
+func isReservedEmail(email string) bool {
+	_, domain, _ := strings.Cut(strings.ToLower(email), "@")
+	return domain == reservedEmailDomain || strings.HasSuffix(domain, "."+reservedEmailDomain)
+}
+
 func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta RequestMeta) (SessionResult, error) {
+	if isReservedEmail(string(input.Email)) {
+		return SessionResult{}, apperr.ValidationError()
+	}
 	if err := s.checkSignupLimit(ctx, meta.IP); err != nil {
 		return SessionResult{}, err
 	}

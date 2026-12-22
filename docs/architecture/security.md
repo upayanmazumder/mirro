@@ -38,6 +38,7 @@ The per-email limit skips an IP where the account signed up or signed in during 
 Signup is limited to 60 attempts per minute per IP.
 Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
+Signup rejects the reserved `mirro.local` domain and its subdomains. System accounts such as Mirro AI and eval accounts use them. Seeding removes any password or GitHub link from a system account.
 
 ## Realtime tickets
 

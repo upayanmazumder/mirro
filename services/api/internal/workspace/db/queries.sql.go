@@ -347,7 +347,7 @@ const upsertSystemUser = `-- name: UpsertSystemUser :one
 INSERT INTO users (email, name, is_system)
 VALUES ($1, $2, true)
 ON CONFLICT (email) DO UPDATE
-SET name = EXCLUDED.name, is_system = true
+SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL
 RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
 `
 
@@ -356,6 +356,7 @@ type UpsertSystemUserParams struct {
 	Name  string
 }
 
+// A system account never signs in, so any credentials on a matching row are removed.
 func (q *Queries) UpsertSystemUser(ctx context.Context, arg UpsertSystemUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, upsertSystemUser, arg.Email, arg.Name)
 	var i User
