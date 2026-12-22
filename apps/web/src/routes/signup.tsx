@@ -18,6 +18,7 @@ function SignupPage() {
   return (
     <AuthPage
       title="Create an account"
+      heading="Create your account"
       footer={
         <>
           You have an account?{" "}

@@ -37,6 +37,17 @@ describe("LoginForm", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("fills the demo account, says it is shared, and focuses Sign in", async () => {
+    renderWithProviders(<LoginForm next="/" demo />);
+    const button = await screen.findByRole("button", { name: "Sign in" });
+    expect(screen.getByLabelText("Email")).toHaveValue("editor@mirro.demo");
+    expect(screen.getByLabelText("Password")).toHaveValue("mirro-demo-2026");
+    expect(
+      screen.getByText("This is a shared demo account."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
   it("shows field errors, links them to the inputs, and focuses the first invalid field", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);

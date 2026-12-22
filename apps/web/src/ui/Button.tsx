@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -23,6 +24,7 @@ export type ButtonProps = AriaButtonProps & {
   size?: Size;
   /** A square button that holds only an icon. It still needs an aria-label. */
   isIconOnly?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({

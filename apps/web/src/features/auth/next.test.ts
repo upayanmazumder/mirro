@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNext } from "./next";
+import { nextSearch, safeNext } from "./next";
 
 describe("safeNext", () => {
   it.each([
@@ -12,5 +12,13 @@ describe("safeNext", () => {
     [42, "/"],
   ])("maps %s to %s", (input, expected) => {
     expect(safeNext(input)).toBe(expected);
+  });
+});
+
+describe("nextSearch", () => {
+  it("keeps the demo editor and drops any other demo value", () => {
+    expect(nextSearch.parse({ demo: "editor" }).demo).toBe("editor");
+    expect(nextSearch.parse({ demo: "owner" }).demo).toBeUndefined();
+    expect(nextSearch.parse({}).demo).toBeUndefined();
   });
 });
