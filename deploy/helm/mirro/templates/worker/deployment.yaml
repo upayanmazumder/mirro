@@ -43,6 +43,7 @@ spec:
             {{- include "mirro.envFrom" . | nindent 12 }}
           env:
             {{- include "mirro.instanceEnv" . | nindent 12 }}
+            {{- include "mirro.secretEnv" (dict "root" . "service" "ai-worker") | nindent 12 }}
             - name: HF_HOME
               value: {{ printf "%s/huggingface" $cacheDir | quote }}
             - name: XDG_CACHE_HOME

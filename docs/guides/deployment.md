@@ -29,18 +29,13 @@ There are no Vercel Functions, no image optimization, and no ISR.
 ## Vercel previews
 
 A preview deployment runs on a `vercel.app` host, which is cross-site to the API.
-The Strict refresh cookie is not sent on cross-site requests, so previews keep the access token in memory only.
+Production does not allow `vercel.app` origins.
+Any Vercel user can create a project whose host matches a `mirro-*-upayan.vercel.app` pattern, so a pattern there would trust hosts that others control.
+Previews build and render, but they cannot call the production API or sync.
+
+To let previews reach an API, serve them on a domain that you own and set `MIRRO_ALLOWED_ORIGIN_PATTERN` to an anchored regex for that domain only.
+The Strict refresh cookie is not sent on cross-site requests, so such previews keep the access token in memory only.
 A reload in a preview asks the user to sign in again.
-
-Set `MIRRO_ALLOWED_ORIGIN_PATTERN` in `deploy/helm/mirro/values-prod.yaml` to the anchored preview origin regex for the project and team:
-
-```text
-^https://mirro-(git-[a-z0-9-]+|[a-z0-9]+)-upayan\.vercel\.app$
-```
-
-The Vercel project is `mirro` in team `upayan`.
-Production values contain this pattern.
-The API and sync services match it after the exact allowlist.
 
 ## Images and the deploy chain
 

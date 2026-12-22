@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { configQuery } from "../../api/client";
+import { session } from "../auth/session";
 import { openBoardRealtime, type BoardRealtime } from "./connection";
 import type { ConnectionStatus, MirroProvider } from "./provider";
 
@@ -16,7 +17,11 @@ export function useBoardRealtime(boardId: string): BoardRealtime | null {
   const { data: config } = useSuspenseQuery(configQuery());
   const subscribe = useCallback(
     (notify: () => void) => {
-      const realtime = openBoardRealtime(boardId, config.sync_url);
+      const realtime = openBoardRealtime(
+        boardId,
+        config.sync_url,
+        session.user()?.id ?? "guest",
+      );
       open.set(boardId, realtime);
       notify();
       return () => {

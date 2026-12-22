@@ -38,6 +38,7 @@ The per-email limit skips an IP where the account signed up or signed in during 
 Signup is limited to 60 attempts per minute per IP.
 Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
+Signup rejects the reserved `mirro.local` domain and its subdomains. System accounts such as Mirro AI and eval accounts use them. Seeding removes any password or GitHub link from a system account.
 
 ## Realtime tickets
 
@@ -95,6 +96,7 @@ The API sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-
 CORS echoes only an allowed origin, sends `Allow-Credentials: true`, and caches preflight for 600 seconds.
 The web app sets a Content Security Policy, a strict referrer policy, `X-Content-Type-Options`, and a `Permissions-Policy` that allows only the microphone for its own origin.
 ESLint bans `dangerouslySetInnerHTML`. Comment bodies render as text nodes. Avatar URLs must use `https:`.
+Each open board keeps a local replica in IndexedDB, named by user and board. Sign-out deletes every replica. A deleted board or lost access deletes that board's replica.
 
 ## Resource limits
 

@@ -14,6 +14,18 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
 )
 
+func TestSignupRejectsReservedSystemDomain(t *testing.T) {
+	f := newFixture(t)
+	for _, email := range []string{"mirro-ai@mirro.local", "Someone@MIRRO.LOCAL", "eval-owner@eval.mirro.local"} {
+		if _, err := f.signupFrom(uniqueIP(), email, "supersecret-password", "Reserved"); !isCode(err, "validation_error") {
+			t.Fatalf("%s err=%v", email, err)
+		}
+	}
+	if _, err := f.signupFrom(uniqueIP(), uniqueEmail("notmirro")+".notmirro.local", "supersecret-password", "Allowed"); err != nil {
+		t.Fatalf("lookalike domain err=%v", err)
+	}
+}
+
 func TestSignupLoginAndMe(t *testing.T) {
 	f := newFixture(t)
 	email := uniqueEmail("owner")
