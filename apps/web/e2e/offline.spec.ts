@@ -90,3 +90,38 @@ test("the board shows offline within a second of the network dropping", async ({
   await expect(offline).toHaveCount(0);
   await expect.poll(async () => (await a.api.objects(boardId)).length).toBe(1);
 });
+
+test("the board says reconnecting, not offline, while only the server is out of reach", async ({
+  browser,
+}) => {
+  const a = await person(browser, "Ana");
+  const boardId = await a.api.board(await a.api.workspace());
+  // The browser keeps its network. Only the board socket fails.
+  let serverDown = false;
+  const sockets: WebSocketRoute[] = [];
+  await a.page.routeWebSocket(/\/v1\/boards\//, (socket) => {
+    if (serverDown) {
+      void socket.close();
+      return;
+    }
+    socket.connectToServer();
+    sockets.push(socket);
+  });
+  await openBoard(a.page, boardId);
+  const status = a.page.getByRole("status");
+  await expect(status.filter({ hasText: "Saved" })).toBeVisible();
+
+  serverDown = true;
+  await Promise.all(sockets.map((socket) => socket.close()));
+  await expect(
+    status.filter({
+      hasText: "Reconnecting. Your changes are kept on this device.",
+    }),
+  ).toBeVisible();
+  await expect(status.filter({ hasText: /offline/i })).toHaveCount(0);
+
+  serverDown = false;
+  await expect(status.filter({ hasText: "Saved" })).toBeVisible({
+    timeout: 30_000,
+  });
+});

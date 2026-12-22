@@ -1,6 +1,7 @@
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { apiAnswers } from "../api/client";
 import { toApiError, type ApiError } from "../api/errors";
 import { useTitle } from "../lib/useTitle";
 import { Button } from "../ui/Button";
@@ -12,6 +13,10 @@ import { Link } from "../ui/Link";
  * Routes with a skeleton of their own wait the same time.
  */
 export const PENDING_DELAY_MS = 300;
+/** A page that is still loading after this long is likely waiting on a server that does not answer. */
+export const UNREACHABLE_AFTER_MS = 8_000;
+/** A page that failed because the server was out of reach asks again this often. */
+export const RETRY_EVERY_MS = 5_000;
 
 const homeLink =
   "rounded-control border-line bg-surface text-ink hovered:bg-paper focus-visible:ring-accent inline-flex min-h-10 items-center border px-4 font-bold outline-none focus-visible:ring-2";
@@ -36,7 +41,57 @@ function StatePage({
   );
 }
 
+/** The title, line, and button for a server that does not answer. The page keeps asking by itself. */
+function UnreachableState({
+  retry,
+  auto,
+}: {
+  retry: () => void;
+  auto: boolean;
+}) {
+  useTitle("Server not reachable");
+  const ask = useEffectEvent(retry);
+  useEffect(() => {
+    if (!auto) return;
+    let gone = false;
+    // Loading the page again shows the loading page first, so the timer asks the API a small question and reloads only when it answers.
+    const timer = setInterval(() => {
+      void apiAnswers().then((answers) => {
+        if (answers && !gone) ask();
+      });
+    }, RETRY_EVERY_MS);
+    // The network coming back is the best moment to ask, so the page does not wait for the timer.
+    window.addEventListener("online", ask);
+    return () => {
+      gone = true;
+      clearInterval(timer);
+      window.removeEventListener("online", ask);
+    };
+  }, [auto]);
+  return (
+    <StatePage pose="oops" title="Mirro can't reach the server">
+      <p role="alert" className="text-muted">
+        Check your connection. Mirro keeps trying.
+      </p>
+      <Button variant="primary" onPress={retry}>
+        Try again
+      </Button>
+    </StatePage>
+  );
+}
+
 export function PendingPage() {
+  const router = useRouter();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), UNREACHABLE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  // The page is still loading underneath, so it replaces this one as soon as the server answers.
+  if (slow)
+    return (
+      <UnreachableState auto={false} retry={() => void router.invalidate()} />
+    );
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <div role="status" className="flex flex-col items-center gap-2">
@@ -46,6 +101,13 @@ export function PendingPage() {
     </main>
   );
 }
+
+/** Codes that mean the request never got an answer from the API. */
+const unreachable: Partial<Record<ApiError["code"], true>> = {
+  network_error: true,
+  request_timeout: true,
+  service_unavailable: true,
+};
 
 /** What a missing thing is called in the not-found title, by the code the API sends. */
 const missing: Partial<Record<ApiError["code"], string>> = {
@@ -70,7 +132,23 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   const what = missing[apiError.code];
   // A retry cannot bring back a board or workspace that is gone, so it gets its own page.
   if (what !== undefined) return <NotFoundState what={what} />;
+  if (unreachable[apiError.code]) return <UnreachablePage reset={reset} />;
   return <FailedState error={apiError} reset={reset} />;
+}
+
+/** Clears the failed queries, and asks the router to load the page again. */
+function useReload(reset: () => void): () => void {
+  const router = useRouter();
+  const queryReset = useQueryErrorResetBoundary();
+  return () => {
+    queryReset.reset();
+    reset();
+    void router.invalidate();
+  };
+}
+
+function UnreachablePage({ reset }: { reset: () => void }) {
+  return <UnreachableState auto retry={useReload(reset)} />;
 }
 
 function FailedState({
@@ -80,7 +158,7 @@ function FailedState({
   error: ApiError;
   reset: () => void;
 }) {
-  const router = useRouter();
+  const reload = useReload(reset);
   const queryReset = useQueryErrorResetBoundary();
   useTitle("This page did not load");
 
@@ -94,13 +172,7 @@ function FailedState({
         {apiError.message}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          variant="primary"
-          onPress={() => {
-            reset();
-            void router.invalidate();
-          }}
-        >
+        <Button variant="primary" onPress={reload}>
           Try again
         </Button>
         <Link to="/" className={homeLink}>

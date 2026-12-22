@@ -18,6 +18,7 @@ import { centerOn } from "./camera";
 import { animateCamera } from "./motion";
 import { drawOrder } from "./scene";
 import type { CanvasSession } from "./session";
+import { SkeletonRows } from "../../ui/Skeleton";
 import type { VoteState } from "./vote-state";
 
 const TYPE_NAMES: Record<ObjectType, string> = {
@@ -112,9 +113,12 @@ function voteNote(count: number, votes: VoteState): string {
 
 export function ObjectsPanel({
   session,
+  synced,
   votes,
 }: {
   session: CanvasSession;
+  /** False until the doc has held the server copy. An empty doc before that is not an empty board. */
+  synced: boolean;
   votes?: VoteState;
 }) {
   const { scene, store } = session;
@@ -137,7 +141,17 @@ export function ObjectsPanel({
           )
       }
       onAction={(key) => reveal(session, String(key))}
-      renderEmptyState={() => "Add a note and it shows up here."}
+      renderEmptyState={() =>
+        synced ? (
+          "Add a note and it shows up here."
+        ) : (
+          <SkeletonRows
+            label="Loading the board."
+            count={4}
+            rowClassName="rounded-control h-8"
+          />
+        )
+      }
       // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
       className="h-full overflow-auto"
     >

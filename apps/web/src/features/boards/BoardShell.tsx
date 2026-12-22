@@ -1,10 +1,9 @@
 import {
   useMutation,
-  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { ArrowLeft, History, PanelBottomOpen, Sparkles } from "lucide-react";
+import { History, PanelBottomOpen, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
@@ -14,7 +13,6 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Logo } from "../../ui/brand/Logo";
-import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
 import { showToast } from "../../ui/Toasts";
 import { Tooltip } from "../../ui/Tooltip";
@@ -29,7 +27,7 @@ import { PeopleList, type FollowControl } from "../presence/PeopleList";
 import { SaveStatus } from "../realtime/SaveStatus";
 import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { useConnection } from "../realtime/useBoardRealtime";
-import { workspaceQuery } from "../workspaces/queries";
+import { BackLink } from "./BackLink";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { useRenameBoard } from "./useRenameBoard";
@@ -95,11 +93,6 @@ export function BoardShell({
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
-  // A guest who joined through a share link may not see the workspace, so the name is optional.
-  const { data: workspace } = useQuery({
-    ...workspaceQuery(board.workspace_id),
-    retry: false,
-  });
   useHistoryEvents(boardId, realtime?.provider ?? null);
   useCommentEvents(boardId, realtime?.provider ?? null);
   const isSheet = !useMediaQuery(WIDE);
@@ -153,7 +146,6 @@ export function BoardShell({
         ]
       : []),
   ]);
-  const back = `Back to ${workspace?.name ?? "the workspace"}`;
   const panels = (
     <Tooltip label="Panels">
       <Button
@@ -170,16 +162,7 @@ export function BoardShell({
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
       <header className="border-line bg-surface flex h-14 min-w-0 items-center gap-1 border-b px-2 md:gap-2 md:px-3">
-        <Tooltip label={back} placement="bottom">
-          <Link
-            to="/w/$workspaceId"
-            params={{ workspaceId: board.workspace_id }}
-            aria-label={back}
-            className="rounded-control text-ink hovered:bg-paper grid size-10 shrink-0 place-items-center transition-colors duration-(--dur-fast) pointer-coarse:size-11"
-          >
-            <ArrowLeft aria-hidden size={20} />
-          </Link>
-        </Tooltip>
+        <BackLink workspaceId={board.workspace_id} />
         <h1 tabIndex={-1} className="sr-only">
           {board.name}
         </h1>

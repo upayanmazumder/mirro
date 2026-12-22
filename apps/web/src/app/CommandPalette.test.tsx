@@ -1,14 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Maximize } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "../test/render";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { configureClient } from "../api/client";
+import { session } from "../features/auth/session";
+import { jsonResponse, renderWithProviders } from "../test/render";
 import { PaletteOverlays } from "./PaletteOverlays";
 import { matches } from "../features/palette/filter";
 import {
   PaletteProvider,
   usePaletteActions,
 } from "../features/palette/PaletteProvider";
+
+configureClient();
 
 /** The first open waits for the dialog chunk, which loads slowly while the whole suite runs. */
 const LAZY_LOAD = { timeout: 10_000 };
@@ -96,6 +100,111 @@ describe("CommandPalette", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("CommandPalette board search", () => {
+  const olive = {
+    id: "0b5e2f4a-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+    email: "olive@mirro.demo",
+    name: "Olive",
+    avatar_url: null,
+  };
+  const workspace = {
+    id: "11111111-2222-4333-8444-555555555555",
+    name: "Mirro demo",
+    icon: null,
+    color: "tomato",
+    created_by: olive.id,
+    created_at: "2026-12-01T10:00:00Z",
+    role: "owner",
+    capabilities: [],
+  };
+  const board = {
+    id: "7d1f5a40-0c3e-4b8a-9f61-2a4b6c8d0e12",
+    workspace_id: workspace.id,
+    name: "URL shortener design",
+    template: "retro",
+    created_by: olive.id,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+    preview_updated_at: null,
+    role: "owner",
+    capabilities: [],
+  };
+
+  /** Answers the board search only when the test calls `answer`, so the test controls how long it takes. */
+  function stubSlowSearch(found: unknown[]) {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const searches: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname === "/api/workspaces")
+          return jsonResponse(200, { items: [workspace], next_cursor: null });
+        if (url.pathname.endsWith("/boards")) {
+          searches.push(url.searchParams.get("q") ?? "");
+          await answered;
+          return jsonResponse(200, { items: found, next_cursor: null });
+        }
+        return jsonResponse(200, {});
+      }),
+    );
+    return { answer, searches };
+  }
+
+  afterEach(async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null)));
+    await session.signOut();
+    vi.unstubAllGlobals();
+  });
+
+  it("does not say nothing matches while the board search is still running", async () => {
+    session.signIn({
+      access_token: "token",
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      user: olive,
+    });
+    const { answer, searches } = stubSlowSearch([]);
+    renderPalette();
+    await openPalette();
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search boards and actions" }),
+      "zzz",
+    );
+    // Typing stops, the search starts after its short pause, and no answer has come yet.
+    await waitFor(() => expect(searches).toEqual(["zzz"]));
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
+    expect(screen.getByText("Searching")).toBeVisible();
+
+    answer();
+    expect(await screen.findByText("Nothing matches “zzz”.")).toBeVisible();
+    expect(screen.queryByText("Searching")).not.toBeInTheDocument();
+  });
+
+  it("lists the boards that the search finds without ever saying nothing matches", async () => {
+    session.signIn({
+      access_token: "token",
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      user: olive,
+    });
+    const { answer } = stubSlowSearch([board]);
+    renderPalette();
+    await openPalette();
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search boards and actions" }),
+      "url",
+    );
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
+    answer();
+    expect(
+      await screen.findByRole("menuitem", { name: /URL shortener design/ }),
+    ).toBeVisible();
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
   });
 });
 
