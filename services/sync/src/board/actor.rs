@@ -16,7 +16,7 @@ use crate::{
 };
 #[cfg(test)]
 use command::Reply;
-pub(crate) use command::{Command, Output};
+pub(crate) use command::{Command, MAX_QUEUED_BYTES, MAX_QUEUED_MESSAGES, Outbox, Output, outbox};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -31,7 +31,7 @@ use yrs::{Doc, ReadTxn, StateVector, Transact, Update, sync::Awareness, updates:
 
 struct Connection {
     claims: Claims,
-    output: mpsc::Sender<Output>,
+    output: Outbox,
     limits: Limits,
     clients: HashSet<yrs::block::ClientID>,
 }

@@ -1,4 +1,4 @@
-use super::*;
+use super::{command::Inbox, *};
 use crate::{
     fanout::LocalFanout,
     persist::store::{Loaded, UpdateRow},
@@ -95,14 +95,16 @@ fn update(id: &str, text: &str) -> Vec<u8> {
     object.insert(&mut txn, "text", yrs::TextPrelim::new(text));
     txn.encode_update_v1()
 }
-async fn start(
-    store: Arc<MemoryStore>,
-) -> anyhow::Result<(
+async fn start(store: Arc<MemoryStore>) -> anyhow::Result<Started> {
+    start_with(store, MAX_QUEUED_BYTES).await
+}
+type Started = (
     mpsc::Sender<Command>,
-    mpsc::Receiver<Output>,
+    Inbox,
     tokio::task::JoinHandle<()>,
     Uuid,
-)> {
+);
+async fn start_with(store: Arc<MemoryStore>, max_bytes: usize) -> anyhow::Result<Started> {
     let id = Uuid::new_v4();
     let actor = BoardActor::load(
         id,
@@ -115,7 +117,7 @@ async fn start(
     let (tx, rx) = mpsc::channel(1024);
     let task = tokio::spawn(actor.run(rx));
     let conn = Uuid::new_v4();
-    let (output, mut receive) = mpsc::channel(16);
+    let (output, mut receive) = outbox(16, max_bytes);
     let claims = Claims {
         sub: Uuid::new_v4().to_string(),
         sid: Uuid::new_v4().to_string(),
@@ -239,6 +241,107 @@ async fn catchup_applies_remote_snapshot_without_repersisting_it() -> anyhow::Re
             .map_err(|e| anyhow::anyhow!(e.to_string()))?
             .is_empty()
     );
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+fn drain(output: &mut Inbox) -> Vec<Output> {
+    std::iter::from_fn(|| output.try_recv().ok()).collect()
+}
+fn sync_step1() -> Message {
+    Message::Sync(yrs::sync::protocol::SyncMessage::SyncStep1(
+        yrs::StateVector::default(),
+    ))
+}
+fn replies(outputs: &[Output]) -> usize {
+    outputs
+        .iter()
+        .filter(|o| matches!(o, Output::Binary(b) if b.first() == Some(&0) && b.get(1) == Some(&1)))
+        .count()
+}
+#[tokio::test(start_paused = true)]
+async fn frame_with_repeated_state_requests_is_rejected_before_any_reply() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    for repeated in [
+        vec![sync_step1(), sync_step1()],
+        vec![Message::AwarenessQuery, Message::AwarenessQuery],
+    ] {
+        tx.send(Command::Frame(conn, repeated)).await?;
+    }
+    command(&tx, Command::Objects).await?;
+    let outputs = drain(&mut output);
+    assert_eq!(replies(&outputs), 0);
+    assert!(outputs.iter().any(|o| matches!(o, Output::Close(1002, _))));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn connection_that_keeps_asking_for_full_state_is_closed() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    for _ in 0..6 {
+        tx.send(Command::Frame(conn, vec![sync_step1()])).await?;
+    }
+    command(&tx, Command::Objects).await?;
+    let outputs = drain(&mut output);
+    assert_eq!(replies(&outputs), 5);
+    assert!(outputs.iter().any(|o| matches!(o, Output::Close(4429, _))));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn one_state_request_and_one_awareness_query_per_frame_are_answered() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    tx.send(Command::Frame(
+        conn,
+        vec![sync_step1(), Message::AwarenessQuery],
+    ))
+    .await?;
+    command(&tx, Command::Objects).await?;
+    let outputs = drain(&mut output);
+    assert_eq!(replies(&outputs), 1);
+    assert!(!outputs.iter().any(|o| matches!(o, Output::Close(..))));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn connection_with_too_many_unsent_bytes_is_dropped_and_its_frame_stops() -> anyhow::Result<()>
+{
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start_with(store, 4 * 1024).await?;
+    let text = "x".repeat(16 * 1024);
+    tx.send(Command::Frame(
+        conn,
+        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
+            update("large", &text),
+        ))],
+    ))
+    .await?;
+    // Let the edit flush, then drain its broadcast so only the replies below are queued.
+    tokio::time::advance(Duration::from_millis(100)).await;
+    command(&tx, Command::Objects).await?;
+    drain(&mut output);
+    // The first reply is accepted into the empty queue. The second does not fit.
+    tx.send(Command::Frame(conn, vec![sync_step1()])).await?;
+    tx.send(Command::Frame(
+        conn,
+        vec![
+            sync_step1(),
+            Message::Sync(yrs::sync::protocol::SyncMessage::Update(update(
+                "late",
+                "after drop",
+            ))),
+        ],
+    ))
+    .await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert!(objects.iter().all(|o| o.text != "after drop"));
+    assert_eq!(replies(&drain(&mut output)), 1);
     command(&tx, Command::Shutdown).await?;
     task.await?;
     Ok(())

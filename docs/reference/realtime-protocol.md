@@ -89,7 +89,10 @@ It does not restore or change the live board.
 - Maximum frame and reassembled message size: 2 MiB. Close code: 1009.
 - Maximum rate: 200 WebSocket messages in a one-second window. Close code: 4429.
 - Ping interval: 30 seconds. Close after 75 seconds without a pong.
-- Outgoing queues are bounded. A slow client disconnects and resynchronizes.
+- A frame may hold at most one `SyncStep1` and one awareness query. Close code: 1002.
+- A connection may ask for full state (`SyncStep1` or an awareness query) 5 times in 10 seconds. Close code: 4429.
+- Outgoing queues hold at most 256 messages and 8 MiB. A slow client disconnects and resynchronizes.
+- A write that blocks for 10 seconds closes the connection.
 - Shutdown flushes actors, closes sockets with 1012, and waits at most 20 seconds.
 
 Each loaded board actor subscribes to its doc, awareness, and events channels before it loads the board.
