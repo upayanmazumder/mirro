@@ -7,7 +7,16 @@ import (
 	"github.com/google/uuid"
 )
 
-var mentionPattern = regexp.MustCompile(`@\[[^\]\r\n]*\]\(user:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\)`)
+var (
+	mentionPattern = regexp.MustCompile(`@\[[^\]\r\n]*\]\(user:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\)`)
+	mentionLabel   = regexp.MustCompile(`@\[([^\]\r\n]*)\]\(user:[^)\r\n]*\)`)
+)
+
+// StripMentions replaces each mention with its plain label, so the text keeps its meaning
+// but no longer refers to a user.
+func StripMentions(body string) string {
+	return mentionLabel.ReplaceAllString(body, "@$1")
+}
 
 // ParseMentions returns mentioned user ids in first-seen order.
 func ParseMentions(body string) []uuid.UUID {

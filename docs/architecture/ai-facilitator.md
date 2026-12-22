@@ -71,6 +71,7 @@ The full result is stored in `ai_jobs.result`.
 The LLM returns at most 12 findings.
 The worker creates one comment thread per finding through `POST /internal/boards/{board_id}/threads`, authored by the `mirro-ai` system user.
 It validates that any referenced object id exists on the board.
+The API turns any mention in an AI-authored thread into plain text, so AI comments notify nobody.
 When thread creation fails partway, it deletes the threads it created.
 The changeset lists `comment_thread_ids`, and revert deletes those threads through `DELETE /internal/threads/{thread_id}`.
 Revert leaves human-authored threads in place.
