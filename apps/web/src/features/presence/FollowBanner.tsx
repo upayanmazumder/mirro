@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * While this user follows someone, it passes that person's view on, frames the canvas in their color,
- * and shows who it follows with a way to stop. Mount it in the canvas layer.
+ * and shows who it follows with a way to stop. Mount it in the top stack of the canvas.
  */
 export function FollowBanner({ awareness, following, onView, onStop }: Props) {
   const peers = usePeers(awareness);
@@ -51,7 +51,7 @@ export function FollowBanner({ awareness, following, onView, onStop }: Props) {
         className="absolute inset-0"
         style={{ boxShadow: `inset 0 0 0 2px ${leader.user.color}` }}
       />
-      <div className="border-line bg-surface text-ink shadow-float motion-rise pointer-events-auto absolute top-3 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border py-1 ps-3 pe-1 @max-3xl:top-16 @3xl:max-w-[calc(100%-16rem)]">
+      <div className="border-line bg-surface text-ink shadow-float motion-rise pointer-events-auto flex max-w-full items-center gap-2 rounded-full border py-1 ps-3 pe-1">
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-full"

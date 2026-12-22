@@ -1,6 +1,11 @@
 import { createObject, objectsMap, readObject } from "@mirro/board-model";
 import { describe, expect, it, vi } from "vitest";
-import { NUDGE_STEP, runShortcut, type ShortcutContext } from "./shortcuts";
+import {
+  NUDGE_STEP,
+  placeShape,
+  runShortcut,
+  type ShortcutContext,
+} from "./shortcuts";
 import { createCanvasSession } from "./session";
 
 const USER = "0b9e7c34-5c1a-4f1e-9a51-3b8d2c7a9e10";
@@ -87,6 +92,33 @@ describe("runShortcut", () => {
     expect(store.getState().editing).toBe(id);
     expect(store.getState().tool).toBe("select");
     expect(objectsMap(doc).size).toBe(3);
+  });
+
+  it("steps a second note from the keyboard off the first one", () => {
+    const { doc, store, press, position } = setup();
+    const placed: string[] = [];
+    for (let note = 0; note < 3; note += 1) {
+      store.getState().setTool("sticky");
+      press("Enter");
+      const [id] = store.getState().selection;
+      placed.push(id ?? "");
+      store.getState().edit(null);
+      store.getState().select([]);
+    }
+    expect(placed.map(position)).toEqual([
+      { x: 900, y: 900 },
+      { x: 916, y: 916 },
+      { x: 932, y: 932 },
+    ]);
+    expect(objectsMap(doc).size).toBe(5);
+  });
+
+  it("keeps a note placed from a click spot where it was clicked", () => {
+    const { ctx, store, position } = setup();
+    placeShape(ctx, "sticky", { x: 1000, y: 1000 });
+    placeShape(ctx, "sticky", { x: 1000, y: 1000 });
+    const [id] = store.getState().selection;
+    expect(position(id ?? "")).toEqual({ x: 900, y: 900 });
   });
 
   it("leaves keys alone when focus is outside the canvas", () => {

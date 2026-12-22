@@ -158,8 +158,19 @@ function BoardPage() {
                 )
               : undefined
           }
-          layer={(camera, selection) => (
+          top={
             <>
+              <SessionBanners
+                doc={open.doc}
+                userId={user.id}
+                canEdit={canEdit}
+              />
+              <FollowBanner
+                awareness={open.awareness}
+                following={following}
+                onView={onView}
+                onStop={onStop}
+              />
               {result === null ? null : (
                 <AiResultBar
                   key={result.jobId}
@@ -174,6 +185,10 @@ function BoardPage() {
                   onDismiss={() => setResult(null)}
                 />
               )}
+            </>
+          }
+          layer={(camera, selection) => (
+            <>
               <CommentPins
                 boardId={boardId}
                 user={user}
@@ -194,18 +209,6 @@ function BoardPage() {
                 userId={user.id}
                 canReact={canEdit}
                 camera={camera}
-              />
-              <SessionBanners
-                doc={open.doc}
-                userId={user.id}
-                canEdit={canEdit}
-                lowered={following !== null || result !== null}
-              />
-              <FollowBanner
-                awareness={open.awareness}
-                following={following}
-                onView={onView}
-                onStop={onStop}
               />
             </>
           )}
