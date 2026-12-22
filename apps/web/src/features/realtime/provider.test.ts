@@ -11,19 +11,15 @@ import {
 } from "vitest";
 import { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
-import {
-  awarenessFrame,
-  MESSAGE_EVENT,
-  readFrame,
-  syncStep1Frame,
-} from "./frames";
+import { awarenessFrame, readFrame, syncStep1Frame } from "./frames";
 import {
   BACKOFF_BASE_MS,
   BACKOFF_CAP_MS,
   backoffDelay,
-  MirroProvider,
+  MESSAGE_EVENT,
   type TicketSource,
-} from "./provider";
+} from "./events";
+import { MirroProvider } from "./provider";
 
 class FakeSocket {
   readyState = 0;

@@ -1,6 +1,7 @@
 import { removeAwarenessStates, type Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
 import type { RealtimeEvent } from "../../api/gen";
+import { backoffDelay, parseEvent, type TicketSource } from "./events";
 import {
   awarenessFrame,
   readFrame,
@@ -12,8 +13,6 @@ export type ConnectionStatus =
   "connecting" | "connected" | "disconnected" | "stopped";
 
 /** Returns a fresh ticket, or null when the user can no longer open this board. */
-export type TicketSource = () => Promise<string | null>;
-
 export type ProviderOptions = {
   doc: Y.Doc;
   awareness: Awareness;
@@ -24,29 +23,8 @@ export type ProviderOptions = {
   random?: () => number;
 };
 
-export const BACKOFF_BASE_MS = 500;
-export const BACKOFF_CAP_MS = 15_000;
-
 /** Close codes after which a new ticket cannot help: no access, or too many read-only writes. */
 const FINAL_CLOSE_CODES = new Set([4403, 4404]);
-
-/** Full jitter: a uniform delay between 0 and the capped exponential step. */
-export function backoffDelay(attempt: number, random: () => number): number {
-  return random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** attempt);
-}
-
-export function parseEvent(json: string): RealtimeEvent | null {
-  try {
-    const value: unknown = JSON.parse(json);
-    return typeof value === "object" &&
-      value !== null &&
-      typeof (value as { type?: unknown }).type === "string"
-      ? (value as RealtimeEvent)
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Syncs one board doc and its awareness over y-protocols.

@@ -3,11 +3,11 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import type * as Y from "yjs";
+import { MESSAGE_EVENT } from "./events";
 
 /** Frame tags from docs/reference/realtime-protocol.md. Tags 0 and 1 follow y-protocols. */
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
-export const MESSAGE_EVENT = 100;
 
 export function syncStep1Frame(doc: Y.Doc): Uint8Array<ArrayBuffer> {
   const encoder = encoding.createEncoder();
@@ -77,12 +77,4 @@ export function readFrame(
     return { kind: "event", json: decoding.readVarString(decoder) };
   }
   return { kind: "unknown" };
-}
-
-/** Reads a Mirro event frame. Returns null for any other frame. */
-export function readEventFrame(data: Uint8Array): string | null {
-  const decoder = decoding.createDecoder(data);
-  return decoding.readVarUint(decoder) === MESSAGE_EVENT
-    ? decoding.readVarString(decoder)
-    : null;
 }
