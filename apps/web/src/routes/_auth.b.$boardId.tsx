@@ -28,7 +28,10 @@ import { TOOLS } from "../features/canvas/tools";
 import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
-import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
+import {
+  useBoardRealtime,
+  useEverSynced,
+} from "../features/realtime/useBoardRealtime";
 import { useChipsReserve, useVoteState } from "../features/session/hooks";
 import { ReactButton } from "../features/session/ReactButton";
 import { ReactionChips } from "../features/session/ReactionChips";
@@ -57,6 +60,7 @@ function BoardPage() {
   useTitle(board.name);
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
+  const everSynced = useEverSynced(realtime);
   const session = useCanvasSession(boardId, realtime?.doc);
   const members = useInfiniteQuery(boardMembersQuery(boardId));
   const pages = members.data?.pages;
@@ -184,7 +188,9 @@ function BoardPage() {
           )}
         />
       )}
-      objects={<ObjectsPanel session={session} votes={votes} />}
+      objects={
+        <ObjectsPanel session={session} synced={everSynced} votes={votes} />
+      }
       ai={
         <BoardAi
           boardId={boardId}

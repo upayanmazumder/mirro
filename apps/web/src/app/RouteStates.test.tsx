@@ -7,9 +7,19 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { configureClient } from "../api/client";
 import { ApiError } from "../api/errors";
-import { ErrorPage, PENDING_DELAY_MS, PendingPage } from "./RouteStates";
+import { jsonResponse } from "../test/render";
+import {
+  ErrorPage,
+  PENDING_DELAY_MS,
+  PendingPage,
+  RETRY_EVERY_MS,
+  UNREACHABLE_AFTER_MS,
+} from "./RouteStates";
+
+configureClient();
 
 // The app's TypeScript library predates Promise.withResolvers, so these use the constructor.
 function sleep(ms: number): Promise<unknown> {
@@ -94,5 +104,126 @@ describe("ErrorPage", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeVisible();
+  });
+});
+
+describe("when the server does not answer", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A page whose loader fails like a dropped network until `restore` is called. */
+  function renderFlakyPage() {
+    let up = false;
+    let loads = 0;
+    const probes: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => {
+        probes.push(new URL(request.url).pathname);
+        return up
+          ? Promise.resolve(jsonResponse(200, {}))
+          : Promise.reject(new TypeError("Failed to fetch"));
+      }),
+    );
+    const root = createRootRoute({ component: Outlet });
+    const page = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      loader: () => {
+        loads += 1;
+        if (!up) throw new ApiError("network_error");
+      },
+      component: () => <h1>Home</h1>,
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([page]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+      defaultPendingMs: PENDING_DELAY_MS,
+      defaultPendingComponent: PendingPage,
+      defaultErrorComponent: ErrorPage,
+    });
+    render(<RouterProvider router={router} />);
+    return {
+      restore: () => {
+        up = true;
+      },
+      loads: () => loads,
+      probes,
+    };
+  }
+
+  const advance = (ms: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  const message = () =>
+    screen.queryByRole("heading", { name: "Mirro can't reach the server" });
+
+  it("replaces Loading with Mo, a message, and Try again after 8 seconds", async () => {
+    vi.useFakeTimers();
+    const root = createRootRoute({ component: PendingPage });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await advance(UNREACHABLE_AFTER_MS - 1_000);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(message()).not.toBeInTheDocument();
+
+    await advance(1_000);
+    expect(message()).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Check your connection. Mirro keeps trying.",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(screen.queryByText("Loading")).not.toBeInTheDocument();
+  });
+
+  it("shows the same message when the request fails, keeps it while the server is down, and loads the page once it answers", async () => {
+    vi.useFakeTimers();
+    const flaky = renderFlakyPage();
+    await advance(100);
+    expect(message()).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Home" })).toBeNull();
+
+    // The page asks the API on a timer. It does not reload, so no loading page flashes in between.
+    const loads = flaky.loads();
+    await advance(RETRY_EVERY_MS * 2);
+    expect(flaky.probes).toEqual(["/api/config", "/api/config"]);
+    expect(flaky.loads()).toBe(loads);
+    expect(message()).toBeVisible();
+    expect(screen.queryByText("Loading")).not.toBeInTheDocument();
+
+    flaky.restore();
+    await advance(RETRY_EVERY_MS + 1_000);
+    expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
+    expect(message()).not.toBeInTheDocument();
+  });
+
+  it("asks again at once when the browser comes back online", async () => {
+    vi.useFakeTimers();
+    const flaky = renderFlakyPage();
+    await advance(100);
+    flaky.restore();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await advance(1_000);
+    expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
+  });
+
+  it("loads again when Try again is pressed", async () => {
+    vi.useFakeTimers();
+    const flaky = renderFlakyPage();
+    await advance(100);
+    flaky.restore();
+    await act(async () => {
+      screen.getByRole("button", { name: "Try again" }).click();
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
   });
 });
