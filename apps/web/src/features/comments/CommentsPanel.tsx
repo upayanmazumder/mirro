@@ -9,6 +9,7 @@ import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Switch } from "../../ui/Switch";
 import { SelectField } from "../../ui/SelectField";
+import { SkeletonRows } from "../../ui/Skeleton";
 import { CommentComposer } from "./CommentComposer";
 import { useBoardObjects, useThreadMutations } from "./hooks";
 import { threadsQuery } from "./queries";
@@ -25,7 +26,15 @@ export type CommentsPanelProps = {
 
 export function CommentsPanel(props: CommentsPanelProps) {
   return (
-    <Suspense fallback={<p>Loading the comments.</p>}>
+    <Suspense
+      fallback={
+        <SkeletonRows
+          label="Loading the comments."
+          count={3}
+          rowClassName="rounded-card h-20"
+        />
+      }
+    >
       <Threads {...props} />
     </Suspense>
   );
@@ -115,7 +124,7 @@ function ThreadItem({
   const replies = thread.comments.length - 1;
   return (
     <li>
-      <Disclosure className="rounded-control border-grid border">
+      <Disclosure className="rounded-control border-line border">
         <Heading>
           <Button
             slot="trigger"
@@ -135,7 +144,7 @@ function ThreadItem({
             </span>
           </Button>
         </Heading>
-        <DisclosurePanel className="border-grid border-t p-2">
+        <DisclosurePanel className="border-line border-t p-2">
           <ThreadView
             boardId={boardId}
             thread={thread}

@@ -9,13 +9,9 @@ import {
   StickyNote,
   Type,
 } from "lucide-react";
-import {
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
-  TooltipTrigger,
-} from "react-aria-components";
+import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { useStore } from "zustand";
+import { Tooltip } from "../../ui/Tooltip";
 import type { CanvasStore } from "./store";
 import { TOOLS, type ToolId } from "./tools";
 
@@ -52,28 +48,22 @@ export function ToolRail({
         const match = TOOLS.find((entry) => entry.id === next);
         if (match !== undefined) setTool(match.id);
       }}
-      className="border-grid bg-rail flex flex-col gap-1 border-e p-1"
+      className="border-line bg-surface flex flex-col gap-1 border-e p-1"
     >
       {TOOLS.map(({ id, name, key, edits }) => {
         const Icon = icons[id];
         return (
-          <TooltipTrigger key={id} delay={500}>
+          <Tooltip key={id} label={name} shortcut={key} placement="end">
             <ToggleButton
               id={id}
               aria-label={name}
               aria-keyshortcuts={key}
               isDisabled={edits && !canEdit}
-              className="rounded-control text-ink hover:bg-grid selected:bg-accent selected:text-on-accent grid size-9 place-items-center disabled:opacity-40"
+              className="rounded-control text-ink hovered:bg-paper selected:bg-accent selected:text-on-accent grid size-10 place-items-center transition-colors duration-(--dur-fast) disabled:opacity-40"
             >
-              <Icon aria-hidden size={18} />
+              <Icon aria-hidden size={20} />
             </ToggleButton>
-            <Tooltip
-              placement="end"
-              className="rounded-control bg-ink text-paper px-2 py-1 text-sm"
-            >
-              {name} ({key})
-            </Tooltip>
-          </TooltipTrigger>
+          </Tooltip>
         );
       })}
     </ToggleButtonGroup>

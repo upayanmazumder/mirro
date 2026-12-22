@@ -6,10 +6,11 @@ import {
   Label,
   ListBox,
   ListBoxItem,
-  Popover,
 } from "react-aria-components";
 import type { Member, User } from "../../api/gen";
 import { debounce } from "../../lib/timing";
+import { Popover } from "../../ui/Popover";
+import { inputClass } from "../../ui/TextField";
 import { memberSearchQuery } from "./queries";
 
 type MentionPickerProps = {
@@ -51,8 +52,8 @@ export function MentionPicker({ boardId, onPick }: MentionPickerProps) {
       allowsEmptyCollection
     >
       <Label className="text-sm font-bold">Mention a board member</Label>
-      <Input className="rounded-control border-grid bg-rail text-ink min-h-9 border px-2" />
-      <Popover className="rounded-control border-grid bg-rail w-(--trigger-width) border shadow-lg">
+      <Input className={`${inputClass} min-h-11`} />
+      <Popover className="w-(--trigger-width)">
         <ListBox<Member>
           className="max-h-60 overflow-auto p-1 outline-none"
           renderEmptyState={() => (
@@ -65,7 +66,7 @@ export function MentionPicker({ boardId, onPick }: MentionPickerProps) {
             <ListBoxItem
               id={user.id}
               textValue={user.name}
-              className="rounded-control focused:bg-grid cursor-default p-2"
+              className="rounded-control focused:bg-line/60 focus-visible:ring-accent cursor-default p-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
               {user.name}
             </ListBoxItem>

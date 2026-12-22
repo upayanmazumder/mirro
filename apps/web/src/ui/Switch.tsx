@@ -21,8 +21,8 @@ export function Switch({
       className="disabled:opacity-50"
     >
       <SwitchButton className="group flex cursor-default items-center gap-2">
-        <span className="bg-grid group-selected:bg-accent flex h-5 w-9 items-center rounded-full p-0.5">
-          <span className="bg-rail group-selected:translate-x-4 h-4 w-4 rounded-full transition-transform" />
+        <span className="bg-muted group-selected:bg-accent flex h-6 w-10 items-center rounded-full p-0.5 transition-colors duration-(--dur-fast)">
+          <span className="bg-surface group-selected:translate-x-4 size-5 rounded-full transition-transform duration-(--dur-fast) ease-out" />
         </span>
         {label}
       </SwitchButton>

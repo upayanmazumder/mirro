@@ -44,7 +44,7 @@ export function NameField({
       className="flex min-w-0 items-center gap-2"
     >
       <Label className="sr-only">{label}</Label>
-      <Input className="rounded-control hover:bg-grid min-w-0 bg-transparent px-1 text-lg font-bold disabled:hover:bg-transparent" />
+      <Input className="rounded-control hover:bg-paper min-w-0 bg-transparent px-1 text-lg font-bold disabled:hover:bg-transparent" />
     </TextField>
   );
 }

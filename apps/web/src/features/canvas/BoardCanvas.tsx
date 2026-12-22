@@ -2,6 +2,7 @@ import { bounds, unionBounds } from "@mirro/board-model";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type * as Y from "yjs";
 import { useStore } from "zustand";
+import { subscribeTheme } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
@@ -43,10 +44,12 @@ function readTheme(element: HTMLElement): Theme {
   const color = (name: string, fallback: string) =>
     style.getPropertyValue(`--color-${name}`).trim() || fallback;
   return {
-    ink: color("ink", "#17212b"),
-    paper: color("paper", "#f3f5f7"),
-    accent: color("accent", "#3355ff"),
-    grid: color("grid", "#dce2e8"),
+    ink: color("ink", "#1f1b16"),
+    paper: color("paper", "#f6f3ec"),
+    surface: color("surface", "#fffdf8"),
+    accent: color("accent", "#c93a1e"),
+    line: color("line", "#e4ded2"),
+    dot: color("dot", "#d9d2c4"),
   };
 }
 
@@ -103,6 +106,10 @@ export function BoardCanvas({
     observer.observe(element);
     const stopScene = scene.subscribe((ids) => renderer.forget(ids));
     const stopMotion = motion.subscribe(() => renderer.invalidate());
+    // The CSS variables change with the theme, so the canvas reads them again.
+    const stopTheme = subscribeTheme(() =>
+      renderer.setTheme(readTheme(element)),
+    );
     const save = debounce(300, saveCamera);
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) save(boardId, state.camera);
@@ -126,6 +133,7 @@ export function BoardCanvas({
       stopStore();
       save.flush();
       stopMotion();
+      stopTheme();
       stopScene();
       observer.disconnect();
       renderer.dispose();

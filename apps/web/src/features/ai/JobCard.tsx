@@ -74,7 +74,7 @@ export function JobCard({
   const label = KIND_LABELS[job.kind];
 
   return (
-    <li className="rounded-control border-grid flex flex-col gap-2 border p-3">
+    <li className="rounded-control border-line flex flex-col gap-2 border p-3">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-bold">{label}</h3>
         <span className="text-sm">{STATUS_LABELS[job.status]}</span>
@@ -91,7 +91,7 @@ export function JobCard({
                 <Label>{label} progress</Label>
                 <span>{job.stage}</span>
               </div>
-              <div className="bg-grid h-2 rounded-full">
+              <div className="bg-line h-2 rounded-full">
                 <div
                   className="bg-accent h-2 rounded-full"
                   style={{ width: `${percentage ?? 0}%` }}

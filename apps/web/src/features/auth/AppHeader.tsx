@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMeOptions } from "../../api/gen/@tanstack/react-query.gen";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
+import { Logo } from "../../ui/brand/Logo";
 import { Link } from "../../ui/Link";
 import { NotificationBell } from "../notifications/NotificationBell";
 import { session } from "./session";
@@ -17,10 +18,10 @@ export function AppHeader() {
   });
   const user = me.data ?? sessionUser;
   return (
-    <header className="border-grid bg-rail flex items-center justify-between gap-4 border-b px-6 py-2">
+    <header className="border-line bg-surface flex min-h-14 items-center justify-between gap-4 border-b px-4 sm:px-6">
       <nav aria-label="Main" className="flex items-center gap-4">
-        <Link to="/" className="text-xl font-bold">
-          Mirro
+        <Link to="/" className="rounded-control flex items-center">
+          <Logo size={28} wordmark />
         </Link>
       </nav>
       <div className="flex items-center gap-3">

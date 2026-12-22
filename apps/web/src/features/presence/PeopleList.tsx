@@ -25,18 +25,15 @@ export function PeopleList({
   return (
     <ul aria-label="People on this board" className="flex -space-x-2">
       <li>
-        <Avatar user={self} />
+        <Avatar user={self} ring="var(--color-surface)" />
       </li>
       {others.slice(0, MAX_SHOWN).map((person) => (
         <li key={person.id}>
-          <span
-            role="img"
-            aria-label={person.name}
-            className="ring-rail grid size-8 place-items-center rounded-full font-bold text-white ring-2"
-            style={{ backgroundColor: person.color }}
-          >
-            {person.name.charAt(0).toUpperCase()}
-          </span>
+          <Avatar
+            user={person}
+            color={person.color}
+            ring="var(--color-surface)"
+          />
         </li>
       ))}
       {hidden > 0 ? (
@@ -44,7 +41,7 @@ export function PeopleList({
           <span
             role="img"
             aria-label={`${hidden} more people`}
-            className="bg-graphite ring-rail grid size-8 place-items-center rounded-full text-xs font-bold ring-2"
+            className="bg-line ring-surface text-ink grid size-8 place-items-center rounded-full text-xs font-bold ring-2"
           >
             +{hidden}
           </span>

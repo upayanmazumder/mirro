@@ -56,7 +56,7 @@ function paintSelection(
   theme: Theme,
 ): void {
   ctx.strokeStyle = theme.accent;
-  ctx.fillStyle = theme.paper;
+  ctx.fillStyle = theme.surface;
   ctx.lineWidth = 1.5;
   for (const object of selected) {
     const box = screenRect(camera, bounds(object));

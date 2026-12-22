@@ -19,6 +19,7 @@ import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { SelectField } from "../../ui/SelectField";
+import { inputClass } from "../../ui/TextField";
 import { boardsQuery, type BoardListSearch } from "./queries";
 
 const sorts = [
@@ -43,7 +44,7 @@ export function BoardList({
 
   return (
     <section aria-labelledby="boards-heading" className="flex flex-col gap-3">
-      <h2 id="boards-heading" className="text-xl font-bold">
+      <h2 id="boards-heading" className="text-xl">
         Boards
       </h2>
       <div className="flex flex-wrap items-end gap-3">
@@ -52,10 +53,10 @@ export function BoardList({
           maxLength={100}
           onSubmit={(q) => onSearchChange({ ...search, q: q || undefined })}
           onClear={() => onSearchChange({ ...search, q: undefined })}
-          className="flex flex-col gap-1"
+          className="flex flex-col gap-1.5"
         >
           <Label className="font-bold">Search boards</Label>
-          <Input className="rounded-control border-grid bg-rail min-h-9 border px-2" />
+          <Input className={`${inputClass} min-h-11`} />
         </SearchField>
         <SelectField
           label="Sort by"
@@ -110,7 +111,7 @@ function BoardRow({
   });
 
   return (
-    <li className="rounded-control border-grid bg-rail flex flex-col gap-1 border p-3">
+    <li className="rounded-control border-line bg-surface flex flex-col gap-1 border p-3">
       <div className="flex items-center justify-between gap-3">
         <Link
           to="/b/$boardId"

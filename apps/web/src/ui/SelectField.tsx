@@ -1,12 +1,13 @@
+import { ChevronDown } from "lucide-react";
 import {
   Button,
   Label,
   ListBox,
   ListBoxItem,
-  Popover,
   Select,
   SelectValue,
 } from "react-aria-components";
+import { Popover } from "./Popover";
 
 type SelectFieldProps<T extends string> = {
   label: string;
@@ -30,16 +31,17 @@ export function SelectField<T extends string>({
         onChange(key as T);
       }}
       isDisabled={isDisabled}
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-1.5"
     >
       <Label className="font-bold">{label}</Label>
-      <Button className="rounded-control border-grid bg-rail min-h-9 border px-2 text-start disabled:opacity-50">
+      <Button className="rounded-control border-line bg-raised text-ink hovered:border-muted flex min-h-11 items-center justify-between gap-2 border px-3 text-start disabled:opacity-50">
         <SelectValue />
+        <ChevronDown aria-hidden size={16} className="text-muted" />
       </Button>
-      <Popover className="rounded-control border-grid bg-rail text-ink border p-1 shadow-lg">
-        <ListBox items={items}>
+      <Popover className="min-w-(--trigger-width)">
+        <ListBox items={items} className="p-1 outline-none">
           {(item) => (
-            <ListBoxItem className="rounded-control focus:bg-grid selected:font-bold px-2 py-1">
+            <ListBoxItem className="rounded-control focused:bg-line/60 focus-visible:ring-accent selected:font-bold flex min-h-10 cursor-default items-center px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset">
               {item.name}
             </ListBoxItem>
           )}

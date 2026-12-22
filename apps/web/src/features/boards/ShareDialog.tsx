@@ -13,6 +13,7 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../../ui/FormError";
 import { RoleSelect } from "../../ui/RoleSelect";
+import { SkeletonRows } from "../../ui/Skeleton";
 import { boardMembersQuery, shareLinksQuery } from "./queries";
 
 export function ShareDialog({ board }: { board: Board }) {
@@ -20,7 +21,15 @@ export function ShareDialog({ board }: { board: Board }) {
     <DialogTrigger>
       <Button variant="primary">Share</Button>
       <Dialog title={`Share ${board.name}`}>
-        <Suspense fallback={<p>Loading the sharing settings.</p>}>
+        <Suspense
+          fallback={
+            <SkeletonRows
+              label="Loading the sharing settings."
+              count={3}
+              rowClassName="rounded-control h-11"
+            />
+          }
+        >
           <ShareLinks boardId={board.id} />
           <BoardMembers board={board} />
         </Suspense>
@@ -85,7 +94,7 @@ function ShareLinks({ boardId }: { boardId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <output
             aria-label="New share link"
-            className="rounded-control border-grid min-w-0 flex-1 truncate border px-2 py-1"
+            className="rounded-control border-line min-w-0 flex-1 truncate border px-2 py-1"
           >
             {created}
           </output>

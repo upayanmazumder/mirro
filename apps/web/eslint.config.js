@@ -85,6 +85,12 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // Plain scripts that the page loads before the app bundle, outside the TypeScript project.
+    files: ["public/**/*.js"],
+    languageOptions: { sourceType: "script" },
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
     files: ["*.cjs"],
     languageOptions: { sourceType: "commonjs" },
   },

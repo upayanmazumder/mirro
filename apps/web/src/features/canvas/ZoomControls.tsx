@@ -1,6 +1,7 @@
 import { Maximize, Minus, Plus } from "lucide-react";
 import { Group } from "react-aria-components";
 import { Button } from "../../ui/Button";
+import { Tooltip } from "../../ui/Tooltip";
 import { MAX_ZOOM, MIN_ZOOM } from "./camera";
 
 /** One zoom step from the buttons. */
@@ -16,30 +17,49 @@ export function ZoomControls({ zoom, onZoom, onFit }: ZoomControlsProps) {
   return (
     <Group
       aria-label="Zoom"
-      className="rounded-control border-grid bg-rail absolute end-3 bottom-3 flex items-center gap-1 border p-1"
+      className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-3 flex items-center gap-0.5 border p-1"
     >
-      <Button
-        variant="quiet"
-        aria-label="Zoom out"
-        isDisabled={zoom <= MIN_ZOOM}
-        onPress={() => onZoom(1 / ZOOM_STEP)}
+      <Tooltip label="Zoom out">
+        <Button
+          variant="quiet"
+          size="sm"
+          isIconOnly
+          aria-label="Zoom out"
+          isDisabled={zoom <= MIN_ZOOM}
+          onPress={() => onZoom(1 / ZOOM_STEP)}
+        >
+          <Minus aria-hidden size={16} />
+        </Button>
+      </Tooltip>
+      <output
+        aria-label="Zoom level"
+        className="min-w-12 text-center text-sm tabular-nums"
       >
-        <Minus aria-hidden size={16} />
-      </Button>
-      <output aria-label="Zoom level" className="min-w-12 text-center">
         {Math.round(zoom * 100)}%
       </output>
-      <Button
-        variant="quiet"
-        aria-label="Zoom in"
-        isDisabled={zoom >= MAX_ZOOM}
-        onPress={() => onZoom(ZOOM_STEP)}
-      >
-        <Plus aria-hidden size={16} />
-      </Button>
-      <Button variant="quiet" aria-label="Fit the board" onPress={onFit}>
-        <Maximize aria-hidden size={16} />
-      </Button>
+      <Tooltip label="Zoom in">
+        <Button
+          variant="quiet"
+          size="sm"
+          isIconOnly
+          aria-label="Zoom in"
+          isDisabled={zoom >= MAX_ZOOM}
+          onPress={() => onZoom(ZOOM_STEP)}
+        >
+          <Plus aria-hidden size={16} />
+        </Button>
+      </Tooltip>
+      <Tooltip label="Fit the board">
+        <Button
+          variant="quiet"
+          size="sm"
+          isIconOnly
+          aria-label="Fit the board"
+          onPress={onFit}
+        >
+          <Maximize aria-hidden size={16} />
+        </Button>
+      </Tooltip>
     </Group>
   );
 }

@@ -44,7 +44,7 @@ export function NotificationList() {
           {notifications.map((notification) => (
             <li
               key={notification.id}
-              className={`rounded-control border-grid bg-rail flex flex-col gap-1 border p-3 ${notification.read_at ? "" : "border-s-accent border-s-4"}`}
+              className={`rounded-control border-line bg-surface flex flex-col gap-1 border p-3 ${notification.read_at ? "" : "border-s-accent border-s-4"}`}
             >
               <Link
                 to="/b/$boardId"
