@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod/mini";
 import { errors, fieldMessages, type ErrorCode } from "./errors.gen";
 import type { FieldError } from "./gen";
 
@@ -116,10 +116,8 @@ function issueMessage(issue: z.core.$ZodIssue, field: string): string {
   }
 }
 
-function isZodError(error: unknown): error is z.ZodError {
-  return (
-    error instanceof Error && error.name === "ZodError" && "issues" in error
-  );
+function isZodError(error: unknown): error is z.core.$ZodError {
+  return error instanceof z.core.$ZodError;
 }
 
 /** Normalizes every failure the generated client can raise into one catalog-backed error. */

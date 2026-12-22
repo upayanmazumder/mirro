@@ -7,7 +7,7 @@ export default defineConfig({
     "@hey-api/typescript",
     "@hey-api/client-fetch",
     { name: "@hey-api/sdk", validator: true },
-    "zod",
+    { name: "zod", compatibilityVersion: "mini" },
     "@tanstack/react-query",
   ],
 });
