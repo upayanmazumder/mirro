@@ -714,12 +714,16 @@ func TestInternalThreadMethods(t *testing.T) {
 	system := f.systemUser("mirro-ai")
 	boardID := f.board(owner, nil)
 	clearOutbox(t, f)
-	thread, err := f.commentSvc.CreateInternalThread(t.Context(), boardID, system, apigen.ThreadInput{AnchorX: 4, AnchorY: 5, Body: "AI finding"})
+	body := fmt.Sprintf("AI finding for @[Owner](user:%s)", owner)
+	thread, err := f.commentSvc.CreateInternalThread(t.Context(), boardID, system, apigen.ThreadInput{AnchorX: 4, AnchorY: 5, Body: body})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if thread.CreatedBy != system || len(thread.Comments) != 1 || thread.Comments[0].AuthorId != system {
 		t.Fatalf("thread=%+v", thread)
+	}
+	if got := thread.Comments[0]; got.Body != "AI finding for @Owner" || len(got.Mentions) != 0 {
+		t.Fatalf("AI comment body=%q mentions=%v", got.Body, got.Mentions)
 	}
 	if rows := notificationsFor(t, f, boardID); len(rows) != 0 {
 		t.Fatalf("notifications=%+v", rows)
