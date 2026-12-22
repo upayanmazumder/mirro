@@ -26,7 +26,7 @@ export function RemoteCursors({
           color={peer.user.color}
         />
         <span
-          className="rounded-control mt-4 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap text-white"
+          className="shadow-paper mt-4 -ml-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white"
           style={{ backgroundColor: peer.user.color }}
         >
           {peer.user.name}
