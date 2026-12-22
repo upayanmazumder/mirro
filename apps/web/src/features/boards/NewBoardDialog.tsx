@@ -34,6 +34,30 @@ const choices = [
   })),
 ];
 
+type NewBoardDialogProps = {
+  workspaceId: string;
+  /** Set both when something other than a DialogTrigger opens the dialog, such as the command palette. */
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+};
+
+export function NewBoardDialog({
+  workspaceId,
+  isOpen,
+  onOpenChange,
+}: NewBoardDialogProps) {
+  return (
+    <Dialog
+      title="New board"
+      size="lg"
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+    >
+      {({ close }) => <NewBoardForm workspaceId={workspaceId} close={close} />}
+    </Dialog>
+  );
+}
+
 export function NewBoardButton({ workspaceId }: { workspaceId: string }) {
   return (
     <DialogTrigger>
@@ -41,11 +65,7 @@ export function NewBoardButton({ workspaceId }: { workspaceId: string }) {
         <Plus aria-hidden size={18} />
         New board
       </Button>
-      <Dialog title="New board" size="lg">
-        {({ close }) => (
-          <NewBoardForm workspaceId={workspaceId} close={close} />
-        )}
-      </Dialog>
+      <NewBoardDialog workspaceId={workspaceId} />
     </DialogTrigger>
   );
 }

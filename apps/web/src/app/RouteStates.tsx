@@ -1,21 +1,34 @@
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { toApiError } from "../api/errors";
 import { useTitle } from "../lib/useTitle";
 import { Button } from "../ui/Button";
+import { Mo, type MoPose } from "../ui/brand/Mo";
 import { Link } from "../ui/Link";
 
+/**
+ * The router waits this long before it shows a loading page, so a fast page change never flashes one.
+ * Routes with a skeleton of their own wait the same time.
+ */
+export const PENDING_DELAY_MS = 300;
+
+const homeLink =
+  "rounded-control border-line bg-surface text-ink hovered:bg-paper focus-visible:ring-accent inline-flex min-h-10 items-center border px-4 font-bold outline-none focus-visible:ring-2";
+
 function StatePage({
+  pose,
   title,
   children,
 }: {
+  pose: MoPose;
   title: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-      <h1 tabIndex={-1} className="text-2xl outline-none">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+      <Mo pose={pose} size={120} />
+      <h1 tabIndex={-1} className="text-3xl outline-none">
         {title}
       </h1>
       {children}
@@ -25,9 +38,12 @@ function StatePage({
 
 export function PendingPage() {
   return (
-    <StatePage title="Loading">
-      <p role="status">Mirro is loading this page.</p>
-    </StatePage>
+    <main className="grid min-h-dvh place-items-center p-6">
+      <div role="status" className="flex flex-col items-center gap-2">
+        <Mo pose="flap" size={72} />
+        <span className="text-muted">Loading</span>
+      </div>
+    </main>
   );
 }
 
@@ -35,19 +51,18 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const queryReset = useQueryErrorResetBoundary();
   const apiError = toApiError(error);
-  useTitle("Mirro cannot show this page");
+  useTitle("This page did not load");
 
   useEffect(() => {
     queryReset.reset();
   }, [queryReset]);
 
   return (
-    <StatePage title="Mirro cannot show this page">
-      <p role="alert">{apiError.message}</p>
-      {apiError.requestId ? (
-        <p className="text-muted text-sm">Request ID: {apiError.requestId}</p>
-      ) : null}
-      <div className="flex gap-2">
+    <StatePage pose="oops" title="This page did not load">
+      <p role="alert" className="text-muted">
+        {apiError.message}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
         <Button
           variant="primary"
           onPress={() => {
@@ -57,13 +72,16 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
         >
           Try again
         </Button>
-        <Link
-          to="/"
-          className="rounded-control text-accent inline-flex min-h-10 items-center px-3 font-bold underline"
-        >
-          Go to your workspaces
+        <Link to="/" className={homeLink}>
+          Go home
         </Link>
       </div>
+      {apiError.requestId ? (
+        <details className="text-muted text-sm">
+          <summary className="cursor-default">Details for support</summary>
+          <p className="mt-2 font-mono select-all">{apiError.requestId}</p>
+        </details>
+      ) : null}
     </StatePage>
   );
 }
@@ -71,9 +89,10 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
 export function NotFoundPage() {
   useTitle("Page not found");
   return (
-    <StatePage title="Page not found">
-      <p>Mirro cannot find this page.</p>
-      <Link to="/">Go to your workspaces</Link>
+    <StatePage pose="sleep" title="We can't find this page">
+      <Link to="/" className={homeLink}>
+        Go home
+      </Link>
     </StatePage>
   );
 }
