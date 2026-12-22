@@ -1,48 +1,78 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, PanelBottomOpen } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
 import { mutations } from "../../api/mutations";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
+import { Logo } from "../../ui/brand/Logo";
 import { FormError } from "../../ui/FormError";
 import { Link } from "../../ui/Link";
 import { NameField } from "../../ui/NameField";
+import { Tooltip } from "../../ui/Tooltip";
 import { CommentsPanel } from "../comments/CommentsPanel";
 import { useCommentEvents } from "../comments/useCommentEvents";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { useHistoryEvents } from "../history/useHistoryEvents";
 import { NotificationBell } from "../notifications/NotificationBell";
 import { PeopleList } from "../presence/PeopleList";
-import { ConnectionStatus } from "../realtime/ConnectionStatus";
+import { SaveStatus } from "../realtime/SaveStatus";
 import type { BoardRealtime } from "../realtime/useBoardRealtime";
+import { useConnection } from "../realtime/useBoardRealtime";
+import { workspaceQuery } from "../workspaces/queries";
 import { boardQuery } from "./queries";
 import { ShareDialog } from "./ShareDialog";
 import { SidePanel, type PanelTab } from "./SidePanel";
+
+/** What the shell gives the canvas. */
+interface CanvasView {
+  canEdit: boolean;
+  canComment: boolean;
+  realtime: BoardRealtime;
+  /** True once the doc holds the server copy. */
+  synced: boolean;
+  /** Controls for the end of the tool dock. Phones get the Panels button here. */
+  dockEnd: ReactNode;
+}
 
 interface BoardShellProps {
   boardId: string;
   user: User;
   /**
-   * Renders the tool rail and the canvas on the realtime doc.
+   * Renders the canvas and its tool dock on the realtime doc.
    * The route passes it, so boards does not import canvas internals.
    */
-  canvas: (view: {
-    canEdit: boolean;
-    canComment: boolean;
-    realtime: BoardRealtime;
-  }) => ReactNode;
+  canvas: (view: CanvasView) => ReactNode;
   /** The realtime doc, which the route opens. It is null until the doc opens. */
   realtime: BoardRealtime | null;
   /** The content of the Objects tab, which the route also passes. */
   objects: ReactNode;
   /** The content of the AI tab. */
   ai: ReactNode;
+}
+
+/** Phones get the panel as a bottom sheet below this width. */
+const WIDE = "(min-width: 768px)";
+/** The panel starts open only where the board keeps room beside it. */
+const ROOMY = "(min-width: 1024px)";
+
+/** Reads the connection, so the canvas learns when the doc first synced. */
+function Stage({
+  view,
+  canvas,
+}: {
+  view: Omit<CanvasView, "synced">;
+  canvas: BoardShellProps["canvas"];
+}) {
+  const { synced } = useConnection(view.realtime.provider);
+  return canvas({ ...view, synced });
 }
 
 export function BoardShell({
@@ -55,9 +85,16 @@ export function BoardShell({
 }: BoardShellProps) {
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
+  // A guest who joined through a share link may not see the workspace, so the name is optional.
+  const { data: workspace } = useQuery({
+    ...workspaceQuery(board.workspace_id),
+    retry: false,
+  });
   useHistoryEvents(boardId, realtime?.provider ?? null);
   useCommentEvents(boardId, realtime?.provider ?? null);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const isSheet = !useMediaQuery(WIDE);
+  const [panelOpen, setPanelOpen] = useState(() => matchMedia(ROOMY).matches);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [tab, setTab] = useState<PanelTab>("objects");
   const rename = useMutation({
     ...mutations.updateBoard(),
@@ -66,70 +103,98 @@ export function BoardShell({
   });
   const can = (capability: (typeof board.capabilities)[number]) =>
     board.capabilities.includes(capability);
+  const open = (next: PanelTab) => {
+    setTab(next);
+    if (isSheet) setSheetOpen(true);
+    else setPanelOpen(true);
+  };
+  const back = `Back to ${workspace?.name ?? "the workspace"}`;
+  const panels = (
+    <Tooltip label="Panels">
+      <Button
+        variant="quiet"
+        isIconOnly
+        aria-label="Panels"
+        onPress={() => setSheetOpen(true)}
+      >
+        <PanelBottomOpen aria-hidden size={20} />
+      </Button>
+    </Tooltip>
+  );
 
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
-      <header className="border-line bg-surface flex items-center gap-3 border-b px-3 py-2">
-        <Link
-          to="/w/$workspaceId"
-          params={{ workspaceId: board.workspace_id }}
-          aria-label="Back to the workspace"
-        >
-          <ArrowLeft aria-hidden size={18} />
-        </Link>
+      <header className="border-line bg-surface flex h-14 min-w-0 items-center gap-1 border-b px-2 md:gap-2 md:px-3">
+        <Tooltip label={back} placement="bottom">
+          <Link
+            to="/w/$workspaceId"
+            params={{ workspaceId: board.workspace_id }}
+            aria-label={back}
+            className="rounded-control text-ink hovered:bg-paper grid size-10 shrink-0 place-items-center transition-colors duration-(--dur-fast)"
+          >
+            <ArrowLeft aria-hidden size={20} />
+          </Link>
+        </Tooltip>
         <h1 tabIndex={-1} className="sr-only">
           {board.name}
         </h1>
-        <NameField
-          label="Board name"
-          value={board.name}
-          isDisabled={!can("board.rename")}
-          onSave={(name) =>
-            rename.mutate({ path: { board_id: boardId }, body: { name } })
-          }
-        />
-        <FormError
-          message={rename.error ? toUserMessage(rename.error) : null}
-        />
-        <div className="ms-auto flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
+          <NameField
+            label="Board name"
+            value={board.name}
+            isDisabled={!can("board.rename")}
+            inputClassName="font-heading max-w-md truncate py-1 text-lg font-[500] md:text-xl tracking-[-0.01em] [field-sizing:content]"
+            onSave={(name) =>
+              rename.mutate({ path: { board_id: boardId }, body: { name } })
+            }
+          />
+          {realtime ? <SaveStatus provider={realtime.provider} /> : null}
+          <FormError
+            message={rename.error ? toUserMessage(rename.error) : null}
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-1 md:gap-2">
           {realtime ? (
-            <>
-              <ConnectionStatus provider={realtime.provider} />
-              <PeopleList awareness={realtime.awareness} self={user} />
-            </>
+            <PeopleList awareness={realtime.awareness} self={user} />
           ) : (
-            <ul aria-label="People on this board" className="flex -space-x-2">
+            <ul aria-label="People on this board" className="flex px-1">
               <li>
                 <Avatar user={user} />
               </li>
             </ul>
           )}
-          <NotificationBell />
+          <div className="max-md:hidden">
+            <NotificationBell />
+          </div>
           {can("share.manage") ? <ShareDialog board={board} /> : null}
           <Button
-            onPress={() => {
-              setTab("ai");
-              setPanelOpen(true);
-            }}
+            aria-label="Ask Mo"
+            className="max-md:size-10 max-md:px-0"
+            onPress={() => open("ai")}
           >
-            <Sparkles aria-hidden size={16} />
-            AI
+            <Logo size={22} decorative />
+            <span className="max-md:hidden">Ask Mo</span>
           </Button>
         </div>
       </header>
-      <div className="flex min-h-0">
+      <div className="relative flex min-h-0">
         {realtime ? (
-          canvas({
-            canEdit: can("board.edit"),
-            canComment: can("comment.write"),
-            realtime,
-          })
+          <Stage
+            canvas={canvas}
+            view={{
+              canEdit: can("board.edit"),
+              canComment: can("comment.write"),
+              realtime,
+              dockEnd: isSheet ? panels : undefined,
+            }}
+          />
         ) : (
           <section aria-label="Canvas" className="bg-paper min-w-0 flex-1" />
         )}
         <SidePanel
-          isOpen={panelOpen}
-          onOpenChange={setPanelOpen}
+          isOpen={isSheet ? sheetOpen : panelOpen}
+          onOpenChange={isSheet ? setSheetOpen : setPanelOpen}
+          isSheet={isSheet}
           tab={tab}
           onTabChange={setTab}
           comments={

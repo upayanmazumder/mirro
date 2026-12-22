@@ -82,14 +82,25 @@ function history(event: KeyboardEvent, ctx: ShortcutContext): boolean {
     event.key.toLowerCase() !== "z"
   )
     return false;
-  if (!ctx.canEdit) return true;
-  const state = ctx.store.getState();
+  if (ctx.canEdit) stepHistory(ctx, event.shiftKey ? "redo" : "undo");
+  return true;
+}
+
+/**
+ * Undoes or redoes one step for the shortcut and the dock buttons.
+ * Then it drops the selected and edited objects that the step removed.
+ */
+export function stepHistory(
+  ctx: Pick<ShortcutContext, "scene" | "store" | "undo" | "announce">,
+  direction: "undo" | "redo",
+): void {
   const keep = () => {
+    const state = ctx.store.getState();
     state.select(state.selection.filter((id) => ctx.scene.get(id)));
     if (state.editing !== null && !ctx.scene.get(state.editing))
       state.edit(null);
   };
-  if (event.shiftKey) ctx.undo.redo();
+  if (direction === "redo") ctx.undo.redo();
   else
     ctx.undo
       .undo()
@@ -97,7 +108,6 @@ function history(event: KeyboardEvent, ctx: ShortcutContext): boolean {
         ctx.announce("Mirro could not undo the AI change. Try again."),
       );
   keep();
-  return true;
 }
 
 function edits(event: KeyboardEvent, ctx: ShortcutContext): boolean {

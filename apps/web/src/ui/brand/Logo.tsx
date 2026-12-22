@@ -5,10 +5,16 @@ type LogoProps = {
   size?: number;
   /** Shows "Mirro" next to the mark. */
   wordmark?: boolean;
+  /** Hides the mark from screen readers, for a control whose label already names Mo or Mirro. */
+  decorative?: boolean;
 };
 
 /** The Mirro mark is Mo's head and neck on a tomato tile. */
-export function Logo({ size = 32, wordmark = false }: LogoProps) {
+export function Logo({
+  size = 32,
+  wordmark = false,
+  decorative = false,
+}: LogoProps) {
   return (
     <span className="logo">
       <svg
@@ -17,7 +23,7 @@ export function Logo({ size = 32, wordmark = false }: LogoProps) {
         width={size}
         height={size}
         focusable="false"
-        {...(wordmark
+        {...(wordmark || decorative
           ? { "aria-hidden": true }
           : { role: "img", "aria-label": "Mirro" })}
       >

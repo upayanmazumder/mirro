@@ -1,5 +1,12 @@
 import { bounds, unionBounds } from "@mirro/board-model";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type * as Y from "yjs";
 import { useStore } from "zustand";
 import { subscribeTheme } from "../../lib/theme";
@@ -14,8 +21,9 @@ import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
 import { Renderer } from "./renderer";
 import { createCanvasSession, type CanvasSession } from "./session";
+import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
-import { ToolRail } from "./ToolRail";
+import { ToolDock } from "./ToolDock";
 import { ZoomControls } from "./ZoomControls";
 
 interface BoardCanvasProps {
@@ -37,6 +45,13 @@ interface BoardCanvasProps {
     camera: { x: number; y: number; zoom: number },
     selection: readonly string[],
   ) => ReactNode;
+  /** Controls that the page adds at the end of the tool dock. */
+  dockEnd?: ReactNode;
+  /**
+   * True once the doc holds the server copy. With it the canvas shows the start hint on an empty board.
+   * Without it the canvas never shows the hint.
+   */
+  synced?: boolean;
 }
 
 function readTheme(element: HTMLElement): Theme {
@@ -65,6 +80,8 @@ export function BoardCanvas({
   doc: shared,
   session: given,
   layer,
+  dockEnd,
+  synced,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
@@ -77,6 +94,12 @@ export function BoardCanvas({
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
   const selection = useStore(store, (state) => state.selection);
+  // The live region only speaks when its text changes, so a repeated summary gets a different ending.
+  const announce = useCallback(
+    (text: string) =>
+      setMessage((previous) => (previous === text ? `${text}\u00a0` : text)),
+    [],
+  );
 
   useEffect(() => {
     const element = host.current;
@@ -84,9 +107,6 @@ export function BoardCanvas({
       return;
     const disconnect = scene.connect();
     const disconnectUndo = undo.connect();
-    // The live region only speaks when its text changes, so a repeated summary gets a different ending.
-    const announce = (text: string) =>
-      setMessage((previous) => (previous === text ? `${text}\u00a0` : text));
     const stopAnnouncer = watchRemoteChanges(doc, announce);
     const renderer = new Renderer(
       base.current,
@@ -140,6 +160,7 @@ export function BoardCanvas({
       disconnect();
     };
   }, [
+    announce,
     boardId,
     canEdit,
     doc,
@@ -172,41 +193,52 @@ export function BoardCanvas({
   };
 
   return (
-    <>
-      <ToolRail store={store} canEdit={canEdit} />
-      <section
-        ref={host}
-        role="application"
-        aria-roledescription="whiteboard"
-        aria-label="Canvas"
-        aria-describedby={help}
-        tabIndex={0}
-        data-canvas-keys
-        className="bg-paper relative min-w-0 flex-1 touch-none overflow-hidden outline-offset-[-2px] select-none"
-      >
-        <p id={help} hidden>
-          Press S for a sticky note, then press Enter to add it in the middle of
-          the view. Use the Objects panel to find objects. Press Enter on an
-          object there to show it here. Press the arrow keys to move the
-          selected object 8 pixels. Hold Shift to move it 1 pixel. Press Enter
-          to edit its text. Press Delete to remove it. Press Control Z to undo
-          and Control Shift Z to redo. Press Escape to clear the selection.
-        </p>
-        <p role="status" className="sr-only">
-          {message}
-        </p>
-        <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
-        <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
-        {layer === undefined ? null : (
-          // Each layer hides its own decoration from assistive tech, because comment pins are buttons.
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {layer(camera, selection)}
-          </div>
-        )}
-        <TextEditor doc={doc} scene={scene} store={store} />
-        <ExportMenu scene={scene} name={name} />
-        <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
-      </section>
-    </>
+    <section
+      ref={host}
+      role="application"
+      aria-roledescription="whiteboard"
+      aria-label="Canvas"
+      aria-describedby={help}
+      tabIndex={0}
+      data-canvas-keys
+      className="bg-paper @container relative min-w-0 flex-1 touch-none overflow-hidden outline-offset-[-2px] select-none"
+    >
+      <p id={help} hidden>
+        Press S for a sticky note, then press Enter to add it in the middle of
+        the view. Use the Objects panel to find objects. Press Enter on an
+        object there to show it here. Press the arrow keys to move the selected
+        object 8 pixels. Hold Shift to move it 1 pixel. Press Enter to edit its
+        text. Press Delete to remove it. Press Control Z to undo and Control
+        Shift Z to redo. Press Escape to clear the selection.
+      </p>
+      <p role="status" className="sr-only">
+        {message}
+      </p>
+      <canvas ref={base} aria-hidden className="absolute inset-0 size-full" />
+      <canvas ref={top} aria-hidden className="absolute inset-0 size-full" />
+      {layer === undefined ? null : (
+        // Each layer hides its own decoration from assistive tech, because comment pins are buttons.
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {layer(camera, selection)}
+        </div>
+      )}
+      <TextEditor doc={doc} scene={scene} store={store} />
+      <ExportMenu scene={scene} name={name} />
+      {synced === undefined ? null : (
+        <StartHint
+          scene={scene}
+          userId={userId}
+          canEdit={canEdit}
+          synced={synced}
+        />
+      )}
+      <ToolDock
+        session={session}
+        canEdit={canEdit}
+        announce={announce}
+        end={dockEnd}
+      />
+      <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
+    </section>
   );
 }
