@@ -1,29 +1,32 @@
 import { useState } from "react";
 import { toUserMessage } from "../../api/errors";
-import type { Comment, Thread } from "../../api/gen";
+import type { Comment, CommentAuthor, Thread } from "../../api/gen";
+import { relativeTime } from "../../lib/relativeTime";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import { Switch } from "../../ui/Switch";
 import { CommentComposer } from "./CommentComposer";
-import { useThreadMutations } from "./hooks";
+import { isPending, useThreadMutations } from "./hooks";
 import { parseMentions } from "./mentions";
+import { ReactionBar } from "./ReactionBar";
 
 type ThreadViewProps = {
   boardId: string;
   thread: Thread;
-  userId: string;
+  user: CommentAuthor;
   canComment: boolean;
 };
 
 export function ThreadView({
   boardId,
   thread,
-  userId,
+  user,
   canComment,
 }: ThreadViewProps) {
-  const { updateThread, createComment } = useThreadMutations(boardId);
+  const { updateThread, createComment } = useThreadMutations(boardId, user);
   const resolved = thread.resolved_at !== null;
+  const saving = isPending(thread.id);
   const error = updateThread.error ?? createComment.error;
 
   return (
@@ -31,7 +34,7 @@ export function ThreadView({
       <Switch
         label="Resolved"
         isSelected={resolved}
-        isDisabled={!canComment || updateThread.isPending}
+        isDisabled={!canComment || saving || updateThread.isPending}
         onChange={(next) =>
           updateThread.mutate({
             path: { thread_id: thread.id },
@@ -45,12 +48,13 @@ export function ThreadView({
             key={comment.id}
             boardId={boardId}
             comment={comment}
-            isOwn={comment.author_id === userId}
+            isOwn={comment.author_id === user.id}
+            canComment={canComment}
           />
         ))}
       </ul>
-      <FormError message={error ? toUserMessage(error) : null} />
-      {canComment ? (
+      {error ? <FormError message={toUserMessage(error)} /> : null}
+      {canComment && !saving ? (
         <CommentComposer
           boardId={boardId}
           label="Reply"
@@ -90,25 +94,34 @@ function CommentItem({
   boardId,
   comment,
   isOwn,
+  canComment,
 }: {
   boardId: string;
   comment: Comment;
   isOwn: boolean;
+  canComment: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const { updateComment, deleteComment } = useThreadMutations(boardId);
   const deleted = comment.deleted_at !== null;
+  const saving = isPending(comment.id);
   const error = updateComment.error ?? deleteComment.error;
 
   return (
-    <li className="rounded-control border-line flex flex-col gap-1 border p-2">
+    <li className={`flex flex-col gap-1.5 ${saving ? "opacity-70" : ""}`}>
       <span className="flex items-center gap-2 text-sm">
-        <Avatar user={comment.author} />
-        <span className="font-bold">{comment.author.name}</span> ·{" "}
-        <time dateTime={comment.created_at}>
-          {new Date(comment.created_at).toLocaleString()}
-        </time>
-        {comment.edited_at && !deleted ? " · Edited" : null}
+        <Avatar user={comment.author} size={24} />
+        <span className="font-bold">{comment.author.name}</span>
+        <span className="text-muted">
+          <time
+            dateTime={comment.created_at}
+            title={new Date(comment.created_at).toLocaleString()}
+          >
+            {relativeTime(comment.created_at)}
+          </time>
+          {comment.edited_at && !deleted ? " · Edited" : null}
+          {saving ? " · Sending" : null}
+        </span>
       </span>
       {deleted ? (
         <p className="text-sm italic">This comment was deleted.</p>
@@ -135,14 +148,22 @@ function CommentItem({
       ) : (
         <CommentBody body={comment.body} />
       )}
-      <FormError message={error ? toUserMessage(error) : null} />
-      {isOwn && !deleted && !editing ? (
-        <div className="flex gap-2">
-          <Button variant="quiet" onPress={() => setEditing(true)}>
+      {error ? <FormError message={toUserMessage(error)} /> : null}
+      {deleted || saving ? null : (
+        <ReactionBar
+          boardId={boardId}
+          comment={comment}
+          canReact={canComment}
+        />
+      )}
+      {isOwn && !deleted && !editing && !saving ? (
+        <div className="flex gap-1">
+          <Button variant="quiet" size="sm" onPress={() => setEditing(true)}>
             Edit
           </Button>
           <Button
             variant="quiet"
+            size="sm"
             isPending={deleteComment.isPending}
             onPress={() =>
               deleteComment.mutate({ path: { comment_id: comment.id } })

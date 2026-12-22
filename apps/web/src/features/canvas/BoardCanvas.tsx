@@ -103,7 +103,7 @@ export function BoardCanvas({
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
-  const { doc, scene, store, undo, motion } = session;
+  const { doc, scene, store, undo, motion, highlight } = session;
   const [overlay] = useState(emptyOverlay);
   const [message, setMessage] = useState("");
   const help = useId();
@@ -163,6 +163,9 @@ export function BoardCanvas({
     observer.observe(element);
     const stopScene = scene.subscribe((ids) => renderer.forget(ids));
     const stopMotion = motion.subscribe(() => renderer.invalidate());
+    const stopHighlight = highlight.subscribe((ids, until) =>
+      renderer.setHighlight(ids, until),
+    );
     // The CSS variables change with the theme, so the canvas reads them again.
     const stopTheme = subscribeTheme(() =>
       renderer.setTheme(readTheme(element)),
@@ -204,6 +207,7 @@ export function BoardCanvas({
       stopStore();
       save.flush();
       stopMotion();
+      stopHighlight();
       stopTheme();
       stopScene();
       observer.disconnect();
@@ -216,6 +220,7 @@ export function BoardCanvas({
     boardId,
     canEdit,
     doc,
+    highlight,
     host,
     motion,
     overlay,

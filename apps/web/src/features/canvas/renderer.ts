@@ -1,4 +1,5 @@
 import {
+  bounds,
   connectorPath,
   type PathObject,
   type Rect,
@@ -6,6 +7,7 @@ import {
 } from "@mirro/board-model";
 import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
 import { viewport, zoomBucket, type Camera } from "./camera";
+import { paintHighlight, type Highlight } from "./highlight";
 import {
   paintConnector,
   paintInitials,
@@ -60,6 +62,8 @@ export class Renderer {
   private width = 0;
   private height = 0;
   private ratio = 1;
+  private highlight: Highlight | null = null;
+  private highlightTimer: number | undefined;
   private authorLabel: (userId: string) => string | null = () => null;
   private voteCount: (id: string) => number = () => 0;
 
@@ -75,6 +79,15 @@ export class Renderer {
   setTheme(theme: Theme): void {
     this.theme = theme;
     this.cache.clear();
+    this.invalidate();
+  }
+
+  /** Outlines the objects in the accent color until `until`, a performance.now() time. */
+  setHighlight(ids: readonly string[], until: number): void {
+    this.highlight =
+      ids.length === 0
+        ? null
+        : { ids: new Set(ids), start: performance.now(), until };
     this.invalidate();
   }
 
@@ -121,6 +134,7 @@ export class Renderer {
   dispose(): void {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
+    window.clearTimeout(this.highlightTimer);
     this.cache.clear();
   }
 
@@ -174,6 +188,30 @@ export class Renderer {
       state.overlay,
       this.theme,
     );
+    if (this.highlight !== null) {
+      const place = (id: string) => {
+        const object = this.scene.get(id);
+        if (object === undefined) return null;
+        const box = bounds(object);
+        const offset = moving && motion ? motion.offset(id, now) : null;
+        return offset === null
+          ? box
+          : { ...box, x: box.x + offset.x, y: box.y + offset.y };
+      };
+      const next = paintHighlight(
+        top,
+        camera,
+        this.highlight,
+        now,
+        place,
+        this.theme.accent,
+      );
+      window.clearTimeout(this.highlightTimer);
+      if (next === null) this.highlight = null;
+      else if (next === 0) this.invalidate();
+      else
+        this.highlightTimer = window.setTimeout(() => this.invalidate(), next);
+    }
   }
 
   /** Paints the dot grid in device pixels, so each dot stays 1 px in radius at any zoom. */
