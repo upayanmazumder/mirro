@@ -16,6 +16,7 @@ export const EXPORT_THEME: Theme = {
   accent: "#c93a1e",
   line: "#e4ded2",
   dot: "#d9d2c4",
+  guide: "#e5487d",
 };
 
 /** Room around the objects, in canvas units. It also holds strokes and arrowheads. */
