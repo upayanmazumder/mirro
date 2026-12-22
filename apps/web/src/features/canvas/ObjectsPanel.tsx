@@ -70,6 +70,8 @@ export function groupByFrame(objects: readonly BoardObject[]): Group[] {
 /** Fixed sizes let the list place 1,000 rows without measuring them. The classes below match them. */
 const ROW_PX = 32;
 const HEADER_PX = 36;
+/** Below this many objects the list renders every row. */
+const VIRTUALIZE_FROM = 200;
 const layoutOptions = { rowSize: ROW_PX, headingSize: HEADER_PX };
 
 /** Selects the object, moves the camera to it, and gives the canvas focus for the arrow keys. */
@@ -95,46 +97,52 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
   const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const selection = useStore(store, (state) => state.selection);
   const groups = groupByFrame(objects);
+  const list = (
+    <GridList
+      aria-label="Objects"
+      selectionMode="multiple"
+      selectionBehavior="replace"
+      selectedKeys={selection}
+      onSelectionChange={(keys) =>
+        store
+          .getState()
+          .select(
+            keys === "all"
+              ? objects.map((object) => object.id)
+              : [...keys].map(String),
+          )
+      }
+      onAction={(key) => reveal(session, String(key))}
+      renderEmptyState={() => "The objects on this board show here."}
+      // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
+      className="h-full overflow-auto"
+    >
+      {groups.map((group) => (
+        <GridListSection key={group.id} id={`group-${group.id}`}>
+          <GridListHeader className="text-ink/70 flex h-9 items-end pb-1 text-sm font-bold">
+            {group.name}
+          </GridListHeader>
+          {group.objects.map((object) => (
+            <GridListItem
+              key={object.id}
+              id={object.id}
+              textValue={objectLabel(object)}
+              className="rounded-control hover:bg-paper selected:bg-accent/15 h-8 cursor-default truncate px-2 leading-8"
+            >
+              {objectLabel(object)}
+            </GridListItem>
+          ))}
+        </GridListSection>
+      ))}
+    </GridList>
+  );
   // Large boards have thousands of objects, so only the rows in view exist in the DOM.
-  return (
+  // A small board lists every row, so each one stays reachable by the browser find and by tests.
+  return objects.length > VIRTUALIZE_FROM ? (
     <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
-      <GridList
-        aria-label="Objects"
-        selectionMode="multiple"
-        selectionBehavior="replace"
-        selectedKeys={selection}
-        onSelectionChange={(keys) =>
-          store
-            .getState()
-            .select(
-              keys === "all"
-                ? objects.map((object) => object.id)
-                : [...keys].map(String),
-            )
-        }
-        onAction={(key) => reveal(session, String(key))}
-        renderEmptyState={() => "The objects on this board show here."}
-        // The list scrolls by itself, because the virtualizer reads the size of its scroll box.
-        className="h-full overflow-auto"
-      >
-        {groups.map((group) => (
-          <GridListSection key={group.id} id={`group-${group.id}`}>
-            <GridListHeader className="text-ink/70 flex h-9 items-end pb-1 text-sm font-bold">
-              {group.name}
-            </GridListHeader>
-            {group.objects.map((object) => (
-              <GridListItem
-                key={object.id}
-                id={object.id}
-                textValue={objectLabel(object)}
-                className="rounded-control hover:bg-paper selected:bg-accent/15 h-8 cursor-default truncate px-2 leading-8"
-              >
-                {objectLabel(object)}
-              </GridListItem>
-            ))}
-          </GridListSection>
-        ))}
-      </GridList>
+      {list}
     </Virtualizer>
+  ) : (
+    list
   );
 }
