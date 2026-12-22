@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppHeader } from "../features/auth/AppHeader";
+import { AppHeader } from "../app/AppHeader";
 import { NotificationList } from "../features/notifications/NotificationList";
 import { notificationsQuery } from "../features/notifications/queries";
 import { PageLayout } from "../ui/PageLayout";

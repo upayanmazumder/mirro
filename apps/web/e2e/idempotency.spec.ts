@@ -18,6 +18,8 @@ test("a double click with a dropped first response creates one board", async ({
     await route.abort("connectionreset");
   });
   await page.goto(`/w/${workspaceId}`);
+  // The empty workspace offers New board twice: in the page header and in the empty state.
+  await page.getByRole("button", { name: "New board" }).first().click();
   await page.getByLabel("Board name").fill("Only once");
   await page.getByRole("button", { name: "Create board" }).dblclick();
   await expect(page).toHaveURL(/\/b\//);

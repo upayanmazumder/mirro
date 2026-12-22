@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppHeader } from "../features/auth/AppHeader";
+import { AppHeader } from "../app/AppHeader";
 import { AcceptShareLink } from "../features/boards/AcceptShareLink";
 import { PageLayout } from "../ui/PageLayout";
 

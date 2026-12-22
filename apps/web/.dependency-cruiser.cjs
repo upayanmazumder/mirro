@@ -10,7 +10,7 @@ module.exports = {
     {
       name: "no-cross-feature-internals",
       comment:
-        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hooks and status, the presence components, the history and comments panels and events hooks, the notification bell, the workspace queries, and the canvas paint functions.",
+        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hooks and status, the presence components, the history and comments panels and events hooks, the notification bell, the workspace queries, the canvas paint functions, and the canvas board thumbnail.",
       severity: "error",
       from: { path: "^src/features/([^/]+)/" },
       to: {
@@ -25,6 +25,7 @@ module.exports = {
           "^src/features/notifications/NotificationBell\\.tsx$",
           "^src/features/workspaces/queries\\.ts$",
           "^src/features/canvas/(draw\\.ts|export/(area|png)\\.ts)$",
+          "^src/features/canvas/BoardThumbnail\\.tsx$",
         ],
       },
     },
