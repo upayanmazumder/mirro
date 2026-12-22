@@ -14,7 +14,7 @@ import { debounce } from "../../lib/timing";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
 import { Dialog } from "react-aria-components";
-import { initials } from "./authors";
+import { authorLabel } from "./authors";
 import { anchorAt, ContextMenu, type MenuAnchor } from "./ContextMenu";
 import { zoomAt } from "./camera";
 import { readTheme } from "./draw";
@@ -136,7 +136,7 @@ export function BoardCanvas({
     );
     renderer.setAuthorLabel((id) => {
       const author = names.current?.get(id);
-      return author === undefined ? null : initials(author);
+      return author === undefined ? null : authorLabel(author);
     });
     painter.current = renderer;
     const observer = new ResizeObserver(([entry]) => {

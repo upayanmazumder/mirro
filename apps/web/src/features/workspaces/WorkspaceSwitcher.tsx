@@ -6,9 +6,13 @@ import { MenuTrigger } from "react-aria-components";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
-import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
+import { lazyDialog } from "../../lib/lazyDialog";
 import { workspacesQuery } from "./queries";
 import { WorkspaceIcon } from "./WorkspaceIcon";
+
+const CreateWorkspaceDialog = lazyDialog(() =>
+  import("./CreateWorkspaceDialog").then((m) => m.CreateWorkspaceDialog),
+);
 
 const NEW_WORKSPACE = "new-workspace";
 

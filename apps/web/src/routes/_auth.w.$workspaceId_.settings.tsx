@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { AppHeader } from "../app/AppHeader";
 import {
   workspaceMembersQuery,
@@ -7,12 +7,9 @@ import {
 } from "../features/workspaces/queries";
 import { WorkspaceAppearance } from "../features/workspaces/WorkspaceAppearance";
 import { WorkspaceIcon } from "../features/workspaces/WorkspaceIcon";
-import {
-  MembersSkeleton,
-  WorkspaceMembers,
-} from "../features/workspaces/WorkspaceMembers";
+import { WorkspaceMembers } from "../features/workspaces/WorkspaceMembers";
 import { WorkspaceName } from "../features/workspaces/WorkspaceName";
-import { PageLayout, PageSkeleton } from "../ui/PageLayout";
+import { PageLayout } from "../ui/PageLayout";
 
 export const Route = createFileRoute("/_auth/w/$workspaceId_/settings")({
   loader: ({ context, params }) =>
@@ -26,10 +23,9 @@ export const Route = createFileRoute("/_auth/w/$workspaceId_/settings")({
         staleTime: "static",
       }),
     ]),
-  pendingComponent: () => (
-    <PageSkeleton header={<AppHeader />} label="Loading the members.">
-      <MembersSkeleton />
-    </PageSkeleton>
+  pendingComponent: lazyRouteComponent(
+    () => import("../app/PendingPages"),
+    "SettingsPending",
   ),
   component: SettingsPage,
 });
