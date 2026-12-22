@@ -43,6 +43,8 @@ Workspace routes use the same order with workspace membership only and return 40
 ## Member rules
 
 - The last workspace owner cannot be deleted or downgraded. The server returns 409 `last_owner`.
+- A workspace owner is an owner on every board in the workspace. A board role below owner for a workspace owner returns 403 `forbidden`.
+- When a member becomes a workspace owner, the server deletes their board roles in that workspace.
 - A share link carries a role. Accepting it inserts or updates `board_members` and never lowers an existing higher role.
 - A revoked or expired share link returns 410 `link_expired`.
 - Membership changes publish `membership.changed` with the new capability list or null after removal.

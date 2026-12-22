@@ -32,7 +32,15 @@ func PublishMembershipChanged(ctx context.Context, tx pgx.Tx, boardID, userID pg
 	})
 }
 
-func publishWorkspaceMembership(ctx context.Context, tx pgx.Tx, q *db.Queries, workspaceID uuid.UUID, userID pgtype.UUID, role *authz.Role) error {
+// applyWorkspaceMembership publishes the new role on every board that has no board override.
+// A new workspace owner first loses all board overrides in the workspace, because owner is the
+// highest role and an override could only lower it.
+func applyWorkspaceMembership(ctx context.Context, tx pgx.Tx, q *db.Queries, workspaceID uuid.UUID, userID pgtype.UUID, role *authz.Role) error {
+	if role != nil && *role == authz.RoleOwner {
+		if err := q.DeleteWorkspaceBoardOverrides(ctx, db.DeleteWorkspaceBoardOverridesParams{WorkspaceID: pgUUID(workspaceID), UserID: userID}); err != nil {
+			return err
+		}
+	}
 	boards, err := q.ListBoardsWithoutOverride(ctx, db.ListBoardsWithoutOverrideParams{WorkspaceID: pgUUID(workspaceID), UserID: userID})
 	if err != nil {
 		return err

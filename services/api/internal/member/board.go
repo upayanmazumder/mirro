@@ -97,6 +97,14 @@ func (s *Service) SetBoardMember(ctx context.Context, boardID, userID uuid.UUID,
 		if err != nil {
 			return err
 		}
+		inherited, err := q.GetInheritedBoardRole(ctx, db.GetInheritedBoardRoleParams{UserID: user.ID, BoardID: pgUUID(boardID)})
+		if err != nil && !isNoRows(err) {
+			return err
+		}
+		// Board roles override workspace roles, so a lower board role would lock a workspace owner out.
+		if err == nil && authz.Role(inherited) == authz.RoleOwner && role != authz.RoleOwner {
+			return apperr.Forbidden()
+		}
 		if err = q.UpsertBoardMember(ctx, db.UpsertBoardMemberParams{BoardID: pgUUID(boardID), UserID: user.ID, Role: string(role)}); err != nil {
 			return err
 		}

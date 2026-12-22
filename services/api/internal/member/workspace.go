@@ -108,7 +108,7 @@ func (s *Service) AddWorkspaceMember(ctx context.Context, workspaceID uuid.UUID,
 		if added == 0 {
 			return apperr.MemberExists()
 		}
-		if err = publishWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
+		if err = applyWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
 			return err
 		}
 		result = apigen.Member{User: userResponse(user), Role: input.Role}
@@ -150,7 +150,7 @@ func (s *Service) SetWorkspaceMember(ctx context.Context, workspaceID, userID uu
 		if err != nil {
 			return err
 		}
-		if err = publishWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
+		if err = applyWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
 			return err
 		}
 		result = apigen.Member{User: userResponse(user), Role: rawRole}
@@ -183,6 +183,6 @@ func (s *Service) RemoveWorkspaceMember(ctx context.Context, workspaceID, userID
 		if deleted == 0 {
 			return apperr.MemberNotFound()
 		}
-		return publishWorkspaceMembership(ctx, tx, q, workspaceID, pgUUID(userID), nil)
+		return applyWorkspaceMembership(ctx, tx, q, workspaceID, pgUUID(userID), nil)
 	})
 }
