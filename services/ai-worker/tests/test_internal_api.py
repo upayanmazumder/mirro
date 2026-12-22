@@ -97,6 +97,21 @@ async def test_audio_threads_and_probe() -> None:
     await api.close()
 
 
+async def test_ai_author_is_fetched_once() -> None:
+    api = HttpInternalApi("http://api:8081", "secret", retry_delays=(0.0,))
+    with respx.mock(base_url="http://api:8081") as router:
+        route = router.get("/internal/ai-author").mock(
+            return_value=httpx.Response(
+                200, json={"id": "018f0000-0000-7000-8000-0000000000a1"}
+            )
+        )
+        first = await api.ai_author_id()
+        assert await api.ai_author_id() == first
+        assert str(first) == "018f0000-0000-7000-8000-0000000000a1"
+        assert route.call_count == 1
+    await api.close()
+
+
 async def test_error_mapping() -> None:
     api = HttpInternalApi("http://api:8081", "secret", retry_delays=(0.0, 0.0))
     with respx.mock(assert_all_called=False, base_url="http://api:8081") as router:

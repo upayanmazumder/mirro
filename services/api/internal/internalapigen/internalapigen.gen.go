@@ -299,6 +299,11 @@ func (e Reaction) Valid() bool {
 	}
 }
 
+// AiAuthor defines model for AiAuthor.
+type AiAuthor struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
 // AiJob defines model for AiJob.
 type AiJob struct {
 	Attempts    int                `json:"attempts"`
@@ -451,6 +456,9 @@ type CreateInternalThreadJSONRequestBody = ThreadInput
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAiAuthor Get the AI author
+	// (GET /internal/ai-author)
+	GetAiAuthor(w http.ResponseWriter, r *http.Request)
 	// GetAiJobAudio Get AI job audio
 	// (GET /internal/ai-jobs/{id}/audio)
 	GetAiJobAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -482,6 +490,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAiAuthor operation middleware
+func (siw *ServerInterfaceWrapper) GetAiAuthor(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiAuthor(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetAiJobAudio operation middleware
 func (siw *ServerInterfaceWrapper) GetAiJobAudio(w http.ResponseWriter, r *http.Request) {
@@ -785,6 +807,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/ai-author", wrapper.GetAiAuthor)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/ai-jobs/{id}/start", wrapper.StartAiJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/ai-jobs/{id}/progress", wrapper.ProgressAiJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/ai-jobs/{id}/complete", wrapper.CompleteAiJob)
@@ -814,6 +837,55 @@ type PayloadTooLargeJSONResponse Error
 type UnauthorizedJSONResponse Error
 
 type UnprocessableJSONResponse Error
+
+type GetAiAuthorRequestObject struct {
+}
+
+type GetAiAuthorResponseObject interface {
+	VisitGetAiAuthorResponse(w http.ResponseWriter) error
+}
+
+type GetAiAuthor200JSONResponse AiAuthor
+
+func (response GetAiAuthor200JSONResponse) VisitGetAiAuthorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiAuthor401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAiAuthor401JSONResponse) VisitGetAiAuthorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiAuthor500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetAiAuthor500JSONResponse) VisitGetAiAuthorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetAiJobAudioRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
@@ -1535,6 +1607,9 @@ func (response DeleteInternalThread500JSONResponse) VisitDeleteInternalThreadRes
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetAiAuthor Get the AI author
+	// (GET /internal/ai-author)
+	GetAiAuthor(ctx context.Context, request GetAiAuthorRequestObject) (GetAiAuthorResponseObject, error)
 	// GetAiJobAudio Get AI job audio
 	// (GET /internal/ai-jobs/{id}/audio)
 	GetAiJobAudio(ctx context.Context, request GetAiJobAudioRequestObject) (GetAiJobAudioResponseObject, error)
@@ -1598,6 +1673,30 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetAiAuthor operation middleware
+func (sh *strictHandler) GetAiAuthor(w http.ResponseWriter, r *http.Request) {
+	var request GetAiAuthorRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAiAuthor(ctx, request.(GetAiAuthorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAiAuthor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAiAuthorResponseObject); ok {
+		if err := validResponse.VisitGetAiAuthorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetAiJobAudio operation middleware

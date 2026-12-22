@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 import grpc
 import pytest
@@ -67,6 +68,25 @@ class FakeStub:
         return self._respond(
             sync_pb2.RestoreVersionResponse(pre_restore_version_id="v0"), request
         )
+
+
+async def test_ai_origin_credits_the_ai_author_and_keeps_requester_otherwise() -> None:
+    stub = FakeStub()
+    author = UUID("00000000-0000-4000-8000-0000000000a1")
+
+    async def ai_author() -> UUID:
+        return author
+
+    client = GrpcBoardSync("127.0.0.1:1", stub=stub, ai_author=ai_author)
+    await client.apply_mutations(
+        "board", "requester", "ai:job", [delete_mutation("o1")]
+    )
+    assert stub.requests[-1].actor_user_id == str(author)
+    await client.apply_mutations(
+        "board", "requester", "template", [delete_mutation("o1")]
+    )
+    assert stub.requests[-1].actor_user_id == "requester"
+    await client.close()
 
 
 async def test_grpc_board_sync_calls() -> None:

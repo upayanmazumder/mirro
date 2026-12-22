@@ -1,0 +1,19 @@
+get:
+  operationId: getAiAuthor
+  summary: Get the AI author
+  description: Returns the system user that is credited with the objects an AI job creates.
+  tags:
+    - aijob
+  x-consumers:
+    - worker
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AiAuthor.yaml
+    "401":
+      $ref: ../../public/components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../../public/components/responses/Internal.yaml

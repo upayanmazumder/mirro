@@ -16,6 +16,26 @@ tags:
   - name: comment
     description: comment operations.
 paths:
+  /internal/ai-author:
+    get:
+      operationId: getAiAuthor
+      summary: Get the AI author
+      description: Returns the system user that is credited with the objects an AI job creates.
+      tags:
+        - aijob
+      x-consumers:
+        - worker
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAuthor"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
   /internal/ai-jobs/{id}/start:
     post:
       operationId: startAiJob
@@ -282,23 +302,14 @@ components:
       name: X-Mirro-Internal-Token
       description: Private worker service token.
   schemas:
-    AiJobKind:
-      type: string
-      enum:
-        - cluster
-        - diagram
-        - summary
-        - critique
-        - voice
-    AiJobStatus:
-      type: string
-      enum:
-        - queued
-        - running
-        - succeeded
-        - failed
-        - canceled
-        - reverted
+    AiAuthor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+        - id
     ErrorCode:
       enum:
         - internal_error
@@ -351,6 +362,69 @@ components:
         - request_timeout
         - invalid_response
       type: string
+    FieldErrorCode:
+      enum:
+        - required
+        - too_short
+        - too_long
+        - invalid_format
+        - out_of_range
+        - invalid_enum
+        - https_required
+        - unknown
+      type: string
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          $ref: "#/components/schemas/FieldErrorCode"
+        message:
+          type: string
+      required:
+        - field
+        - code
+        - message
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: "#/components/schemas/FieldError"
+            request_id:
+              type: string
+          required:
+            - code
+            - message
+            - request_id
+      required:
+        - error
+    AiJobKind:
+      type: string
+      enum:
+        - cluster
+        - diagram
+        - summary
+        - critique
+        - voice
+    AiJobStatus:
+      type: string
+      enum:
+        - queued
+        - running
+        - succeeded
+        - failed
+        - canceled
+        - reverted
     AiJob:
       type: object
       properties:
@@ -422,52 +496,6 @@ components:
         - created_at
         - started_at
         - finished_at
-    FieldErrorCode:
-      enum:
-        - required
-        - too_short
-        - too_long
-        - invalid_format
-        - out_of_range
-        - invalid_enum
-        - https_required
-        - unknown
-      type: string
-    FieldError:
-      type: object
-      properties:
-        field:
-          type: string
-        code:
-          $ref: "#/components/schemas/FieldErrorCode"
-        message:
-          type: string
-      required:
-        - field
-        - code
-        - message
-    Error:
-      type: object
-      properties:
-        error:
-          type: object
-          properties:
-            code:
-              $ref: "#/components/schemas/ErrorCode"
-            message:
-              type: string
-            details:
-              type: array
-              items:
-                $ref: "#/components/schemas/FieldError"
-            request_id:
-              type: string
-          required:
-            - code
-            - message
-            - request_id
-      required:
-        - error
     ProgressInput:
       type: object
       properties:
@@ -671,6 +699,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    Internal:
+      description: HTTP 500. See the error catalog.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     NotFound:
       description: HTTP 404. See the error catalog.
       content:
@@ -691,12 +725,6 @@ components:
             minimum: 1
     Unprocessable:
       description: HTTP 422. See the error catalog.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Internal:
-      description: HTTP 500. See the error catalog.
       content:
         application/json:
           schema:

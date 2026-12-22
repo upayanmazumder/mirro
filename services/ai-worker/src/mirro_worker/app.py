@@ -100,7 +100,9 @@ def build_app(
 ) -> WorkerApp:
     backend = ValkeyBackend(Valkey.from_url(config.valkey_url))
     internal_api = HttpInternalApi(config.api_internal_url, config.internal_token)
-    board_sync = GrpcBoardSync(config.sync_grpc_addr)
+    board_sync = GrpcBoardSync(
+        config.sync_grpc_addr, ai_author=internal_api.ai_author_id
+    )
     if features is None:
         agents = AgentRunner(build_agent_set(build_model(config)))
         embedder = FastembedEmbedder(config.embedding_model, config.model_cache_dir)

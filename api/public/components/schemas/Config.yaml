@@ -8,7 +8,12 @@ properties:
     format: uri
   github_enabled:
     type: boolean
+  ai_user_id:
+    type: string
+    format: uuid
+    description: The system user that Mo's objects are credited to.
 required:
   - api_url
   - sync_url
   - github_enabled
+  - ai_user_id
