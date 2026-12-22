@@ -116,7 +116,10 @@ func TestLoginRateLimit(t *testing.T) {
 		t.Fatalf("ip limit err=%v", err)
 	}
 	email := uniqueEmail("email-limit")
-	f.signup(email, password, "Email Limit")
+	home := uniqueIP()
+	if _, err := f.signupFrom(home, email, password, "Email Limit"); err != nil {
+		t.Fatal(err)
+	}
 	for range 10 {
 		if _, err := f.login(email, "wrong-password", uniqueIP()); !isCode(err, "invalid_credentials") {
 			t.Fatalf("email attempt err=%v", err)
@@ -124,6 +127,10 @@ func TestLoginRateLimit(t *testing.T) {
 	}
 	if _, err := f.login(email, password, uniqueIP()); !isCode(err, "rate_limited") {
 		t.Fatalf("email limit err=%v", err)
+	}
+	// Guesses from other addresses do not lock the owner out of an address they used before.
+	if _, err := f.login(email, password, home); err != nil {
+		t.Fatalf("known address login err=%v", err)
 	}
 }
 

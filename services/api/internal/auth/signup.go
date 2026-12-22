@@ -60,6 +60,9 @@ func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta Req
 	if err != nil {
 		return SessionResult{}, err
 	}
+	if result.Created {
+		s.rememberAddress(ctx, string(input.Email), meta.IP)
+	}
 	return result, nil
 }
 

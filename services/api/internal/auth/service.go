@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
@@ -28,6 +29,7 @@ const (
 	signupPath        = "/api/auth/signup"
 	loginLimit        = 10
 	loginWindow       = 10 * time.Minute
+	knownAddressTTL   = 30 * 24 * time.Hour
 	signupIPLimit     = 60
 	signupWindow      = time.Minute
 )
@@ -103,7 +105,19 @@ func (s *Service) Login(ctx context.Context, input apigen.LoginInput, meta Reque
 	if err != nil {
 		return SessionResult{}, err
 	}
+	s.rememberAddress(ctx, email, meta.IP)
 	return result, nil
+}
+
+// rememberAddress records an address where the account signed in, so the per-email limit
+// skips it. Failed guesses from elsewhere then cannot lock the owner out of their usual address.
+func (s *Service) rememberAddress(ctx context.Context, email, ip string) {
+	if ip == "" {
+		return
+	}
+	if err := s.limiter.Remember(ctx, "login-known", strings.ToLower(email), ip, knownAddressTTL); err != nil {
+		slog.WarnContext(ctx, "remember login address", "error", err)
+	}
 }
 
 func (s *Service) checkLoginLimit(ctx context.Context, ip, email string) error {
@@ -114,11 +128,18 @@ func (s *Service) checkLoginLimit(ctx context.Context, ip, email string) error {
 	if err != nil {
 		return err
 	}
+	if !ipAllowed {
+		return apperr.RateLimited()
+	}
+	known, err := s.limiter.Knows(ctx, "login-known", strings.ToLower(email), ip)
+	if err != nil || known {
+		return err
+	}
 	emailAllowed, err := s.limiter.Allow(ctx, "login-email", strings.ToLower(email), loginLimit, loginWindow)
 	if err != nil {
 		return err
 	}
-	if !ipAllowed || !emailAllowed {
+	if !emailAllowed {
 		return apperr.RateLimited()
 	}
 	return nil
