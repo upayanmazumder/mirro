@@ -43,43 +43,49 @@ export function snapshot(objects: BoardObject[]): SnapshotObject[] {
 
 /** Read the browser's own persisted replica, without opening another sync connection. */
 export async function localSnapshot(page: Page, boardId: string) {
-  const updates = await page.evaluate(
-    (id) =>
-      new Promise<number[][]>((resolve, reject) => {
-        const opening = indexedDB.open(`mirro:board:${id}`);
-        opening.onerror = () =>
+  const updates = await page.evaluate(async (id) => {
+    // Replica names carry the user id, so find the one for this board.
+    const name = (await indexedDB.databases())
+      .map((database) => database.name ?? "")
+      .find(
+        (candidate) =>
+          candidate.startsWith("mirro:board:") && candidate.endsWith(`:${id}`),
+      );
+    if (!name) throw new Error("No local replica for this board.");
+    return new Promise<number[][]>((resolve, reject) => {
+      const opening = indexedDB.open(name);
+      opening.onerror = () =>
+        reject(
+          new Error("Could not open the local replica.", {
+            cause: opening.error,
+          }),
+        );
+      opening.onsuccess = () => {
+        const db = opening.result;
+        const transaction = db.transaction("updates", "readonly");
+        const request = transaction.objectStore("updates").getAll();
+        request.onsuccess = () =>
+          resolve(
+            (request.result as Uint8Array[]).map((update) => [...update]),
+          );
+        request.onerror = () =>
           reject(
-            new Error("Could not open the local replica.", {
-              cause: opening.error,
+            new Error("Could not read the local replica.", {
+              cause: request.error,
             }),
           );
-        opening.onsuccess = () => {
-          const db = opening.result;
-          const transaction = db.transaction("updates", "readonly");
-          const request = transaction.objectStore("updates").getAll();
-          request.onsuccess = () =>
-            resolve(
-              (request.result as Uint8Array[]).map((update) => [...update]),
-            );
-          request.onerror = () =>
-            reject(
-              new Error("Could not read the local replica.", {
-                cause: request.error,
-              }),
-            );
-          transaction.oncomplete = () => db.close();
-          transaction.onabort = () => {
-            db.close();
-            reject(
-              new Error("The local replica read aborted.", {
-                cause: transaction.error,
-              }),
-            );
-          };
+        transaction.oncomplete = () => db.close();
+        transaction.onabort = () => {
+          db.close();
+          reject(
+            new Error("The local replica read aborted.", {
+              cause: transaction.error,
+            }),
+          );
         };
-      }),
-    boardId,
-  );
+      };
+    });
+  }, boardId);
   const doc = new Y.Doc();
   try {
     for (const update of updates) Y.applyUpdate(doc, Uint8Array.from(update));

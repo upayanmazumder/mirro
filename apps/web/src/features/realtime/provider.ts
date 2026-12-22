@@ -51,6 +51,7 @@ export class MirroProvider {
   private readonly stopNetwork: () => void;
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<(event: RealtimeEvent) => void>();
+  private readonly finalCloseListeners = new Set<() => void>();
 
   constructor(options: ProviderOptions) {
     this.options = options;
@@ -74,6 +75,12 @@ export class MirroProvider {
   onEvent(listener: (event: RealtimeEvent) => void): () => void {
     this.eventListeners.add(listener);
     return () => this.eventListeners.delete(listener);
+  }
+
+  /** Notifies when the server closes with a code that a new ticket cannot fix. */
+  onFinalClose(listener: () => void): () => void {
+    this.finalCloseListeners.add(listener);
+    return () => this.finalCloseListeners.delete(listener);
   }
 
   /** Closes the connection for good, for example after `board.deleted` or on unmount. */
@@ -166,6 +173,7 @@ export class MirroProvider {
     if (this.stopped) return;
     if (FINAL_CLOSE_CODES.has(code)) {
       this.destroy();
+      for (const listener of this.finalCloseListeners) listener();
       return;
     }
     this.scheduleRetry();
