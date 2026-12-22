@@ -16,6 +16,7 @@ import { centerOn } from "./camera";
 import { animateCamera } from "./motion";
 import { drawOrder } from "./scene";
 import type { CanvasSession } from "./session";
+import type { VoteState } from "./vote-state";
 
 const TYPE_NAMES: Record<ObjectType, string> = {
   sticky: "Sticky note",
@@ -83,7 +84,30 @@ function reveal({ scene, store, host }: CanvasSession, id: string): void {
   element.focus();
 }
 
-export function ObjectsPanel({ session }: { session: CanvasSession }) {
+/** After the vote ends, the notes of each group list the most voted first. Frames stay on top. */
+function byVotes(group: Group, votes: VoteState): BoardObject[] {
+  const [first, ...rest] = group.objects;
+  if (first?.type === "frame") return [first, ...sortByVotes(rest, votes)];
+  return sortByVotes(group.objects, votes);
+}
+
+const sortByVotes = (objects: BoardObject[], votes: VoteState) =>
+  [...objects].sort((a, b) => votes.count(b.id) - votes.count(a.id));
+
+/** Says how many votes a note shows, for the row text. */
+function voteNote(count: number, votes: VoteState): string {
+  if (count === 0) return "";
+  if (votes.revealed) return `${count} ${count === 1 ? "vote" : "votes"}`;
+  return `Your votes: ${count}`;
+}
+
+export function ObjectsPanel({
+  session,
+  votes,
+}: {
+  session: CanvasSession;
+  votes?: VoteState;
+}) {
   const { scene, store } = session;
   const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const selection = useStore(store, (state) => state.selection);
@@ -112,16 +136,32 @@ export function ObjectsPanel({ session }: { session: CanvasSession }) {
           <GridListHeader className="text-ink/70 pt-2 text-sm font-bold">
             {group.name}
           </GridListHeader>
-          {group.objects.map((object) => (
-            <GridListItem
-              key={object.id}
-              id={object.id}
-              textValue={objectLabel(object)}
-              className="rounded-control hover:bg-paper selected:bg-accent/15 cursor-default truncate px-2 py-1"
-            >
-              {objectLabel(object)}
-            </GridListItem>
-          ))}
+          {(votes?.revealed ? byVotes(group, votes) : group.objects).map(
+            (object) => {
+              const note = votes ? voteNote(votes.count(object.id), votes) : "";
+              return (
+                <GridListItem
+                  key={object.id}
+                  id={object.id}
+                  textValue={
+                    note === ""
+                      ? objectLabel(object)
+                      : `${objectLabel(object)}, ${note}`
+                  }
+                  className="rounded-control hover:bg-paper selected:bg-accent/15 flex cursor-default items-center gap-2 px-2 py-1"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {objectLabel(object)}
+                  </span>
+                  {note === "" ? null : (
+                    <span className="bg-accent-soft text-ink shrink-0 rounded-full px-2 text-xs font-bold">
+                      {note}
+                    </span>
+                  )}
+                </GridListItem>
+              );
+            },
+          )}
         </GridListSection>
       ))}
     </GridList>

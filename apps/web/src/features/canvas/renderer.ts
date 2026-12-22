@@ -12,6 +12,7 @@ import {
   paintConnector,
   paintInitials,
   paintPath,
+  paintVoteBadge,
   paintShape,
   STICKY_SHADOW_PAD,
   type Theme,
@@ -64,6 +65,7 @@ export class Renderer {
   private highlight: Highlight | null = null;
   private highlightTimer: number | undefined;
   private authorLabel: (userId: string) => string | null = () => null;
+  private voteCount: (id: string) => number = () => 0;
 
   constructor(
     private readonly base: HTMLCanvasElement,
@@ -92,6 +94,12 @@ export class Renderer {
   /** Sets who made each sticky, as the short label that shows in its corner. */
   setAuthorLabel(label: (userId: string) => string | null): void {
     this.authorLabel = label;
+    this.invalidate();
+  }
+
+  /** Sets how many votes each sticky shows. It is zero outside a vote. */
+  setVoteCount(count: (id: string) => number): void {
+    this.voteCount = count;
     this.invalidate();
   }
 
@@ -298,6 +306,8 @@ export class Renderer {
       const initials =
         zoom >= MIN_INITIALS_ZOOM ? this.authorLabel(object.createdBy) : null;
       if (initials !== null) paintInitials(ctx, object, initials);
+      const votes = this.voteCount(object.id);
+      if (votes > 0) paintVoteBadge(ctx, object, votes, this.theme, zoom);
     }
     ctx.restore();
   }

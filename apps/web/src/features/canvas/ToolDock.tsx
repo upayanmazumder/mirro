@@ -45,6 +45,8 @@ interface ToolDockProps {
   session: Pick<CanvasSession, "scene" | "store" | "undo">;
   canEdit: boolean;
   announce: (message: string) => void;
+  /** Buttons that the page adds after Undo and Redo. People who can edit get them. */
+  actions?: ReactNode;
   /** Controls that the page adds at the end, such as the Panels button on phones. */
   end?: ReactNode;
 }
@@ -59,7 +61,13 @@ function Divider({ className = "" }: { className?: string }) {
 }
 
 /** The floating dock at the bottom of the canvas. Viewers get only the tools that do not edit. */
-export function ToolDock({ session, canEdit, announce, end }: ToolDockProps) {
+export function ToolDock({
+  session,
+  canEdit,
+  announce,
+  actions,
+  end,
+}: ToolDockProps) {
   const { store, undo } = session;
   const tool = useStore(store, (state) => state.tool);
   const setTool = useStore(store, (state) => state.setTool);
@@ -129,6 +137,14 @@ export function ToolDock({ session, canEdit, announce, end }: ToolDockProps) {
               </Button>
             </Tooltip>
           </div>
+          {actions === undefined ? null : (
+            <>
+              <Divider className="max-md:hidden" />
+              <div className="flex items-center gap-1 max-md:hidden">
+                {actions}
+              </div>
+            </>
+          )}
         </>
       ) : null}
       {end === undefined ? null : (

@@ -3,8 +3,14 @@ import type * as Y from "yjs";
 import { isTyping } from "../../lib/keys";
 import { panBy, toCanvas, wheelZoomFactor, zoomAt } from "./camera";
 import { startConnector, startShape } from "./create-tool";
+import {
+  HIT_PIXELS,
+  idle,
+  type Gesture,
+  type Pointer,
+  type ToolContext,
+} from "./gesture";
 import { startPen } from "./pen-tool";
-import { idle, type Gesture, type Pointer, type ToolContext } from "./gesture";
 import type { OverlayState } from "./overlay";
 import type { Renderer } from "./renderer";
 import type { Scene } from "./scene";
@@ -26,6 +32,11 @@ export interface InputOptions {
   canEdit: boolean;
   undo: AppUndoStack;
   announce: (message: string) => void;
+  /**
+   * Handles a click on a sticky while a vote is on. Alt-click asks to take a vote back.
+   * It returns true when it used the click, so the click does not select or drag the note.
+   */
+  vote?: (id: string, remove: boolean) => boolean;
   /** A finger rested on the canvas. The point is in canvas element pixels. */
   onLongPress?: (at: Point) => void;
 }
@@ -76,6 +87,7 @@ export function attachInput(options: InputOptions): () => void {
     canEdit,
     undo,
     announce,
+    vote,
     onLongPress,
   } = options;
   let gesture: Gesture | null = null;
@@ -117,6 +129,17 @@ export function attachInput(options: InputOptions): () => void {
     };
   };
 
+  /** A click on a sticky is a vote when the select tool is active and a vote is on. */
+  const votedOn = (event: PointerEvent): boolean => {
+    const state = store.getState();
+    if (vote === undefined || state.tool !== "select") return false;
+    const hit = scene.hitAt(
+      pointer(event).point,
+      HIT_PIXELS / state.camera.zoom,
+    );
+    return hit?.type === "sticky" && vote(hit.id, event.altKey);
+  };
+
   const onPointerDown = (event: PointerEvent) => {
     if (event.pointerType === "touch") {
       fingers.set(event.pointerId, local(event));
@@ -140,6 +163,9 @@ export function attachInput(options: InputOptions): () => void {
     ) {
       event.preventDefault();
       panFrom = local(event);
+    } else if (event.button === 0 && votedOn(event)) {
+      event.preventDefault();
+      return;
     } else if (event.button === 0) {
       gesture = startTool(context(), tool, pointer(event));
       if (
