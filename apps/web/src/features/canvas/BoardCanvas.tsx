@@ -15,7 +15,7 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
 import { Dialog } from "react-aria-components";
 import { authorLabel } from "./authors";
-import { ContextMenu, type MenuAnchor } from "./ContextMenu";
+import { anchorAt, ContextMenu, type MenuAnchor } from "./ContextMenu";
 import { zoomAt } from "./camera";
 import { readTheme } from "./draw";
 import { attachInput } from "./input";
@@ -71,6 +71,8 @@ interface BoardCanvasProps {
 
 /** The map needs room beside the tool dock, so it shows on wide screens only. */
 const MAP_QUERY = "(min-width: 1024px)";
+/** The selection toolbar needs room beside the dock, so phones go without it. */
+const TABLET_QUERY = "(min-width: 768px)";
 
 /**
  * The board canvas: a base canvas for objects, an overlay canvas for handles and previews,
@@ -109,6 +111,8 @@ export function BoardCanvas({
     object: BoardObject;
   } | null>(null);
   const hasMap = useMediaQuery(MAP_QUERY);
+  // Phones have no room for the floating toolbar. A long press opens the same actions as a menu.
+  const isPhone = !useMediaQuery(TABLET_QUERY);
   // The live region only speaks when its text changes, so a repeated summary gets a different ending.
   const announce = useCallback(
     (text: string) =>
@@ -165,6 +169,7 @@ export function BoardCanvas({
       canEdit,
       undo,
       announce,
+      onLongPress: (at) => setMenu(anchorAt({ scene, store }, at)),
     });
     return () => {
       detach();
@@ -250,7 +255,7 @@ export function BoardCanvas({
       )}
       <TextEditor doc={doc} scene={scene} store={store} />
       <LockHint session={session} camera={camera} />
-      {canEdit && selection.length > 0 ? (
+      {canEdit && selection.length > 0 && !isPhone ? (
         <SelectionToolbar
           session={session}
           camera={camera}
