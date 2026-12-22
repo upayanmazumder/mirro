@@ -9,6 +9,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
+	"github.com/upayanmazumder/mirro/services/api/internal/object"
 )
 
 type Authorizer interface {
@@ -37,6 +38,25 @@ func (h *Handler) ListVersions(ctx context.Context, request apigen.ListVersionsR
 		return nil, err
 	}
 	return apigen.ListVersions200JSONResponse(list), nil
+}
+
+func (h *Handler) GetVersionObjects(ctx context.Context, request apigen.GetVersionObjectsRequestObject) (apigen.GetVersionObjectsResponseObject, error) {
+	identity, err := auth.RequireIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = h.authz.Authorize(ctx, identity.UserID, request.BoardId, authz.BoardRead); err != nil {
+		return nil, err
+	}
+	objects, err := h.service.Objects(ctx, request.BoardId, request.VersionId)
+	if err != nil {
+		return nil, err
+	}
+	result, err := object.ObjectsFromProto(objects)
+	if err != nil {
+		return nil, err
+	}
+	return apigen.GetVersionObjects200JSONResponse(result), nil
 }
 
 func (h *Handler) SaveVersion(ctx context.Context, request apigen.SaveVersionRequestObject) (apigen.SaveVersionResponseObject, error) {

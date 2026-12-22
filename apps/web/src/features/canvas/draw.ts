@@ -1,4 +1,9 @@
-import type { Point, ShapeObject, TextAlign } from "@mirro/board-model";
+import type {
+  PathObject,
+  Point,
+  ShapeObject,
+  TextAlign,
+} from "@mirro/board-model";
 
 /** Colors from the app theme. Object fills stay the same in light and dark mode. */
 export interface Theme {
@@ -190,6 +195,38 @@ export function paintShape(
     ctx.setLineDash([]);
   }
   if (showText) paintText(ctx, object, paint.ink);
+}
+
+/** Paints a pen path at the context origin with midpoint smoothing. */
+export function paintPath(
+  ctx: CanvasRenderingContext2D,
+  object: PathObject,
+  theme: Theme,
+): void {
+  const { points } = object;
+  const firstX = points[0];
+  const firstY = points[1];
+  if (firstX === undefined || firstY === undefined) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(firstX, firstY);
+  for (let i = 2; i + 3 < points.length; i += 2) {
+    const x = points[i] ?? 0;
+    const y = points[i + 1] ?? 0;
+    ctx.quadraticCurveTo(
+      x,
+      y,
+      (x + (points[i + 2] ?? x)) / 2,
+      (y + (points[i + 3] ?? y)) / 2,
+    );
+  }
+  ctx.lineTo(points.at(-2) ?? firstX, points.at(-1) ?? firstY);
+  ctx.strokeStyle = object.style.stroke ?? theme.ink;
+  ctx.lineWidth = object.style.strokeWidth ?? 3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Returns the three corners of the arrowhead at the end of a connector. */

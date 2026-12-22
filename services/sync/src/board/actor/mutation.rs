@@ -9,6 +9,7 @@ use crate::{
     persist::store::StoreError,
 };
 use uuid::Uuid;
+use yrs::{Doc, Transact, Update, updates::decoder::Decode};
 
 impl BoardActor {
     pub(super) async fn apply_mutations(
@@ -40,6 +41,18 @@ impl BoardActor {
             reverted: outcome.reverted,
             skipped_conflicts: outcome.skipped_conflicts,
         })
+    }
+
+    pub(super) async fn version_objects(
+        &self,
+        version: Uuid,
+    ) -> Result<Vec<sync::BoardObject>, StoreError> {
+        let state = self.store.load_version(self.id, version).await?;
+        let doc = Doc::new();
+        doc.transact_mut()
+            .apply_update(Update::decode_v1(&state).map_err(anyhow::Error::from)?)
+            .map_err(anyhow::Error::from)?;
+        super::schema::objects(&doc).map_err(StoreError::Other)
     }
 
     pub(super) async fn restore_version(

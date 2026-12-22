@@ -188,6 +188,9 @@ impl BoardActor {
                     schema::objects(self.awareness.doc()).map_err(StoreError::Other)
                 }));
             }
+            Command::VersionObjects { version, reply } => {
+                let _ = reply.send(self.version_objects(version).await);
+            }
             Command::Save {
                 name,
                 kind,

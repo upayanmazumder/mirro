@@ -81,6 +81,7 @@ impl Endpoint {
 pub(crate) struct Style {
     pub fill: Option<String>,
     pub stroke: Option<String>,
+    pub stroke_width: Option<f64>,
     pub font_size: Option<f64>,
     pub align: Option<String>,
 }
@@ -93,6 +94,9 @@ impl Style {
         }
         if let Some(stroke) = &self.stroke {
             object.insert("stroke".to_owned(), Value::String(stroke.clone()));
+        }
+        if let Some(stroke_width) = self.stroke_width {
+            object.insert("strokeWidth".to_owned(), number_json(stroke_width));
         }
         if let Some(font_size) = self.font_size {
             object.insert("fontSize".to_owned(), number_json(font_size));

@@ -26,6 +26,10 @@ pub(crate) enum Command {
     Leave(Uuid),
     Frame(Uuid, Vec<Message>),
     Objects(Reply<Vec<BoardObject>>),
+    VersionObjects {
+        version: Uuid,
+        reply: Reply<Vec<BoardObject>>,
+    },
     Save {
         name: String,
         kind: String,

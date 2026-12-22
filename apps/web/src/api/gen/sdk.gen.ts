@@ -85,6 +85,9 @@ import type {
   GetReadinessData,
   GetReadinessErrors,
   GetReadinessResponses,
+  GetVersionObjectsData,
+  GetVersionObjectsErrors,
+  GetVersionObjectsResponses,
   GetWorkspaceData,
   GetWorkspaceErrors,
   GetWorkspaceResponses,
@@ -249,6 +252,8 @@ import {
   zGetLivenessResponse,
   zGetMeResponse,
   zGetReadinessResponse,
+  zGetVersionObjectsPath,
+  zGetVersionObjectsResponse,
   zGetWorkspacePath,
   zGetWorkspaceResponse,
   zListAiJobsPath,
@@ -1594,6 +1599,36 @@ export const saveVersion = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Read the objects in a saved board version
+ */
+export const getVersionObjects = <ThrowOnError extends boolean = false>(
+  options: Options<GetVersionObjectsData, ThrowOnError>,
+): RequestResult<
+  GetVersionObjectsResponses,
+  GetVersionObjectsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVersionObjectsResponses,
+    GetVersionObjectsErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.never().optional(),
+          path: zGetVersionObjectsPath,
+          query: z.never().optional(),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zGetVersionObjectsResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/boards/{board_id}/versions/{version_id}/objects",
+    ...options,
   });
 
 /**

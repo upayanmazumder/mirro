@@ -1,0 +1,9 @@
+type: array
+minItems: 4
+maxItems: 4000
+items:
+  type: number
+  format: double
+  minimum: -10000000
+  maximum: 10000000
+description: Flat x,y pairs relative to the path position. The number of values must be even.

@@ -43,6 +43,20 @@ fn update_value(name: &str, raw: &prost_types::Value, kind: &str) -> Result<Valu
             }
             _ => Err(invalid()),
         },
+        "locked" => match kind_value {
+            Some(Kind::BoolValue(locked)) => Ok(Value::Bool(*locked)),
+            _ => Err(invalid()),
+        },
+        "points" => {
+            if kind != "path" {
+                return Err(invalid());
+            }
+            let value = super::value_kind_to_json(kind_value)?;
+            let points = super::parse_points(&value)?;
+            Ok(Value::Array(
+                points.into_iter().map(super::number_json).collect(),
+            ))
+        }
         "style" => match kind_value {
             Some(Kind::StructValue(fields)) => {
                 Ok(parse_style(&proto_struct_to_json(fields)?)?.to_json())

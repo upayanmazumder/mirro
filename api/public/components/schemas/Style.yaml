@@ -6,6 +6,10 @@ properties:
   stroke:
     type: string
     maxLength: 100
+  strokeWidth:
+    type: number
+    minimum: 1
+    maximum: 24
   fontSize:
     type: number
     minimum: 1

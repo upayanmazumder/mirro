@@ -23,6 +23,7 @@ import (
 const defaultSort = "-created_at"
 
 type Syncer interface {
+	GetVersionObjects(ctx context.Context, boardID, versionID uuid.UUID) ([]*syncpb.BoardObject, error)
 	SaveVersion(ctx context.Context, boardID uuid.UUID, name string, kind syncpb.VersionKind, createdBy *uuid.UUID) (uuid.UUID, error)
 	RestoreVersion(ctx context.Context, boardID, versionID, actorID uuid.UUID) (uuid.UUID, error)
 }
@@ -72,6 +73,13 @@ func (s *Service) List(ctx context.Context, boardID uuid.UUID, params apigen.Lis
 		return apigen.VersionList{}, err
 	}
 	return apigen.VersionList{Items: items, NextCursor: next}, nil
+}
+
+func (s *Service) Objects(ctx context.Context, boardID, versionID uuid.UUID) ([]*syncpb.BoardObject, error) {
+	if s.syncer == nil {
+		return nil, apperr.ServiceUnavailable()
+	}
+	return s.syncer.GetVersionObjects(ctx, boardID, versionID)
 }
 
 func (s *Service) Save(ctx context.Context, boardID, actorID uuid.UUID, name string) (apigen.Version, error) {

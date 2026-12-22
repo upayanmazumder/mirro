@@ -25,6 +25,7 @@ type ShareLink interface {
 }
 
 type Version interface {
+	GetVersionObjects(context.Context, apigen.GetVersionObjectsRequestObject) (apigen.GetVersionObjectsResponseObject, error)
 	ListVersions(context.Context, apigen.ListVersionsRequestObject) (apigen.ListVersionsResponseObject, error)
 	SaveVersion(context.Context, apigen.SaveVersionRequestObject) (apigen.SaveVersionResponseObject, error)
 	RestoreVersion(context.Context, apigen.RestoreVersionRequestObject) (apigen.RestoreVersionResponseObject, error)

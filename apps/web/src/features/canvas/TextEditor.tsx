@@ -31,7 +31,12 @@ export function TextEditor({ doc, scene, store }: TextEditorProps) {
     field.current?.focus();
   }, [editing]);
 
-  if (object === undefined || object.type === "connector") return null;
+  if (
+    object === undefined ||
+    object.type === "connector" ||
+    object.type === "path"
+  )
+    return null;
   const layout = textLayout(object);
   const at = toScreen(camera, object);
   const finish = () => {

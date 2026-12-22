@@ -82,6 +82,8 @@ fn plan_create(
         updated_at: now,
         from: values.from,
         to: values.to,
+        points: values.points,
+        locked: values.locked,
     })
 }
 
@@ -92,6 +94,7 @@ fn plan(
     now: i64,
 ) -> Result<(Vec<Planned>, Vec<String>), StoreError> {
     let mut kinds = snapshot.kinds;
+    let mut locked = snapshot.locked;
     let mut max_z = snapshot.max_z;
     let mut count = snapshot.count;
     let mut planned = Vec::with_capacity(mutations.len());
@@ -103,6 +106,9 @@ fn plan(
         match operation {
             sync::mutation::Operation::Create(create) => {
                 let object = plan_create(create, actor, now, &mut kinds, &mut max_z, &mut count)?;
+                if object.locked {
+                    locked.insert(object.id.clone());
+                }
                 object_ids.push(object.id.clone());
                 planned.push(Planned::Create(Box::new(object)));
             }
@@ -113,6 +119,26 @@ fn plan(
                     Some(fields) => validate::parse_update_fields(fields, kind)?,
                     None => Vec::new(),
                 };
+                let unlocking = fields
+                    .iter()
+                    .any(|(name, value)| name == "locked" && value == &Value::Bool(false));
+                if locked.contains(&update.id)
+                    && !unlocking
+                    && fields
+                        .iter()
+                        .any(|(name, _)| !matches!(name.as_str(), "locked" | "z"))
+                {
+                    return Err(StoreError::Locked);
+                }
+                if let Some((_, Value::Bool(value))) =
+                    fields.iter().find(|(name, _)| name == "locked")
+                {
+                    if *value {
+                        locked.insert(update.id.clone());
+                    } else {
+                        locked.remove(&update.id);
+                    }
+                }
                 object_ids.push(update.id.clone());
                 planned.push(Planned::Update {
                     id: update.id.clone(),
@@ -121,6 +147,9 @@ fn plan(
             }
             sync::mutation::Operation::Delete(delete) => {
                 validate::validate_id(&delete.id)?;
+                if locked.contains(&delete.id) {
+                    return Err(StoreError::Locked);
+                }
                 if kinds.remove(&delete.id).is_none() {
                     return Err(StoreError::ObjectNotFound);
                 }

@@ -1,4 +1,4 @@
-import type { BoardObject, ShapeObject } from "@mirro/board-model";
+import type { BoardObject, PathObject, ShapeObject } from "@mirro/board-model";
 import { describe, expect, it, vi } from "vitest";
 import { EXPORT_THEME, exportArea, type ExportInput } from "./area";
 import { fontFaceCss, fontSubsets } from "./font";
@@ -19,6 +19,7 @@ function shape(overrides: Partial<ShapeObject>): ShapeObject {
     z: "a0",
     parent: null,
     style: {},
+    locked: false,
     createdBy: "u",
     createdAt: 0,
     updatedAt: 0,
@@ -52,6 +53,35 @@ describe("exportArea", () => {
 });
 
 describe("exportSvg", () => {
+  it("exports a smooth path with its own stroke and rounded ends", () => {
+    const drawing: PathObject = {
+      ...shape({ x: 12, y: 24 }),
+      type: "path",
+      points: [0, 0, 20, 30, 40, 10, 60, 50],
+      style: { stroke: "#123456", strokeWidth: 8 },
+    };
+    const svg = exportSvg(input([drawing]), { measure });
+    expect(svg).toContain('transform="translate(12 24)"');
+    expect(svg).toContain('d="M0 0Q20 30 30 20Q40 10 50 30L60 50"');
+    expect(svg).toContain(
+      'stroke="#123456" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"',
+    );
+    const quadraticCurveTo = vi.fn();
+    const state: Record<string, unknown> = { quadraticCurveTo };
+    const ctx = new Proxy(state, {
+      get: (target, key) => target[String(key)] ?? (() => undefined),
+    }) as unknown as CanvasRenderingContext2D;
+    paintBoard(ctx, input([drawing]), 2);
+    expect(quadraticCurveTo.mock.calls).toEqual([
+      [20, 30, 30, 20],
+      [40, 10, 50, 30],
+    ]);
+    expect(ctx.strokeStyle).toBe("#123456");
+    expect(ctx.lineWidth).toBe(8);
+    expect(ctx.lineCap).toBe("round");
+    expect(ctx.lineJoin).toBe("round");
+  });
+
   it("writes wrapped text as tspans and escapes it", () => {
     const svg = exportSvg(
       input([shape({ type: "sticky", text: "a < b & c d", w: 80 })]),

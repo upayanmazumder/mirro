@@ -67,6 +67,31 @@ function drag(gesture: ReturnType<typeof startSelect>, to: Pointer) {
 }
 
 describe("select tool", () => {
+  it("resizes and duplicates path points without changing the original", () => {
+    const { doc, scene, ctx } = setup();
+    const id = createObject(
+      doc,
+      { type: "path", x: 0, y: 0, w: 100, h: 50, points: [0, 0, 100, 50] },
+      { createdBy: "u1" },
+    );
+    ctx.select([id]);
+    drag(startSelect(ctx, at(100, 50)), at(200, 100, { alt: true }));
+    expect(scene.get(id)).toMatchObject({
+      w: 200,
+      h: 100,
+      points: [0, 0, 200, 100],
+    });
+    const [copy] = duplicate(doc, scene, [id], "u2");
+    expect(copy).toBeDefined();
+    expect(scene.get(copy ?? "")).toMatchObject({
+      x: 16,
+      y: 16,
+      points: [0, 0, 200, 100],
+      createdBy: "u2",
+    });
+    expect(scene.get(id)).toMatchObject({ x: 0, y: 0, createdBy: "u1" });
+  });
+
   it("moves the selection and snaps to nearby edges unless Alt is held", () => {
     const { scene, ctx, add } = setup();
     const moving = add("rect", 0, 0);

@@ -2,6 +2,7 @@ import * as Y from "yjs";
 
 import type { ObjectMap } from "./document";
 import { objectsMap } from "./document";
+import { MAX_PATH_POINTS } from "./limits";
 import type { BoardObject, Endpoint, Style } from "./types";
 import { ANCHORS, OBJECT_TYPES, TEXT_ALIGNS } from "./types";
 
@@ -28,6 +29,13 @@ function readStyle(value: unknown): Style {
   const style: Style = {};
   if (typeof raw.fill === "string") style.fill = raw.fill;
   if (typeof raw.stroke === "string") style.stroke = raw.stroke;
+  if (
+    typeof raw.strokeWidth === "number" &&
+    Number.isFinite(raw.strokeWidth) &&
+    raw.strokeWidth >= 1 &&
+    raw.strokeWidth <= 24
+  )
+    style.strokeWidth = raw.strokeWidth;
   if (typeof raw.fontSize === "number" && Number.isFinite(raw.fontSize))
     style.fontSize = raw.fontSize;
   const align = TEXT_ALIGNS.find((candidate) => candidate === raw.align);
@@ -72,10 +80,26 @@ export function readObject(map: ObjectMap): BoardObject | null {
     z: stringOr(map.get("z"), ""),
     parent: typeof parent === "string" ? parent : null,
     style: readStyle(map.get("style")),
+    locked: map.get("locked") === true,
     createdBy: stringOr(map.get("createdBy"), ""),
     createdAt: numberOr(map.get("createdAt"), 0),
     updatedAt: numberOr(map.get("updatedAt"), 0),
   };
+  if (type === "path") {
+    const value = map.get("points");
+    const points: unknown = value instanceof Y.Array ? value.toArray() : value;
+    if (
+      !Array.isArray(points) ||
+      points.length < 4 ||
+      points.length > MAX_PATH_POINTS ||
+      points.length % 2 !== 0 ||
+      !points.every(
+        (point: unknown) => typeof point === "number" && Number.isFinite(point),
+      )
+    )
+      return null;
+    return { ...base, type, points: points as number[] };
+  }
   if (type !== "connector") return { ...base, type };
   return {
     ...base,

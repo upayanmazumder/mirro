@@ -49,6 +49,8 @@ pub(crate) fn object(kind: sync::ObjectType, x: f64) -> sync::BoardObject {
         updated_at: 0,
         from: None,
         to: None,
+        points: Vec::new(),
+        locked: false,
     }
 }
 

@@ -147,6 +147,8 @@ func objectType(value string) (syncpb.ObjectType, error) {
 		return syncpb.ObjectType_OBJECT_TYPE_CONNECTOR, nil
 	case "frame":
 		return syncpb.ObjectType_OBJECT_TYPE_FRAME, nil
+	case "path":
+		return syncpb.ObjectType_OBJECT_TYPE_PATH, nil
 	default:
 		return syncpb.ObjectType_OBJECT_TYPE_UNSPECIFIED, fmt.Errorf("unknown template object type %q", value)
 	}

@@ -11,6 +11,7 @@ properties:
       - text
       - connector
       - frame
+      - path
   x:
     type: number
     minimum: -10000000
@@ -44,6 +45,11 @@ properties:
     $ref: ./Endpoint.yaml
   to:
     $ref: ./Endpoint.yaml
+  points:
+    $ref: ./PathPoints.yaml
+  locked:
+    type: boolean
+    default: false
   z:
     type: string
   createdBy:

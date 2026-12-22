@@ -24,6 +24,7 @@ const TYPE_NAMES: Record<ObjectType, string> = {
   text: "Text",
   connector: "Connector",
   frame: "Frame",
+  path: "Path",
 };
 
 export function objectLabel(object: BoardObject): string {
