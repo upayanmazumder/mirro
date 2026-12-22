@@ -108,6 +108,15 @@ describe("runShortcut", () => {
     expect(objectsMap(doc).size).toBe(3);
   });
 
+  it("selects every object with Control A only when focus is on the canvas", () => {
+    const { store, frame, child, press } = setup();
+    expect(press("a", { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(store.getState().selection.sort()).toEqual([frame, child].sort());
+    const outside = setup({ inCanvas: false });
+    expect(outside.press("a", { metaKey: true }).defaultPrevented).toBe(false);
+    expect(outside.store.getState().selection).toEqual([]);
+  });
+
   it("keeps locked objects on Delete and says how many stayed", () => {
     const { ctx, doc, store, frame, child, press, position } = setup();
     const locked = createObject(

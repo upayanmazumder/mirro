@@ -243,8 +243,9 @@ export function BoardCanvas({
         object there to show it here. Press the arrow keys to move the selected
         object 8 pixels. Hold Shift to move it 1 pixel. Press Enter to edit its
         text. Press Delete to remove it. Press Control C to copy it and Control
-        V to paste. Press Shift F10 for more actions. Press Control Z to undo
-        and Control Shift Z to redo. Press Escape to clear the selection.
+        V to paste. Press Control A to select everything. Press Shift F10 for
+        more actions. Press Control Z to undo and Control Shift Z to redo. Press
+        Escape to clear the selection.
       </p>
       <p role="status" className="sr-only">
         {message}

@@ -94,11 +94,18 @@ export function pasteCopies(
   if (ids.length > 0) ctx.store.getState().select(ids);
 }
 
-/** Ctrl or Cmd with C copies the selection, and with V pastes. Without a selection C keeps its browser meaning. */
+/**
+ * Ctrl or Cmd with A selects every object, with C copies the selection, and with V pastes.
+ * Without a selection C keeps its browser meaning. Text fields never reach here, so A still selects their text.
+ */
 function clipboardKeys(event: KeyboardEvent, ctx: ShortcutContext): boolean {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
     return false;
   const key = event.key.toLowerCase();
+  if (key === "a") {
+    ctx.store.getState().select(ctx.scene.all().map((object) => object.id));
+    return true;
+  }
   if (key === "c")
     return clipboard.copy(ctx.scene, ctx.store.getState().selection) > 0;
   if (key !== "v" || !ctx.canEdit || clipboard.isEmpty) return false;

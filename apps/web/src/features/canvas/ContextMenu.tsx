@@ -299,6 +299,7 @@ export function ContextMenu({
               <Row icon={<SquareDashedMousePointer aria-hidden size={16} />}>
                 Select all
               </Row>
+              <Shortcut>{`${MOD} A`}</Shortcut>
             </MenuItem>
             <MenuItem id="fit" textValue="Fit the board">
               <Row icon={<Maximize aria-hidden size={16} />}>Fit the board</Row>
