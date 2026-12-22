@@ -45,6 +45,7 @@ The API and sync services match it after the exact allowlist.
 ## Images and the deploy chain
 
 A merge to `main` triggers `.github/workflows/images.yml` unless the change only touches docs, Markdown, `.agents`, or `values-prod-images.yaml`.
+A manual run builds only from `main` or a `v*` tag. On any other ref the workflow skips every job.
 The workflow builds `api`, `sync`, and `ai-worker` images for `linux/amd64` from each `runtime` target.
 Each image is pushed to GHCR as `ghcr.io/upayanmazumder/mirro/<service>:main` and `:sha-<7>`, scanned with Trivy at CRITICAL severity, and signed with cosign keyless signing.
 
