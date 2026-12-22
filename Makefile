@@ -213,7 +213,8 @@ helm-check: lint-helm test-helm ## Lint, validate, and test the Helm chart
 
 .PHONY: e2e
 e2e: stack ## Run the Playwright suite against the runtime stack
-	$(MISE) pnpm --filter web exec playwright test --project=chromium
+	E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:$(or $(shell sed -n 's/^MIRRO_WEB_PORT=//p' .env 2>/dev/null),5173)} \
+		$(MISE) pnpm --filter web exec playwright test --project=chromium
 
 .PHONY: load
 load: ## Run load scenarios S1-S3 (LOAD_ARGS=... for one custom run)
