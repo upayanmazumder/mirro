@@ -15,8 +15,15 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, { text: string; icon: string }> = {
-  md: { text: "min-h-10 px-4", icon: "size-10" },
-  sm: { text: "min-h-8 px-3 text-sm", icon: "size-8" },
+  // Fingers need 44 px, so buttons grow on coarse pointers.
+  md: {
+    text: "min-h-10 px-4 pointer-coarse:min-h-11",
+    icon: "size-10 pointer-coarse:size-11",
+  },
+  sm: {
+    text: "min-h-8 px-3 text-sm pointer-coarse:min-h-11",
+    icon: "size-8 pointer-coarse:size-11",
+  },
 };
 
 export type ButtonProps = AriaButtonProps & {

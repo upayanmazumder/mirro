@@ -45,7 +45,7 @@ function PersonAvatar({ user }: { user: PresenceUser }) {
 }
 
 const countClass =
-  "bg-paper text-ink border-line grid size-8 place-items-center rounded-full border text-xs font-bold";
+  "bg-paper text-ink border-line grid size-8 place-items-center rounded-full border text-xs font-bold pointer-coarse:size-11";
 
 /** The people past the shown avatars, in a menu so each can still be followed. */
 function MorePeople({
@@ -106,7 +106,8 @@ function FollowButton({
         onChange={(selected) =>
           follow.onFollow(selected ? (leadClient(person) ?? null) : null)
         }
-        className="pressed:scale-[.96] block rounded-full transition-transform duration-(--dur-fast)"
+        // The avatar stays 32 px. On touch screens an invisible ring around it makes the target 44 px.
+        className="pressed:scale-[.96] relative block rounded-full transition-transform duration-(--dur-fast) pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
         style={({ isSelected }) =>
           isSelected
             ? {

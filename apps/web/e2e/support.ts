@@ -4,6 +4,7 @@ import {
   expect,
   type APIRequestContext,
   type Browser,
+  type BrowserContextOptions,
   type BrowserContext,
   type Page,
 } from "@playwright/test";
@@ -145,8 +146,12 @@ export interface Person {
 }
 
 /** Signs up a new account in its own browser context. The context keeps the refresh cookie. */
-export async function person(browser: Browser, name: string): Promise<Person> {
-  const context = await browser.newContext();
+export async function person(
+  browser: Browser,
+  name: string,
+  options?: BrowserContextOptions,
+): Promise<Person> {
+  const context = await browser.newContext(options);
   const account = { name, email: email(name), id: "" };
   const session = await body<Session>(
     await context.request.post("/api/auth/signup", {
