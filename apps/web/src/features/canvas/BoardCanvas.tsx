@@ -11,11 +11,13 @@ import type * as Y from "yjs";
 import { useStore } from "zustand";
 import { subscribeTheme } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
 import { readTheme } from "./draw";
 import { attachInput } from "./input";
 import { ExportMenu } from "./ExportMenu";
+import { Minimap } from "./Minimap";
 import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
@@ -54,6 +56,9 @@ interface BoardCanvasProps {
   synced?: boolean;
 }
 
+/** The map needs room beside the tool dock, so it shows on wide screens only. */
+const MAP_QUERY = "(min-width: 1024px)";
+
 /**
  * The board canvas: a base canvas for objects, an overlay canvas for handles and previews,
  * and a DOM layer for the text editor and any layer that the caller adds.
@@ -80,6 +85,7 @@ export function BoardCanvas({
   const top = useRef<HTMLCanvasElement>(null);
   const camera = useStore(store, (state) => state.camera);
   const selection = useStore(store, (state) => state.selection);
+  const hasMap = useMediaQuery(MAP_QUERY);
   // The live region only speaks when its text changes, so a repeated summary gets a different ending.
   const announce = useCallback(
     (text: string) =>
@@ -224,6 +230,7 @@ export function BoardCanvas({
         announce={announce}
         end={dockEnd}
       />
+      {hasMap ? <Minimap scene={scene} store={store} host={host} /> : null}
       <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
     </section>
   );

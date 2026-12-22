@@ -1,16 +1,19 @@
 import type { Point } from "@mirro/board-model";
 import type { Awareness } from "y-protocols/awareness";
 import { throttle } from "../../lib/timing";
-import type { PresenceUser } from "./state";
+import type { PresenceUser, PresenceView } from "./state";
 
 /** Awareness sends at 30 Hz at most. */
 export const PRESENCE_INTERVAL_MS = 33;
+/** Followers redraw on each view change, so the view goes out at 10 Hz at most. */
+export const VIEW_INTERVAL_MS = 100;
 
 export type LocalPresence = {
   start: () => void;
   stop: () => void;
   setCursor: (cursor: Point | null) => void;
   setSelection: (selection: readonly string[]) => void;
+  setView: (view: PresenceView) => void;
 };
 
 export function createLocalPresence(
@@ -19,9 +22,20 @@ export function createLocalPresence(
 ): LocalPresence {
   let cursor: Point | null = null;
   let selection: string[] = [];
+  let view: PresenceView | null = null;
   let active = false;
   const publish = throttle(PRESENCE_INTERVAL_MS, () => {
-    if (active) awareness.setLocalState({ user, cursor, selection });
+    if (active)
+      awareness.setLocalState({
+        user,
+        cursor,
+        selection,
+        ...(view === null ? {} : { view }),
+      });
+  });
+  const publishView = throttle(VIEW_INTERVAL_MS, (next: PresenceView) => {
+    view = next;
+    publish();
   });
 
   return {
@@ -33,6 +47,7 @@ export function createLocalPresence(
     stop: () => {
       active = false;
       publish.cancel();
+      publishView.cancel();
       awareness.setLocalState(null);
     },
     setCursor: (next) => {
@@ -43,5 +58,6 @@ export function createLocalPresence(
       selection = [...next];
       publish();
     },
+    setView: publishView,
   };
 }

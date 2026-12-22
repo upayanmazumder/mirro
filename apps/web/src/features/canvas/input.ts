@@ -25,6 +25,15 @@ export interface InputOptions {
   announce: (message: string) => void;
 }
 
+/** Keys that do nothing on their own, so they keep following someone. */
+const QUIET_KEYS: ReadonlySet<string> = new Set([
+  "Tab",
+  "Shift",
+  "Control",
+  "Alt",
+  "Meta",
+]);
+
 /** Pixels per wheel line, for mice that report wheel deltas in lines. */
 const LINE_PIXELS = 16;
 
@@ -162,6 +171,13 @@ export function attachInput(options: InputOptions): () => void {
 
   const onKey = (event: KeyboardEvent) => {
     if (isTyping(event.target) || event.defaultPrevented) return;
+    // A key on the canvas is this user's own input, so it ends following someone. Tab only moves focus.
+    if (
+      store.getState().following !== null &&
+      inCanvas(event.target) &&
+      !QUIET_KEYS.has(event.key)
+    )
+      store.getState().follow(null);
     if (event.key === " " && inCanvas(event.target)) {
       event.preventDefault();
       spaceHeld = true;
