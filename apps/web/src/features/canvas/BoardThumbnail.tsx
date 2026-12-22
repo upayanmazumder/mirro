@@ -23,9 +23,11 @@ export function templateObjects(template: Template): BoardObject[] {
 
 type BoardThumbnailProps = {
   objects: readonly BoardObject[];
-  /** The size in CSS pixels. */
+  /** The drawing size in CSS pixels. */
   width: number;
   height: number;
+  /** Sizes the canvas with CSS instead, such as a full-width tile. The drawing keeps its shape. */
+  className?: string;
 };
 
 /**

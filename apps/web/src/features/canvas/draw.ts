@@ -19,7 +19,7 @@ export interface Theme {
   dot: string;
 }
 
-/** Reads the theme colors that apply to the element, so a canvas matches the app theme. */
+/** Reads the theme colors that apply to the element, so a canvas matches the page. */
 export function readTheme(element: HTMLElement): Theme {
   const style = getComputedStyle(element);
   const color = (name: string, fallback: string) =>
