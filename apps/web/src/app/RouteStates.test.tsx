@@ -105,6 +105,17 @@ describe("ErrorPage", () => {
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeVisible();
   });
+
+  it("logs a browser crash and names it in the support details", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const crash = new TypeError("Cannot read properties of undefined");
+    renderError(crash);
+    expect(
+      await screen.findByText("TypeError: Cannot read properties of undefined"),
+    ).toBeInTheDocument();
+    expect(log).toHaveBeenCalledWith(crash);
+    log.mockRestore();
+  });
 });
 
 describe("when the server does not answer", () => {
