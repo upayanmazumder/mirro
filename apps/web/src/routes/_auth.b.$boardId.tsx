@@ -29,11 +29,11 @@ import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
-import { useVoteState } from "../features/session/hooks";
+import { useChipsReserve, useVoteState } from "../features/session/hooks";
 import { ReactButton } from "../features/session/ReactButton";
 import { ReactionChips } from "../features/session/ReactionChips";
 import { SessionBanners } from "../features/session/SessionBanners";
-import { SessionDock } from "../features/session/SessionDock";
+import { SessionDock, SessionMore } from "../features/session/SessionDock";
 import { recordRecent } from "../lib/recent";
 import { useTitle } from "../lib/useTitle";
 
@@ -98,6 +98,7 @@ function BoardPage() {
   ]);
   const { following, onFollow, onStop, onView } = useFollow(session);
   const votes = useVoteState(session.doc, user.id, canEdit);
+  const reserve = useChipsReserve(session.doc, user.id);
   return (
     <BoardShell
       boardId={boardId}
@@ -117,6 +118,8 @@ function BoardPage() {
           dockEnd={dockEnd}
           votes={votes}
           dockActions={<SessionDock doc={open.doc} userId={user.id} />}
+          dockMore={<SessionMore doc={open.doc} userId={user.id} />}
+          reserve={reserve}
           react={(ids) => (
             <ReactButton doc={open.doc} userId={user.id} ids={ids} />
           )}

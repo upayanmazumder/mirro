@@ -2,10 +2,8 @@ import { useSyncExternalStore } from "react";
 import type * as Y from "yjs";
 import type { BoardObject } from "@mirro/board-model";
 import { useObjectReactions } from "./hooks";
+import { CHIP_OFFSET, MIN_CHIP_ZOOM, chipsWidth } from "./chips-layout";
 import { REACTIONS, toggleReaction } from "./reactions";
-
-/** Chips are too small to read or press below this zoom. */
-const MIN_CHIP_ZOOM = 0.5;
 
 /** The part of the canvas scene that the chips read. */
 interface SceneView {
@@ -52,8 +50,8 @@ export function ReactionChips({
             className="pointer-events-auto absolute flex flex-wrap gap-1"
             style={{
               left: (object.x - camera.x) * camera.zoom,
-              top: (object.y + object.h - camera.y) * camera.zoom + 4,
-              maxWidth: Math.max(object.w * camera.zoom, 96),
+              top: (object.y + object.h - camera.y) * camera.zoom + CHIP_OFFSET,
+              maxWidth: chipsWidth(object.w * camera.zoom),
             }}
           >
             {counts.map(({ reaction, count, mine }) => {
@@ -68,7 +66,7 @@ export function ReactionChips({
                   onClick={() =>
                     toggleReaction(doc, userId, object.id, reaction)
                   }
-                  className={`border-line text-ink focus-visible:outline-accent flex h-6 items-center gap-1 rounded-full border px-1.5 text-xs font-bold outline-offset-1 focus-visible:outline-2 ${mine ? "bg-accent-soft border-accent" : "bg-surface"} ${canReact ? "hover:bg-paper" : ""}`}
+                  className={`border-line text-ink focus-visible:outline-accent flex h-6 min-w-12 items-center justify-center gap-1 rounded-full border px-1.5 text-xs font-bold outline-offset-1 focus-visible:outline-2 ${mine ? "bg-accent-soft border-accent" : "bg-surface"} ${canReact ? "hover:bg-paper" : ""}`}
                 >
                   <span aria-hidden>{known?.emoji}</span>
                   <span aria-hidden className="tabular-nums">

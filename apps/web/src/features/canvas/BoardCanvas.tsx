@@ -76,6 +76,10 @@ interface BoardCanvasProps {
   dockActions?: ReactNode;
   /** Renders the reaction control of the selection toolbar for the selected sticky notes. */
   react?: (ids: readonly string[]) => ReactNode;
+  /** How far the chips under a note reach below it on screen. The selection toolbar stays clear of them. */
+  reserve?: (object: BoardObject, zoom: number) => number;
+  /** Controls for people who can edit on phones, where the dock has no room for dockActions. */
+  dockMore?: ReactNode;
 }
 
 /** The map needs room beside the tool dock, so it shows on wide screens only. */
@@ -103,6 +107,8 @@ export function BoardCanvas({
   votes,
   dockActions,
   react,
+  reserve,
+  dockMore,
 }: BoardCanvasProps) {
   const [own] = useState(() => createCanvasSession(boardId, shared));
   const session = given ?? own;
@@ -319,6 +325,7 @@ export function BoardCanvas({
           onComment={onComment}
           onMore={(at) => setMenu({ ...at, onObject: true })}
           react={react}
+          reserve={reserve}
         />
       ) : null}
       <ContextMenu
@@ -359,6 +366,7 @@ export function BoardCanvas({
         canEdit={canEdit}
         announce={announce}
         actions={dockActions}
+        more={dockMore}
         end={dockEnd}
       />
       {hasMap ? <Minimap scene={scene} store={store} host={host} /> : null}

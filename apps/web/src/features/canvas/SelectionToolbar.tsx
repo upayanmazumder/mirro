@@ -1,4 +1,4 @@
-import type { Point, TextAlign } from "@mirro/board-model";
+import type { BoardObject, Point, TextAlign } from "@mirro/board-model";
 import {
   AlignCenter,
   AlignLeft,
@@ -30,11 +30,7 @@ import type { Camera } from "./camera";
 import { setLocked, setStyle } from "./commands";
 import { editable, screenBox, sharedStyle } from "./selection-style";
 import type { CanvasSession } from "./session";
-
-/** The gap between the selection and the toolbar, in screen pixels. */
-const GAP = 12;
-/** The toolbar keeps this far from the canvas edges. */
-const EDGE = 8;
+import { EDGE, toolbarTop } from "./toolbar-place";
 
 const TEXT_SIZES = [
   { id: 14, label: "S", name: "Small text" },
@@ -114,6 +110,11 @@ interface SelectionToolbarProps {
   onMore: (at: Point) => void;
   /** Renders the reaction control for the selected sticky notes. Without it the toolbar has none. */
   react?: (ids: readonly string[]) => ReactNode;
+  /**
+   * How far the things that hang under a note reach below it on screen, in pixels, such as reaction chips.
+   * When the toolbar flips below the selection it starts under them.
+   */
+  reserve?: (object: BoardObject, zoom: number) => number;
 }
 
 /** Where a pressed button sits in the canvas element, so a popup can open below it. */
@@ -134,6 +135,7 @@ export function SelectionToolbar({
   onComment,
   onMore,
   react,
+  reserve,
 }: SelectionToolbarProps) {
   const { doc, scene, host } = session;
   const all = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -156,8 +158,21 @@ export function SelectionToolbar({
   const pick = (keys: Set<Key>) => [...keys][0];
 
   const height = size.height || 44;
-  const flip = box.y - GAP - height < EDGE;
-  const top = flip ? box.y + box.h + GAP : box.y - GAP - height;
+  const reach = Math.max(
+    box.y + box.h,
+    ...objects.map((object) => {
+      const extent = reserve?.(object, camera.zoom) ?? 0;
+      return extent === 0
+        ? 0
+        : (object.y + object.h - camera.y) * camera.zoom + extent;
+    }),
+  );
+  const top = toolbarTop({
+    top: box.y,
+    bottom: box.y + box.h,
+    reach,
+    height,
+  });
   const half = size.width / 2;
   const middle = box.x + box.w / 2;
   const left =
@@ -312,7 +327,7 @@ export function SelectionToolbar({
     <Toolbar
       ref={setBar}
       aria-label="Selection tools"
-      className={`rounded-card border-line bg-surface shadow-float absolute z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 border p-1 transition-opacity duration-(--dur-fast) ${dragging || size.width === 0 ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`rounded-card border-line bg-surface shadow-float absolute z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 border p-1 transition-opacity duration-(--dur-fast) ${dragging || size.width === 0 ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ left, top }}
     >
       {groups.flatMap((group, index) =>
