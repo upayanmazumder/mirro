@@ -1,8 +1,10 @@
+import { bounds, unionBounds } from "@mirro/board-model";
 import { useMemo, type RefObject } from "react";
 import * as Y from "yjs";
 import { revertAiJob } from "../../api/gen";
 import { createHighlighter, type Highlighter } from "./highlight";
-import { ArrangeMotion } from "./motion";
+import { DEFAULT_CAMERA, fitRect } from "./camera";
+import { animateCamera, ArrangeMotion } from "./motion";
 import { loadCamera } from "./persist";
 import { Scene } from "./scene";
 import { createCanvasStore, type CanvasStore } from "./store";
@@ -39,6 +41,23 @@ export function createCanvasSession(
     highlight: createHighlighter(),
     host: { current: null },
   };
+}
+
+/** Moves the camera so every object shows, or back to the start on an empty board. */
+export function fitBoard({
+  host,
+  scene,
+  store,
+}: Pick<CanvasSession, "host" | "scene" | "store">): void {
+  const element = host.current;
+  if (element === null) return;
+  const box = unionBounds(scene.all().map(bounds));
+  animateCamera(
+    store,
+    box === null
+      ? DEFAULT_CAMERA
+      : fitRect(box, element.clientWidth, element.clientHeight),
+  );
 }
 
 export function useCanvasSession(boardId: string, doc?: Y.Doc): CanvasSession {

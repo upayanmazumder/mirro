@@ -1,6 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Maximize } from "lucide-react";
+import { z } from "zod";
 import { useStore } from "zustand";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
@@ -15,9 +17,13 @@ import { useFollow } from "../features/canvas/follow";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
 import { usePreviewUploader } from "../features/canvas/previewUploader";
 import {
+  fitBoard,
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
+import { toolIcons } from "../features/canvas/ToolDock";
+import { TOOLS } from "../features/canvas/tools";
+import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
@@ -25,6 +31,8 @@ import { recordRecent } from "../lib/recent";
 import { useTitle } from "../lib/useTitle";
 
 export const Route = createFileRoute("/_auth/b/$boardId")({
+  // A notification links to its comment thread, so the board opens with the Comments tab.
+  validateSearch: z.object({ thread: z.string().optional() }),
   loader: ({ context, params }) =>
     context.queryClient.query({
       ...boardQuery(params.boardId),
@@ -35,6 +43,7 @@ export const Route = createFileRoute("/_auth/b/$boardId")({
 
 function BoardPage() {
   const { boardId } = Route.useParams();
+  const { thread } = Route.useSearch();
   const { user } = Route.useRouteContext();
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   useTitle(board.name);
@@ -56,11 +65,28 @@ function BoardPage() {
     session.highlight.show(next.ids);
     setResult(next);
   };
+  const canEdit = board.capabilities.includes("board.edit");
+  usePaletteActions([
+    {
+      id: "fit",
+      name: "Fit the board",
+      icon: Maximize,
+      onAction: () => fitBoard(session),
+    },
+    ...TOOLS.filter((tool) => canEdit || !tool.edits).map((tool) => ({
+      id: `tool-${tool.id}`,
+      name: `${tool.name} tool`,
+      icon: toolIcons[tool.id],
+      shortcut: tool.key,
+      onAction: () => session.store.getState().setTool(tool.id),
+    })),
+  ]);
   const { following, onFollow, onStop, onView } = useFollow(session);
   return (
     <BoardShell
       boardId={boardId}
       user={user}
+      openThread={thread !== undefined}
       realtime={realtime}
       follow={{ following, onFollow }}
       canvas={({ canEdit, canComment, realtime: open, synced, dockEnd }) => (

@@ -3,6 +3,17 @@ import { expect, type Page } from "@playwright/test";
 import { addSticky, canvas, openBoard, person, test } from "./support";
 
 async function seriousIssues(page: Page): Promise<string[]> {
+  // A dialog that is still fading in has partly transparent text, which axe reports as low contrast.
+  // Looping animations, such as Mo's blink, never finish, so only finite ones are awaited.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getTiming().iterations === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter(({ impact }) => impact === "serious" || impact === "critical")
@@ -116,6 +127,50 @@ test("the board page has no serious axe issues in light and dark, on a wide scre
     expect(await seriousIssues(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Panels" })).toBeHidden();
+  }
+});
+
+test("the command palette and the account menu have no serious axe issues and give focus back", async ({
+  browser,
+}) => {
+  const owner = await person(browser, "Owner");
+  await owner.api.workspace();
+  const { page } = owner;
+  await page.goto("/");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (choice) => localStorage.setItem("mirro.theme", choice),
+      theme,
+    );
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /^Good to see you/ }),
+    ).toBeVisible();
+
+    const search = page.getByRole("button", { name: "Search", exact: true });
+    await search.focus();
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("dialog", { name: "Find anything" });
+    await expect(palette).toBeVisible();
+    await expect(
+      palette.getByRole("searchbox", { name: "Search boards and actions" }),
+    ).toBeFocused();
+    expect(await seriousIssues(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeHidden();
+    await expect(search).toBeFocused();
+
+    const account = page.getByRole("button", { name: "Account" });
+    await account.click();
+    await page.getByRole("menuitem", { name: "Theme" }).hover();
+    await expect(
+      page.getByRole("menuitemradio", { name: "Dark" }),
+    ).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "Account" })).toBeHidden();
+    await expect(account).toBeFocused();
   }
 });
 

@@ -1,4 +1,3 @@
-import { bounds, unionBounds } from "@mirro/board-model";
 import {
   useCallback,
   useEffect,
@@ -13,7 +12,7 @@ import { subscribeTheme } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
-import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
+import { zoomAt } from "./camera";
 import { readTheme } from "./draw";
 import { attachInput } from "./input";
 import { ExportMenu } from "./ExportMenu";
@@ -22,7 +21,7 @@ import { animateCamera } from "./motion";
 import { emptyOverlay } from "./overlay";
 import { saveCamera } from "./persist";
 import { Renderer } from "./renderer";
-import { createCanvasSession, type CanvasSession } from "./session";
+import { createCanvasSession, fitBoard, type CanvasSession } from "./session";
 import { StartHint } from "./StartHint";
 import { TextEditor } from "./TextEditor";
 import { ToolDock } from "./ToolDock";
@@ -177,17 +176,6 @@ export function BoardCanvas({
     const middle = { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     animateCamera(store, zoomAt(camera, middle, camera.zoom * factor));
   };
-  const fit = () => {
-    const element = host.current;
-    if (element === null) return;
-    const box = unionBounds(scene.all().map(bounds));
-    animateCamera(
-      store,
-      box === null
-        ? DEFAULT_CAMERA
-        : fitRect(box, element.clientWidth, element.clientHeight),
-    );
-  };
 
   return (
     <section
@@ -236,7 +224,11 @@ export function BoardCanvas({
         end={dockEnd}
       />
       {hasMap ? <Minimap scene={scene} store={store} host={host} /> : null}
-      <ZoomControls zoom={camera.zoom} onZoom={zoomBy} onFit={fit} />
+      <ZoomControls
+        zoom={camera.zoom}
+        onZoom={zoomBy}
+        onFit={() => fitBoard(session)}
+      />
     </section>
   );
 }

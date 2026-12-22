@@ -10,7 +10,7 @@ test("a mention gives the other person one unread notification", async ({
   await owner.api.share(boardId, mentioned.api, "commenter");
   await mentioned.page.goto("/");
   await expect(
-    mentioned.page.getByRole("link", { name: "Notifications", exact: true }),
+    mentioned.page.getByRole("button", { name: "Notifications", exact: true }),
   ).toBeVisible();
 
   await openBoard(owner.page, boardId);
@@ -24,7 +24,21 @@ test("a mention gives the other person one unread notification", async ({
   await page.getByRole("button", { name: "Add comment" }).click();
 
   await mentioned.page.reload();
+  const bell = mentioned.page.getByRole("button", {
+    name: "Notifications, 1 unread",
+  });
+  await expect(bell).toBeVisible();
+
+  await bell.click();
+  const popover = mentioned.page.getByRole("dialog", { name: "Notifications" });
+  await popover
+    .getByRole("link", { name: `${owner.api.account.name} mentioned you` })
+    .click();
+  await expect(mentioned.page).toHaveURL(new RegExp(`/b/${boardId}\\?thread=`));
   await expect(
-    mentioned.page.getByRole("link", { name: "Notifications, 1 unread" }),
+    mentioned.page.getByRole("tab", { name: "Comments" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    mentioned.page.getByRole("button", { name: "Notifications", exact: true }),
   ).toBeVisible();
 });

@@ -2,9 +2,24 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { Link } from "../../ui/Link";
+import { Skeleton } from "../../ui/Skeleton";
 import { NewWorkspaceButton } from "./CreateWorkspaceDialog";
 import { workspacesQuery } from "./queries";
 import { WorkspaceIcon } from "./WorkspaceIcon";
+
+/** Workspace tiles with the size of the loaded ones. */
+export function WorkspaceListSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Skeleton className="h-8 w-56 rounded" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="rounded-card h-[66px]" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function WorkspaceList() {
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =

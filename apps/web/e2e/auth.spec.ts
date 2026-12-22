@@ -7,12 +7,18 @@ const PAST_TOKEN_LIFE_MS = 6_000;
 const home = (page: Page) =>
   page.getByRole("heading", { name: /^Good to see you/ });
 
+/** Sign out sits in the account menu. */
+async function signOut(page: Page) {
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+}
+
 test("a request after the access token expires refreshes in place", async ({
   browser,
 }) => {
   const { api, page } = await person(browser, "Ada");
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Email").fill(api.account.email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -56,7 +62,7 @@ test("signing out in one tab signs out the other tab and closes its socket", asy
   await board.goto(`/b/${boardId}`);
   const ws = await socket;
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await expect(board).toHaveURL(/\/login/);
   await expect.poll(() => ws.isClosed()).toBe(true);
