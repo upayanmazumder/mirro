@@ -52,6 +52,11 @@ describe("toApiError", () => {
   it("maps a failed fetch to a retryable network error", () => {
     const error = toApiError(new TypeError("Failed to fetch"));
     expect(error.code).toBe("network_error");
+    expect(toApiError(new TypeError("Load failed")).code).toBe("network_error");
+    // A crash in app code is not an outage, so it must not show the server-down page.
+    expect(
+      toApiError(new TypeError("Cannot read properties of undefined")).code,
+    ).toBe("internal_error");
     expect(error.retryable).toBe(true);
   });
 

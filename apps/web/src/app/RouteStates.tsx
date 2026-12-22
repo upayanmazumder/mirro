@@ -133,7 +133,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   // A retry cannot bring back a board or workspace that is gone, so it gets its own page.
   if (what !== undefined) return <NotFoundState what={what} />;
   if (unreachable[apiError.code]) return <UnreachablePage reset={reset} />;
-  return <FailedState error={apiError} reset={reset} />;
+  return <FailedState error={apiError} cause={error} reset={reset} />;
 }
 
 /** Clears the failed queries, and asks the router to load the page again. */
@@ -153,9 +153,11 @@ function UnreachablePage({ reset }: { reset: () => void }) {
 
 function FailedState({
   error: apiError,
+  cause,
   reset,
 }: {
   error: ApiError;
+  cause: unknown;
   reset: () => void;
 }) {
   const reload = useReload(reset);
@@ -165,6 +167,14 @@ function FailedState({
   useEffect(() => {
     queryReset.reset();
   }, [queryReset]);
+
+  // A crash in the browser has no request id. The console keeps its stack for whoever debugs it.
+  useEffect(() => {
+    if (apiError.requestId === null) console.error(cause);
+  }, [apiError.requestId, cause]);
+  const detail =
+    apiError.requestId ??
+    (cause instanceof Error ? `${cause.name}: ${cause.message}` : undefined);
 
   return (
     <StatePage pose="oops" title="This page did not load">
@@ -179,10 +189,10 @@ function FailedState({
           Go home
         </Link>
       </div>
-      {apiError.requestId ? (
+      {detail ? (
         <details className="text-muted text-sm">
           <summary className="cursor-default">Details for support</summary>
-          <p className="mt-2 font-mono select-all">{apiError.requestId}</p>
+          <p className="mt-2 font-mono break-all select-all">{detail}</p>
         </details>
       ) : null}
     </StatePage>

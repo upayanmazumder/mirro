@@ -120,6 +120,10 @@ function isZodError(error: unknown): error is z.core.$ZodError {
   return error instanceof z.core.$ZodError;
 }
 
+/** The messages that Chromium, Firefox, and Safari give a fetch that never reached the server. */
+const FETCH_FAILURE =
+  /^(Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/;
+
 /** Normalizes every failure the generated client can raise into one catalog-backed error. */
 export function toApiError(error: unknown, response?: Response): ApiError {
   if (error instanceof ApiError) return error;
@@ -143,7 +147,9 @@ export function toApiError(error: unknown, response?: Response): ApiError {
   if (error instanceof DOMException && error.name === "TimeoutError") {
     return new ApiError("request_timeout");
   }
-  if (error instanceof TypeError) return new ApiError("network_error");
+  // fetch rejects with a TypeError when the network fails. Other TypeErrors are bugs, not outages.
+  if (error instanceof TypeError && FETCH_FAILURE.test(error.message))
+    return new ApiError("network_error");
   return new ApiError(
     statusCodes.get(response?.status ?? 0) ?? "internal_error",
   );
