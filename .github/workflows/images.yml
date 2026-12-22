@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   changes:
+    # A manual run on another branch would publish unreviewed code under the main tag.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       actions: read
