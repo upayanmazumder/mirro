@@ -20,9 +20,10 @@ export default defineConfig(({ isPreview }) => ({
         babel({ presets: [reactCompilerPreset()] }),
         tailwindcss(),
         VitePWA({
-          registerType: "autoUpdate",
-          // An external script keeps the registration inside the script-src 'self' policy.
-          injectRegister: "script",
+          // The app registers the worker itself and offers each new version with a Reload button,
+          // because a waiting worker never took over while a tab stayed open.
+          registerType: "prompt",
+          injectRegister: false,
           manifest: {
             name: "Mirro",
             short_name: "Mirro",

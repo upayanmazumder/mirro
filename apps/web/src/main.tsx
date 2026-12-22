@@ -7,8 +7,10 @@ import { configureClient } from "./api/client";
 import { App } from "./app/providers";
 import { createQueryClient } from "./app/queryClient";
 import { createAppRouter } from "./app/router";
+import { watchForUpdates } from "./app/updates";
 
 configureClient();
+watchForUpdates();
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 
