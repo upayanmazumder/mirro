@@ -37,6 +37,8 @@ spec:
           args: ["migrate"]
           envFrom:
             {{- include "mirro.envFrom" . | nindent 12 }}
+          env:
+            {{- include "mirro.secretEnv" (dict "root" . "service" "api") | nindent 12 }}
           securityContext:
             {{- include "mirro.containerSecurityContext" . | nindent 12 }}
           resources:
@@ -56,6 +58,7 @@ spec:
             {{- include "mirro.envFrom" . | nindent 12 }}
           env:
             {{- include "mirro.instanceEnv" . | nindent 12 }}
+            {{- include "mirro.secretEnv" (dict "root" . "service" "api") | nindent 12 }}
           securityContext:
             {{- include "mirro.containerSecurityContext" . | nindent 12 }}
           resources:
