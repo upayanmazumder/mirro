@@ -229,27 +229,26 @@ export async function addSticky(page: Page, text: string): Promise<void> {
 }
 
 /**
- * Scrolls the Objects list one screen at a time and returns the indexes of the rows whose name starts with `kind`.
+ * Scrolls the Objects list one screen at a time and returns the names of the rows whose name starts with `kind`.
  * The list shows only the rows in view, so a plain row count would miss the rest.
  */
 export async function listedObjects(
   page: Page,
   kind: string,
-): Promise<number[]> {
+): Promise<string[]> {
   const grid = page.getByRole("grid", { name: "Objects" });
   return grid.evaluate(async (element, prefix) => {
-    const found = new Set<number>();
+    const found = new Set<string>();
     element.scrollTop = 0;
     for (;;) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       for (const row of element.querySelectorAll('[role="row"]'))
-        if (row.textContent.startsWith(prefix))
-          found.add(Number(row.getAttribute("aria-rowindex")));
+        if (row.textContent.startsWith(prefix)) found.add(row.textContent);
       const before = element.scrollTop;
       element.scrollTop += element.clientHeight * 0.8;
       if (element.scrollTop === before) break;
     }
-    return [...found].sort((a, b) => a - b);
+    return [...found];
   }, kind);
 }
 
