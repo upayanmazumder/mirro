@@ -2,6 +2,7 @@ use super::{BoardActor, Output};
 use crate::{r#gen::errors, ws::protocol};
 use tokio::time::Instant;
 use uuid::Uuid;
+use yrs::sync::AwarenessUpdate;
 use yrs::{
     ReadTxn, Transact,
     sync::{
@@ -10,6 +11,9 @@ use yrs::{
     },
     updates::encoder::Encode,
 };
+
+/// Remote presence older than this is gone. Clients renew every 15 seconds.
+const REMOTE_AWARENESS_TTL_MS: u64 = 60_000;
 
 impl BoardActor {
     pub(super) async fn frame(&mut self, id: Uuid, messages: Vec<Message>) -> anyhow::Result<()> {
@@ -37,28 +41,7 @@ impl BoardActor {
                         self.flush().await?;
                     }
                 }
-                Message::Awareness(update) => {
-                    if let Some(connection) = self.connections.get(&id) {
-                        protocol::validate_awareness(&update, &connection.claims.sub)?;
-                        for client in update.clients.keys() {
-                            anyhow::ensure!(
-                                !self
-                                    .connections
-                                    .iter()
-                                    .any(|(other, c)| *other != id && c.clients.contains(client)),
-                                "awareness client belongs to another connection"
-                            );
-                        }
-                    }
-                    if let Some(connection) = self.connections.get_mut(&id) {
-                        connection.clients.extend(update.clients.keys().copied());
-                    }
-                    let bytes: axum::body::Bytes =
-                        Message::Awareness(update.clone()).encode_v1().into();
-                    self.awareness.apply_update_with(update, "local")?;
-                    self.broadcast(&bytes);
-                    self.publish(true, &bytes).await;
-                }
+                Message::Awareness(update) => self.local_awareness(id, update).await?,
                 Message::Sync(SyncMessage::SyncStep1(sv)) => {
                     self.flush().await?;
                     let bytes = self
@@ -170,6 +153,51 @@ impl BoardActor {
             self.leave(id);
         }
     }
+    /// Applies a client's own presence. Each connection owns at most a few client ids, and an id
+    /// that another user already holds, here or on another instance, is refused.
+    async fn local_awareness(
+        &mut self,
+        id: Uuid,
+        mut update: AwarenessUpdate,
+    ) -> anyhow::Result<()> {
+        let Some(connection) = self.connections.get(&id) else {
+            return Ok(());
+        };
+        protocol::sanitize_awareness(&mut update, &connection.claims)?;
+        let new_clients = update
+            .clients
+            .keys()
+            .filter(|client| !connection.clients.contains(client))
+            .count();
+        anyhow::ensure!(
+            connection.clients.len() + new_clients <= protocol::MAX_AWARENESS_CLIENTS,
+            "too many awareness clients on one connection"
+        );
+        let sub = connection.claims.sub.clone();
+        for client in update.clients.keys() {
+            anyhow::ensure!(
+                !self
+                    .connections
+                    .iter()
+                    .any(|(other, c)| *other != id && c.clients.contains(client)),
+                "awareness client belongs to another connection"
+            );
+            if let Some(existing) = self.awareness.state::<serde_json::Value>(*client) {
+                anyhow::ensure!(
+                    existing["user"]["id"].as_str() == Some(sub.as_str()),
+                    "awareness client belongs to another user"
+                );
+            }
+        }
+        if let Some(connection) = self.connections.get_mut(&id) {
+            connection.clients.extend(update.clients.keys().copied());
+        }
+        let bytes: axum::body::Bytes = Message::Awareness(update.clone()).encode_v1().into();
+        self.awareness.apply_update_with(update, "local")?;
+        self.broadcast(&bytes);
+        self.publish(true, &bytes).await;
+        Ok(())
+    }
     pub(super) fn leave(&mut self, id: Uuid) {
         if let Some(connection) = self.connections.remove(&id) {
             self.metrics.connections.dec();
@@ -179,8 +207,39 @@ impl BoardActor {
                 self.awareness.remove_state(*client);
             }
             if let Ok(update) = self.awareness.update_with_clients(clients) {
-                self.broadcast(&Message::Awareness(update).encode_v1().into());
+                let bytes: axum::body::Bytes = Message::Awareness(update).encode_v1().into();
+                self.broadcast(&bytes);
+                // Other instances hold this presence too. The next flush tells them it left.
+                self.departed.push(bytes);
             }
+        }
+    }
+    /// Drops presence that another instance stopped renewing, for example after that instance
+    /// crashed. Clients renew their presence every 15 seconds.
+    pub(super) fn expire_remote_awareness(&mut self, now_ms: u64) {
+        let local: std::collections::HashSet<_> = self
+            .connections
+            .values()
+            .flat_map(|c| c.clients.iter().copied())
+            .collect();
+        let stale: Vec<_> = self
+            .awareness
+            .iter()
+            .filter(|(client, state)| {
+                state.data.is_some()
+                    && !local.contains(client)
+                    && now_ms.saturating_sub(state.last_updated) > REMOTE_AWARENESS_TTL_MS
+            })
+            .map(|(client, _)| client)
+            .collect();
+        if stale.is_empty() {
+            return;
+        }
+        for client in &stale {
+            self.awareness.remove_state(*client);
+        }
+        if let Ok(update) = self.awareness.update_with_clients(stale) {
+            self.broadcast(&Message::Awareness(update).encode_v1().into());
         }
     }
     pub(super) fn close_all(&mut self, code: u16, reason: &'static str) {

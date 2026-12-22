@@ -1,7 +1,7 @@
 import type { Point } from "@mirro/board-model";
 import type { Awareness } from "y-protocols/awareness";
 import { throttle } from "../../lib/timing";
-import type { PresenceUser, PresenceView } from "./state";
+import { MAX_SELECTION, type PresenceUser, type PresenceView } from "./state";
 
 /** Awareness sends at 30 Hz at most. */
 export const PRESENCE_INTERVAL_MS = 33;
@@ -58,7 +58,8 @@ export function createLocalPresence(
       publish();
     },
     setSelection: (next) => {
-      selection = [...next];
+      // Peers draw at most this many, and the sync service caps the state size.
+      selection = next.slice(0, MAX_SELECTION);
       publish();
     },
     setView: publishView,
