@@ -1,7 +1,7 @@
 images:
   api:
     repository: ghcr.io/upayanmazumder/mirro/api
-    tag: main@sha256:3b8d9f4d0e9c18a663ee5439708e2d314d5a81f182e0dd6d7dcb21b915d54ba1
+    tag: main@sha256:672975b8cd77f085b430563f2d3aac3ceeeeeb3a11f422a4e38588bd309353f4
   sync:
     repository: ghcr.io/upayanmazumder/mirro/sync
     tag: main@sha256:5643ba88e6628221f5e7e86ec19e455e67a4ef0697299ce29245ff1e088b11ab
