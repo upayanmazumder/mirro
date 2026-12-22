@@ -26,7 +26,7 @@ export type PresenceState = {
 export type Peer = PresenceState & { clientId: number };
 
 const COLOR = /^#[0-9a-f]{6}$/i;
-const MAX_SELECTION = 500;
+export const MAX_SELECTION = 500;
 
 function isPoint(value: unknown): value is Point {
   const point = value as Partial<Point> | null;

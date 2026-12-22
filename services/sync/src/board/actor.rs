@@ -49,6 +49,8 @@ pub(crate) struct BoardActor {
     idle_since: Instant,
     last_version: Instant,
     dirty: bool,
+    /// Presence removals that other instances have not heard yet.
+    departed: Vec<axum::body::Bytes>,
 }
 impl BoardActor {
     pub(crate) fn load(
@@ -73,6 +75,7 @@ impl BoardActor {
             idle_since: Instant::now(),
             last_version: Instant::now(),
             dirty: false,
+            departed: Vec::new(),
         };
         actor
             .apply_loaded(loaded, false)
@@ -128,10 +131,12 @@ impl BoardActor {
                 },
                 _=flush.tick()=>{
                     if let Err(error)=self.flush().await {tracing::error!(%error,board=%self.id,"board flush failed");}
+                    for bytes in std::mem::take(&mut self.departed) {self.publish(true,&bytes).await;}
                     if self.connections.is_empty() && self.idle_since.elapsed()>=Duration::from_mins(1) && self.pending.is_empty() {break;}
                 },
                 _=catchup.tick()=>{
                     if let Err(error)=self.catchup().await {tracing::error!(%error,board=%self.id,"board catch-up failed");}
+                    self.expire_remote_awareness(unix_millis());
                     if self.dirty && self.last_version.elapsed()>=Duration::from_mins(10) {
                         match self.save("Automatic version","auto",None).await {
                             Ok(_)=>{self.last_version=Instant::now(); self.dirty=false;},
@@ -283,4 +288,12 @@ impl BoardActor {
             )
             .await
     }
+}
+
+fn unix_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
 }
