@@ -9,18 +9,8 @@ from uuid import UUID
 from pydantic import AnyUrl, AwareDatetime, BaseModel, Field, RootModel
 
 
-class AiJobKind(
-    RootModel[Literal["cluster", "diagram", "summary", "critique", "voice"]]
-):
-    root: Literal["cluster", "diagram", "summary", "critique", "voice"]
-
-
-class AiJobStatus(
-    RootModel[
-        Literal["queued", "running", "succeeded", "failed", "canceled", "reverted"]
-    ]
-):
-    root: Literal["queued", "running", "succeeded", "failed", "canceled", "reverted"]
+class AiAuthor(BaseModel):
+    id: UUID
 
 
 class ErrorCode(
@@ -131,24 +121,6 @@ class ErrorCode(
     ]
 
 
-class AiJob(BaseModel):
-    id: UUID
-    board_id: UUID
-    kind: AiJobKind
-    status: AiJobStatus
-    progress: Annotated[int, Field(ge=0, le=100)]
-    stage: str
-    input: dict[str, Any]
-    result: dict[str, Any] | None
-    changeset: dict[str, Any] | None
-    error: ErrorCode | None
-    attempts: Annotated[int, Field(ge=0)]
-    requested_by: UUID
-    created_at: AwareDatetime
-    started_at: AwareDatetime | None
-    finished_at: AwareDatetime | None
-
-
 class FieldErrorCode(
     RootModel[
         Literal[
@@ -190,6 +162,38 @@ class Error1(BaseModel):
 
 class Error(BaseModel):
     error: Error1
+
+
+class AiJobKind(
+    RootModel[Literal["cluster", "diagram", "summary", "critique", "voice"]]
+):
+    root: Literal["cluster", "diagram", "summary", "critique", "voice"]
+
+
+class AiJobStatus(
+    RootModel[
+        Literal["queued", "running", "succeeded", "failed", "canceled", "reverted"]
+    ]
+):
+    root: Literal["queued", "running", "succeeded", "failed", "canceled", "reverted"]
+
+
+class AiJob(BaseModel):
+    id: UUID
+    board_id: UUID
+    kind: AiJobKind
+    status: AiJobStatus
+    progress: Annotated[int, Field(ge=0, le=100)]
+    stage: str
+    input: dict[str, Any]
+    result: dict[str, Any] | None
+    changeset: dict[str, Any] | None
+    error: ErrorCode | None
+    attempts: Annotated[int, Field(ge=0)]
+    requested_by: UUID
+    created_at: AwareDatetime
+    started_at: AwareDatetime | None
+    finished_at: AwareDatetime | None
 
 
 class ProgressInput(BaseModel):

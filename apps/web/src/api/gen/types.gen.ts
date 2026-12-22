@@ -137,6 +137,10 @@ export type Config = {
   api_url: string;
   sync_url: string;
   github_enabled: boolean;
+  /**
+   * The system user that Mo's objects are credited to.
+   */
+  ai_user_id: string;
 };
 
 export type Style = {

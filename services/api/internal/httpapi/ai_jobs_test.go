@@ -124,7 +124,11 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	worker := aijob.NewWorkerHandler(service)
+	author, err := service.EnsureAuthor(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := aijob.NewWorkerHandler(service, author)
 	internal, err := httpapi.Internal(logger, "test-internal-token", httpapi.InternalDependencies{AIWorker: worker, Threads: worker})
 	if err != nil {
 		t.Fatal(err)
@@ -156,6 +160,24 @@ func (f *fixture) create(t *testing.T, role string) apigen.AiJob {
 		t.Fatal(err)
 	}
 	return job
+}
+
+func TestAIAuthorIsTheSystemUser(t *testing.T) {
+	f := newFixture(t)
+	w := request(t, f.internal, "GET", "/internal/ai-author", "test-internal-token", "")
+	if w.Code != 200 {
+		t.Fatalf("ai author: %d %s", w.Code, w.Body.String())
+	}
+	var body struct {
+		ID uuid.UUID `json:"id"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	var isSystem bool
+	if err := f.pool.QueryRow(t.Context(), "SELECT is_system FROM users WHERE id=$1", body.ID).Scan(&isSystem); err != nil || !isSystem {
+		t.Fatalf("author %s is not the system user: %v", body.ID, err)
+	}
 }
 
 func TestAIJobRateLimit(t *testing.T) {

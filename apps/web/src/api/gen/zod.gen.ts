@@ -99,6 +99,7 @@ export const zConfig = z.object({
   api_url: z.url(),
   sync_url: z.url(),
   github_enabled: z.boolean(),
+  ai_user_id: z.uuid(),
 });
 
 export const zStyle = z.object({

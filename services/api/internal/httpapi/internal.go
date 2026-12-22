@@ -21,6 +21,7 @@ type AIWorker interface {
 	CompleteAiJob(context.Context, internalapigen.CompleteAiJobRequestObject) (internalapigen.CompleteAiJobResponseObject, error)
 	FailAiJob(context.Context, internalapigen.FailAiJobRequestObject) (internalapigen.FailAiJobResponseObject, error)
 	GetAiJobAudio(context.Context, internalapigen.GetAiJobAudioRequestObject) (internalapigen.GetAiJobAudioResponseObject, error)
+	GetAiAuthor(context.Context, internalapigen.GetAiAuthorRequestObject) (internalapigen.GetAiAuthorResponseObject, error)
 }
 type InternalThreads interface {
 	CreateInternalThread(context.Context, internalapigen.CreateInternalThreadRequestObject) (internalapigen.CreateInternalThreadResponseObject, error)
@@ -51,6 +52,7 @@ func Internal(logger *slog.Logger, token string, deps InternalDependencies) (htt
 	routes := http.NewServeMux()
 	if deps.AIWorker != nil {
 		routes.Handle("/internal/ai-jobs/", generated)
+		routes.Handle("GET /internal/ai-author", generated)
 	}
 	if deps.Threads != nil {
 		routes.Handle("POST /internal/boards/{board_id}/threads", generated)

@@ -2,15 +2,21 @@
  * Two letters for a name: the first letters of the first and last words, or the first two letters of one word.
  * "Olive Owner" gives "OO" and "Eddie" gives "ED".
  */
-/** The name of the system user that the API creates for Mo, the AI helper. */
-const AI_USER_NAME = "Mirro AI";
-
 /** Shown on stickies that Mo made, so readers see the helper and not a person. */
 const MO_LABEL = "Mo";
 
-/** The label for a sticky: Mo for the AI user, otherwise the author's initials. */
-export function authorLabel(name: string): string | null {
-  return name === AI_USER_NAME ? MO_LABEL : initials(name);
+/**
+ * The label for a sticky: Mo for the AI user, otherwise the author's initials.
+ * The AI user is not a board member, so it is matched by id and never has a name here.
+ */
+export function authorLabel(
+  userId: string,
+  names: ReadonlyMap<string, string> | undefined,
+  aiUserId: string,
+): string | null {
+  if (userId === aiUserId) return MO_LABEL;
+  const name = names?.get(userId);
+  return name === undefined ? null : initials(name);
 }
 
 export function initials(name: string): string | null {
