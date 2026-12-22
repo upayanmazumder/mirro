@@ -1,4 +1,4 @@
-import { Timer, Vote } from "lucide-react";
+import { Ellipsis, Timer, Vote } from "lucide-react";
 import { useState } from "react";
 import {
   Dialog,
@@ -31,129 +31,123 @@ interface SessionDockProps {
   userId: string;
 }
 
-const iconButton = "pointer-coarse:size-11";
+interface PanelProps extends SessionDockProps {
+  /** Closes the popover that holds the panel. */
+  close: () => void;
+}
 
-function VotePopover({ doc, userId }: SessionDockProps) {
+const iconButton = "pointer-coarse:size-11";
+const panelClass = "flex w-64 flex-col gap-3 p-4 outline-none";
+
+/** The controls to start and end a round of voting. */
+function VotePanel({ doc, userId, close }: PanelProps) {
   const { voting } = useVoting(doc, userId);
   const [perPerson, setPerPerson] = useState(DEFAULT_VOTES);
   return (
-    <Dialog
-      aria-label="Dot voting"
-      className="flex w-64 flex-col gap-3 p-4 outline-none"
-    >
-      {({ close }) => (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-xl">Vote on notes</h2>
+      {voting?.active ? (
         <>
-          <h2 className="text-xl">Dot voting</h2>
-          {voting?.active ? (
-            <>
-              <p className="text-muted text-sm">
-                Everyone has {voting.perPerson} votes. Click a note to vote.
-              </p>
-              <Button
-                variant="primary"
-                onPress={() => {
-                  endVoting(doc);
-                  close();
-                }}
-              >
-                End voting
-              </Button>
-            </>
-          ) : (
-            <>
-              <NumberField
-                value={perPerson}
-                onChange={(value) =>
-                  setPerPerson(Number.isNaN(value) ? DEFAULT_VOTES : value)
-                }
-                minValue={MIN_VOTES}
-                maxValue={MAX_VOTES}
-                className="flex flex-col gap-1.5"
-              >
-                <Label className="font-bold">Votes per person</Label>
-                <Input className={`${inputClass} min-h-11`} />
-              </NumberField>
-              <Button
-                variant="primary"
-                onPress={() => {
-                  startVoting(doc, userId, perPerson);
-                  close();
-                }}
-              >
-                Start voting
-              </Button>
-              {voting?.revealed ? (
-                <Button
-                  variant="quiet"
-                  onPress={() => {
-                    clearVoting(doc);
-                    close();
-                  }}
-                >
-                  Clear votes
-                </Button>
-              ) : null}
-            </>
-          )}
-        </>
-      )}
-    </Dialog>
-  );
-}
-
-function TimerPopover({ doc, userId }: SessionDockProps) {
-  const timer = useTimer(doc);
-  const [minutes, setMinutes] = useState("3");
-  return (
-    <Dialog
-      aria-label="Timer"
-      className="flex w-64 flex-col gap-3 p-4 outline-none"
-    >
-      {({ close }) => (
-        <>
-          <h2 className="text-xl">Timer</h2>
-          <RadioGroup
-            aria-label="Length"
-            orientation="horizontal"
-            value={minutes}
-            onChange={setMinutes}
-            className="flex gap-1"
-          >
-            {TIMER_PRESETS_MINUTES.map((preset) => (
-              <RadioField
-                key={preset}
-                value={String(preset)}
-                className="flex flex-1"
-              >
-                <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 cursor-default items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2">
-                  {preset} min
-                </RadioButton>
-              </RadioField>
-            ))}
-          </RadioGroup>
+          <p className="text-muted text-sm">
+            {`Everyone gets ${voting.perPerson} ${voting.perPerson === 1 ? "vote" : "votes"}. Click a note to vote.`}
+          </p>
           <Button
             variant="primary"
             onPress={() => {
-              startTimer(doc, userId, Number(minutes) * 60_000);
+              endVoting(doc);
               close();
             }}
           >
-            {timer === null ? "Start" : "Restart"}
+            End voting
           </Button>
-          {timer === null ? null : (
+        </>
+      ) : (
+        <>
+          <NumberField
+            value={perPerson}
+            onChange={(value) =>
+              setPerPerson(Number.isNaN(value) ? DEFAULT_VOTES : value)
+            }
+            minValue={MIN_VOTES}
+            maxValue={MAX_VOTES}
+            className="flex flex-col gap-1.5"
+          >
+            <Label className="font-bold">Votes per person</Label>
+            <Input className={`${inputClass} min-h-11`} />
+          </NumberField>
+          <Button
+            variant="primary"
+            onPress={() => {
+              startVoting(doc, userId, perPerson);
+              close();
+            }}
+          >
+            Start voting
+          </Button>
+          {voting?.revealed ? (
             <Button
               variant="quiet"
               onPress={() => {
-                stopTimer(doc);
+                clearVoting(doc);
                 close();
               }}
             >
-              Stop timer
+              Clear votes
             </Button>
-          )}
+          ) : null}
         </>
       )}
-    </Dialog>
+    </div>
+  );
+}
+
+/** The controls to start, restart and stop the shared timer. */
+function TimerPanel({ doc, userId, close }: PanelProps) {
+  const timer = useTimer(doc);
+  const [minutes, setMinutes] = useState("3");
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-xl">Timer</h2>
+      <RadioGroup
+        aria-label="Timer length"
+        orientation="horizontal"
+        value={minutes}
+        onChange={setMinutes}
+        className="flex gap-1"
+      >
+        {TIMER_PRESETS_MINUTES.map((preset) => (
+          <RadioField
+            key={preset}
+            value={String(preset)}
+            className="flex flex-1"
+          >
+            <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 cursor-default items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11">
+              {preset} min
+            </RadioButton>
+          </RadioField>
+        ))}
+      </RadioGroup>
+      <Button
+        variant="primary"
+        onPress={() => {
+          startTimer(doc, userId, Number(minutes) * 60_000);
+          close();
+        }}
+      >
+        {timer === null ? "Start timer" : "Restart timer"}
+      </Button>
+      {timer === null ? null : (
+        <Button
+          variant="quiet"
+          onPress={() => {
+            stopTimer(doc);
+            close();
+          }}
+        >
+          Stop timer
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -175,7 +169,11 @@ export function SessionDock({ doc, userId }: SessionDockProps) {
           </Button>
         </Tooltip>
         <Popover placement="top">
-          <VotePopover doc={doc} userId={userId} />
+          <Dialog aria-label="Vote on notes" className={panelClass}>
+            {({ close }) => (
+              <VotePanel doc={doc} userId={userId} close={close} />
+            )}
+          </Dialog>
         </Popover>
       </DialogTrigger>
       <DialogTrigger>
@@ -190,9 +188,50 @@ export function SessionDock({ doc, userId }: SessionDockProps) {
           </Button>
         </Tooltip>
         <Popover placement="top">
-          <TimerPopover doc={doc} userId={userId} />
+          <Dialog aria-label="Timer" className={panelClass}>
+            {({ close }) => (
+              <TimerPanel doc={doc} userId={userId} close={close} />
+            )}
+          </Dialog>
         </Popover>
       </DialogTrigger>
     </>
+  );
+}
+
+/**
+ * One More button for phones, where the dock has no room for Vote and Timer.
+ * It opens both controls in one popover.
+ */
+export function SessionMore({ doc, userId }: SessionDockProps) {
+  const { voting } = useVoting(doc, userId);
+  const timer = useTimer(doc);
+  const busy = voting?.active === true || timer !== null;
+  return (
+    <DialogTrigger>
+      <Tooltip label="More">
+        <Button
+          variant="quiet"
+          isIconOnly
+          aria-label="More"
+          className={`${iconButton} ${busy ? "bg-accent-soft" : ""}`}
+        >
+          <Ellipsis aria-hidden size={20} />
+        </Button>
+      </Tooltip>
+      <Popover placement="top">
+        <Dialog
+          aria-label="Vote and timer"
+          className={`${panelClass} max-h-[70dvh] gap-5 overflow-y-auto`}
+        >
+          {({ close }) => (
+            <>
+              <VotePanel doc={doc} userId={userId} close={close} />
+              <TimerPanel doc={doc} userId={userId} close={close} />
+            </>
+          )}
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
   );
 }

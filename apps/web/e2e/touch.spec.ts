@@ -89,3 +89,24 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
     .poll(async () => Number.parseInt((await zoom.textContent()) ?? "0", 10))
     .toBeGreaterThan(before);
 });
+
+test("on a phone, More starts a vote and a timer for editors", async ({
+  browser,
+}) => {
+  const { page, api } = await person(browser, "Phone", PHONE);
+  const boardId = await api.board(await api.workspace());
+  await api.sticky(boardId, 0, 0, "Vote on me");
+  await openBoard(page, boardId);
+
+  // The dock keeps four buttons and Panels. Vote and Timer wait in More.
+  await expect(page.getByRole("button", { name: "Vote" })).toBeHidden();
+  await page.getByRole("button", { name: "More" }).tap();
+  await page.getByRole("button", { name: "Start voting" }).tap();
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Voting:/ }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "More" }).tap();
+  await page.getByRole("button", { name: "Start timer" }).tap();
+  await expect(page.getByRole("timer", { name: "Time left" })).toBeVisible();
+});

@@ -47,6 +47,8 @@ interface ToolDockProps {
   announce: (message: string) => void;
   /** Buttons that the page adds after Undo and Redo. People who can edit get them. */
   actions?: ReactNode;
+  /** What `actions` offers, in a single button for phones. Without it phones get no such controls. */
+  more?: ReactNode;
   /** Controls that the page adds at the end, such as the Panels button on phones. */
   end?: ReactNode;
 }
@@ -66,6 +68,7 @@ export function ToolDock({
   canEdit,
   announce,
   actions,
+  more,
   end,
 }: ToolDockProps) {
   const { store, undo } = session;
@@ -145,6 +148,12 @@ export function ToolDock({
               </div>
             </>
           )}
+        </>
+      ) : null}
+      {canEdit && more !== undefined ? (
+        <>
+          <Divider className="md:hidden" />
+          <div className="flex items-center md:hidden">{more}</div>
         </>
       ) : null}
       {end === undefined ? null : (
