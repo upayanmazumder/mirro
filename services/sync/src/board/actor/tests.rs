@@ -478,3 +478,34 @@ async fn member_that_lost_read_access_is_closed() -> anyhow::Result<()> {
     task.await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn remote_presence_expires_when_its_instance_stops_renewing() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let id = Uuid::new_v4();
+    let mut actor = BoardActor::load(
+        id,
+        store.load(id, 0).await?,
+        store,
+        Arc::new(LocalFanout),
+        Arc::new(Metrics::new()?),
+        "test".into(),
+    )?;
+    let mut remote = yrs::sync::Awareness::new(yrs::Doc::new());
+    remote.set_local_state(serde_json::json!({"user": {"id": "someone", "color": "#2F5FD0"}}))?;
+    let client = remote.client_id();
+    let bytes = yrs::updates::encoder::Encode::encode_v1(&Message::Awareness(remote.update()?));
+    actor
+        .remote(crate::fanout::RemoteMessage::Awareness(bytes))
+        .await?;
+    let (_, state) = actor
+        .awareness
+        .iter()
+        .find(|(id, _)| *id == client)
+        .ok_or_else(|| anyhow::anyhow!("remote presence missing"))?;
+    actor.expire_remote_awareness(state.last_updated + 30_000);
+    assert!(actor.awareness.state::<serde_json::Value>(client).is_some());
+    actor.expire_remote_awareness(state.last_updated + 61_000);
+    assert!(actor.awareness.state::<serde_json::Value>(client).is_none());
+    Ok(())
+}

@@ -66,7 +66,7 @@ func cursorKeyForSort(sort string, row memberRow) string {
 	return row.Name
 }
 
-func (s *Service) paginateMembers(rows []memberRow, limit int32, sort string) ([]apigen.Member, *string, error) {
+func (s *Service) paginateMembers(rows []memberRow, limit int32, sort string, emails bool) ([]apigen.Member, *string, error) {
 	var next *string
 	if len(rows) > int(limit) {
 		rows = rows[:limit]
@@ -79,7 +79,7 @@ func (s *Service) paginateMembers(rows []memberRow, limit int32, sort string) ([
 	}
 	items := make([]apigen.Member, len(rows))
 	for i, row := range rows {
-		items[i] = memberResponse(row)
+		items[i] = memberResponse(row, emails)
 	}
 	return items, next, nil
 }
@@ -109,11 +109,11 @@ func limitOrDefault(limit *int) int32 {
 	return int32(value)
 }
 
-func memberResponse(row memberRow) apigen.Member {
+func memberResponse(row memberRow, emails bool) apigen.Member {
 	return apigen.Member{
-		User: apigen.User{
+		User: apigen.MemberUser{
 			Id:        uuid.UUID(row.ID.Bytes),
-			Email:     types.Email(row.Email),
+			Email:     visibleEmail(row.Email, emails),
 			Name:      row.Name,
 			AvatarUrl: httpsAvatar(row.AvatarUrl),
 		},
@@ -121,13 +121,22 @@ func memberResponse(row memberRow) apigen.Member {
 	}
 }
 
-func userResponse(user db.User) apigen.User {
-	return apigen.User{
+func memberUser(user db.User, emails bool) apigen.MemberUser {
+	return apigen.MemberUser{
 		Id:        uuid.UUID(user.ID.Bytes),
-		Email:     types.Email(user.Email),
+		Email:     visibleEmail(user.Email, emails),
 		Name:      user.Name,
 		AvatarUrl: httpsAvatar(user.AvatarUrl),
 	}
+}
+
+// visibleEmail returns the email only for callers who may see member emails.
+func visibleEmail(email string, emails bool) *types.Email {
+	if !emails {
+		return nil
+	}
+	value := types.Email(email)
+	return &value
 }
 
 func httpsAvatar(value pgtype.Text) *string {

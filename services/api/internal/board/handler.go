@@ -128,7 +128,11 @@ func (h *Handler) ListBoardMembers(ctx context.Context, request apigen.ListBoard
 	if _, err = h.authz.Authorize(ctx, identity.UserID, request.BoardId, authz.BoardRead); err != nil {
 		return nil, err
 	}
-	list, err := h.members.ListBoardMembers(ctx, request.BoardId, request.Params)
+	emails, err := h.members.CanSeeBoardMemberEmails(ctx, request.BoardId, identity.UserID)
+	if err != nil {
+		return nil, err
+	}
+	list, err := h.members.ListBoardMembers(ctx, request.BoardId, request.Params, emails)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +150,11 @@ func (h *Handler) SetBoardMember(ctx context.Context, request apigen.SetBoardMem
 	if _, err = h.authz.Authorize(ctx, identity.UserID, request.BoardId, authz.MemberManage); err != nil {
 		return nil, err
 	}
-	updated, err := h.members.SetBoardMember(ctx, request.BoardId, request.UserId, request.Body.Role)
+	emails, err := h.members.CanSeeBoardMemberEmails(ctx, request.BoardId, identity.UserID)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := h.members.SetBoardMember(ctx, request.BoardId, request.UserId, request.Body.Role, emails)
 	if err != nil {
 		return nil, err
 	}

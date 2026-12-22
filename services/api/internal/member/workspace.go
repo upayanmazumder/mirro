@@ -14,7 +14,8 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
-func (s *Service) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID, params apigen.ListWorkspaceMembersParams) (apigen.WorkspaceMemberList, error) {
+// ListWorkspaceMembers lists members. Without emails, the result hides emails and search ignores them.
+func (s *Service) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID, params apigen.ListWorkspaceMembersParams, emails bool) (apigen.WorkspaceMemberList, error) {
 	sort := "name"
 	if params.Sort != nil {
 		sort = string(*params.Sort)
@@ -30,25 +31,26 @@ func (s *Service) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUI
 	q := db.New(s.pool)
 	var rows []memberRow
 	if sort == "name" {
-		rows, err = listWorkspaceMembersByName(ctx, q, workspaceID, roleFilter(params.Role), queryFilter(params.Q), cursorKey, cursorID, limit+1)
+		rows, err = listWorkspaceMembersByName(ctx, q, workspaceID, roleFilter(params.Role), queryFilter(params.Q), emails, cursorKey, cursorID, limit+1)
 	} else {
-		rows, err = listWorkspaceMembersNewest(ctx, q, workspaceID, roleFilter(params.Role), queryFilter(params.Q), cursorKey, cursorID, limit+1)
+		rows, err = listWorkspaceMembersNewest(ctx, q, workspaceID, roleFilter(params.Role), queryFilter(params.Q), emails, cursorKey, cursorID, limit+1)
 	}
 	if err != nil {
 		return apigen.WorkspaceMemberList{}, err
 	}
-	items, next, err := s.paginateMembers(rows, limit, sort)
+	items, next, err := s.paginateMembers(rows, limit, sort, emails)
 	if err != nil {
 		return apigen.WorkspaceMemberList{}, err
 	}
 	return apigen.WorkspaceMemberList{Items: items, NextCursor: next}, nil
 }
 
-func listWorkspaceMembersByName(ctx context.Context, q *db.Queries, workspaceID uuid.UUID, role, search, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
+func listWorkspaceMembersByName(ctx context.Context, q *db.Queries, workspaceID uuid.UUID, role, search string, emailSearch bool, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
 	rows, err := q.ListWorkspaceMembersByName(ctx, db.ListWorkspaceMembersByNameParams{
 		WorkspaceID: pgUUID(workspaceID),
 		Role:        role,
 		Q:           search,
+		EmailSearch: emailSearch,
 		CursorKey:   cursorKey,
 		CursorID:    cursorID,
 		Limit:       limit,
@@ -59,11 +61,12 @@ func listWorkspaceMembersByName(ctx context.Context, q *db.Queries, workspaceID 
 	return workspaceMemberRows(rows), nil
 }
 
-func listWorkspaceMembersNewest(ctx context.Context, q *db.Queries, workspaceID uuid.UUID, role, search, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
+func listWorkspaceMembersNewest(ctx context.Context, q *db.Queries, workspaceID uuid.UUID, role, search string, emailSearch bool, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
 	rows, err := q.ListWorkspaceMembersNewest(ctx, db.ListWorkspaceMembersNewestParams{
 		WorkspaceID: pgUUID(workspaceID),
 		Role:        role,
 		Q:           search,
+		EmailSearch: emailSearch,
 		CursorKey:   cursorKey,
 		CursorID:    cursorID,
 		Limit:       limit,
@@ -111,7 +114,7 @@ func (s *Service) AddWorkspaceMember(ctx context.Context, workspaceID uuid.UUID,
 		if err = applyWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
 			return err
 		}
-		result = apigen.Member{User: userResponse(user), Role: input.Role}
+		result = apigen.Member{User: memberUser(user, true), Role: input.Role}
 		return nil
 	})
 	return result, err
@@ -153,7 +156,7 @@ func (s *Service) SetWorkspaceMember(ctx context.Context, workspaceID, userID uu
 		if err = applyWorkspaceMembership(ctx, tx, q, workspaceID, user.ID, &role); err != nil {
 			return err
 		}
-		result = apigen.Member{User: userResponse(user), Role: rawRole}
+		result = apigen.Member{User: memberUser(user, true), Role: rawRole}
 		return nil
 	})
 	return result, err

@@ -60,9 +60,12 @@ Other valid messages in the frame still work.
 Each dropped frame produces `error` with `code=read_only`.
 The twentieth dropped frame closes the socket with 4403.
 
-Every awareness state must have `user.id` equal to ticket `sub`.
-One connection cannot take another connection's awareness client id.
-Sync deletes a connection's awareness states when that connection leaves.
+Every awareness state must have `user.id` equal to ticket `sub` and `user.color` as `#RRGGBB`.
+Sync replaces `user.name` with the ticket `name`.
+A state is at most 64 KiB, and one connection owns at most 4 awareness client ids.
+One connection cannot take a client id that another connection or another user holds.
+Sync deletes a connection's awareness states when that connection leaves and tells other instances.
+Sync drops a remote awareness state that its instance has not renewed for 60 seconds.
 Malformed protocol or awareness data produces a validation error and closes the socket.
 
 ## Board document fields
