@@ -2,8 +2,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-/** Gzip bytes. The entry was 222 KB when this budget was set. */
-const BUDGET_BYTES = 232_000;
+/** Gzip bytes. The entry was 154 KB when this budget was set. */
+const BUDGET_BYTES = 164_000;
 
 const dir = new URL("../dist/assets/", import.meta.url);
 const entries = readdirSync(dir).filter((name) => /^index-.+\.js$/.test(name));
