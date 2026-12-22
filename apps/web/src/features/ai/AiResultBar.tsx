@@ -1,0 +1,71 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toUserMessage } from "../../api/errors";
+import { listAiJobsQueryKey } from "../../api/gen/@tanstack/react-query.gen";
+import { mutations } from "../../api/mutations";
+import { Mo } from "../../ui/brand/Mo";
+import { Button } from "../../ui/Button";
+import { FormError } from "../../ui/FormError";
+import { showToast } from "../../ui/Toasts";
+import { revertMessage } from "./jobs";
+import type { AiResult } from "./result";
+
+interface AiResultBarProps {
+  boardId: string;
+  result: AiResult;
+  canRevert: boolean;
+  onDismiss: () => void;
+}
+
+/** Sits over the top of the canvas after Mo changes the board, so the user can keep or undo it there. */
+export function AiResultBar({
+  boardId,
+  result,
+  canRevert,
+  onDismiss,
+}: AiResultBarProps) {
+  const queryClient = useQueryClient();
+  const revert = useMutation({
+    ...mutations.revertAiJob(),
+    onSuccess: (data) => {
+      showToast({
+        title: revertMessage(data.reverted, data.skipped_conflicts),
+        tone: "success",
+      });
+      onDismiss();
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: listAiJobsQueryKey({ path: { board_id: boardId } }),
+      }),
+  });
+
+  return (
+    <section
+      aria-label="Mo's changes"
+      className="rounded-card border-line bg-surface text-ink shadow-float motion-rise pointer-events-auto absolute top-3 left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 border py-2 ps-2 pe-3"
+    >
+      <Mo pose="cheer" size={44} />
+      <p role="status" className="min-w-0 flex-1 font-bold">
+        {result.message}
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" onPress={onDismiss}>
+          Keep
+        </Button>
+        {canRevert ? (
+          <Button
+            size="sm"
+            variant="danger"
+            isPending={revert.isPending}
+            onPress={() => revert.mutate({ path: { job_id: result.jobId } })}
+          >
+            Undo for everyone
+          </Button>
+        ) : null}
+      </div>
+      {revert.error ? (
+        <FormError message={toUserMessage(revert.error)} />
+      ) : null}
+    </section>
+  );
+}

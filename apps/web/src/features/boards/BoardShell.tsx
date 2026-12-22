@@ -200,7 +200,7 @@ export function BoardShell({
           comments={
             <CommentsPanel
               boardId={boardId}
-              userId={user.id}
+              user={user}
               canComment={can("comment.write")}
               doc={realtime?.doc ?? null}
             />
@@ -210,6 +210,7 @@ export function BoardShell({
               boardId={boardId}
               canSave={can("version.save")}
               canRestore={can("version.restore")}
+              doc={realtime?.doc ?? null}
             />
           }
           objects={objects}

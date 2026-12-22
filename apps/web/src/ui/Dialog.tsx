@@ -13,8 +13,10 @@ type DialogProps = {
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   /** Wide dialogs hold galleries and side-by-side previews. */
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 };
+
+const widths = { md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-[49rem]" };
 
 export function Dialog({
   title,
@@ -31,7 +33,7 @@ export function Dialog({
       className="bg-ink/30 motion-fade fixed inset-0 z-20 grid place-items-center p-4"
     >
       <Modal
-        className={`rounded-card bg-surface text-ink shadow-float motion-pop max-h-[90dvh] w-full overflow-auto p-6 ${size === "lg" ? "max-w-2xl" : "max-w-lg"}`}
+        className={`rounded-card bg-surface text-ink shadow-float motion-pop max-h-[90dvh] w-full overflow-auto p-6 ${widths[size]}`}
       >
         <AriaDialog className="flex flex-col gap-4 outline-none">
           {({ close }) => (

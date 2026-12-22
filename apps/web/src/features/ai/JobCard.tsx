@@ -10,6 +10,7 @@ import {
   listAiJobsQueryKey,
 } from "../../api/gen/@tanstack/react-query.gen";
 import { mutations } from "../../api/mutations";
+import { Mo, type MoPose } from "../../ui/brand/Mo";
 import { Button } from "../../ui/Button";
 import { FormError } from "../../ui/FormError";
 import {
@@ -72,12 +73,20 @@ export function JobCard({
     onSuccess: () => refresh(),
   });
   const label = KIND_LABELS[job.kind];
+  const pose: MoPose | null = isActive(job.status)
+    ? "think"
+    : job.status === "succeeded"
+      ? "land"
+      : job.status === "failed"
+        ? "oops"
+        : null;
 
   return (
-    <li className="rounded-control border-line flex flex-col gap-2 border p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-bold">{label}</h3>
-        <span className="text-sm">{STATUS_LABELS[job.status]}</span>
+    <li className="rounded-card border-line bg-surface flex flex-col gap-2 border p-3">
+      <div className="flex items-center gap-3">
+        {pose === null ? null : <Mo pose={pose} size={40} />}
+        <h3 className="flex-1 font-bold">{label}</h3>
+        <span className="text-muted text-sm">{STATUS_LABELS[job.status]}</span>
       </div>
       {isActive(job.status) ? (
         <ProgressBar

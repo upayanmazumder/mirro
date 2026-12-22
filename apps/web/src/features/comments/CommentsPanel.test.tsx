@@ -100,7 +100,7 @@ describe("CommentsPanel", () => {
     const { container } = renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={boardDoc()}
       />,
@@ -146,7 +146,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment={false}
         doc={null}
       />,
@@ -169,7 +169,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId="viewer"
+        user={{ ...olive, id: "viewer" }}
         canComment={false}
         doc={null}
       />,
@@ -185,7 +185,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentsPanel
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={boardDoc()}
       />,
@@ -223,12 +223,7 @@ describe("CommentsPanel", () => {
   it("resolves a thread with the toggle", async () => {
     const fetch = stubApi();
     renderWithProviders(
-      <CommentsPanel
-        boardId={boardId}
-        userId={olive.id}
-        canComment
-        doc={null}
-      />,
+      <CommentsPanel boardId={boardId} user={olive} canComment doc={null} />,
     );
     await userEvent.click(
       await screen.findByRole("button", { name: /Ask @Olive/ }),
@@ -251,7 +246,7 @@ describe("CommentsPanel", () => {
     renderWithProviders(
       <CommentPins
         boardId={boardId}
-        userId={olive.id}
+        user={olive}
         canComment
         doc={null}
         camera={{ x: 10, y: 0, zoom: 2 }}
