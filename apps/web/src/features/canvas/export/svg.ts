@@ -46,7 +46,7 @@ function outline(object: ShapeObject, paint: ReturnType<typeof shapePaint>) {
   const stroke =
     paint.stroke === null
       ? ""
-      : ` stroke="${escapeXml(paint.stroke)}" stroke-width="${STROKE_WIDTH}"${paint.dashed ? ` stroke-dasharray="${FRAME_DASH.join(" ")}"` : ""}`;
+      : ` stroke="${escapeXml(paint.stroke)}" stroke-width="${num(paint.width)}"${paint.dashed ? ` stroke-dasharray="${FRAME_DASH.join(" ")}"` : ""}`;
   const style = `fill="${escapeXml(paint.fill ?? "none")}"${stroke}`;
   if (object.type === "ellipse")
     return `<ellipse cx="${num(object.w / 2)}" cy="${num(object.h / 2)}" rx="${num(object.w / 2)}" ry="${num(object.h / 2)}" ${style}/>`;
@@ -106,7 +106,7 @@ export function exportSvg(input: ExportInput, options: SvgOptions): string {
     const head = arrowHead(path)
       .map((point) => `${num(point.x)},${num(point.y)}`)
       .join(" ");
-    return `<path d="M${num(from.x)} ${num(from.y)}L${num(to.x)} ${num(to.y)}" stroke="${ink}" stroke-width="${STROKE_WIDTH}" fill="none"/><polygon points="${head}" fill="${ink}"/>`;
+    return `<path d="M${num(from.x)} ${num(from.y)}L${num(to.x)} ${num(to.y)}" stroke="${ink}" stroke-width="${num(object.style.strokeWidth ?? STROKE_WIDTH)}" fill="none"/><polygon points="${head}" fill="${ink}"/>`;
   });
   const style =
     options.fontCss === undefined

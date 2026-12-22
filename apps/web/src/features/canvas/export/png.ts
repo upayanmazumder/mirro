@@ -23,7 +23,12 @@ export function paintBoard(
   ctx.fillRect(area.x, area.y, area.w, area.h);
   for (const object of input.objects) {
     if (object.type === "connector") {
-      paintConnector(ctx, connectorPath(object, input.resolve), theme.ink);
+      paintConnector(
+        ctx,
+        connectorPath(object, input.resolve),
+        theme.ink,
+        object.style.strokeWidth,
+      );
       continue;
     }
     ctx.save();

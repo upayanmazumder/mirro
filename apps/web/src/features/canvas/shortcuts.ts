@@ -1,11 +1,15 @@
-import {
-  createObject,
-  deleteObjects,
-  type Point,
-  type ShapeType,
-} from "@mirro/board-model";
+import { createObject, type Point, type ShapeType } from "@mirro/board-model";
 import type * as Y from "yjs";
-import { adoptInto, duplicate, nudge, reparent, restack } from "./commands";
+import { clipboard } from "./clipboard";
+import {
+  adoptInto,
+  deleteUnlocked,
+  duplicate,
+  lockedMessage,
+  nudge,
+  reparent,
+  restack,
+} from "./commands";
 import { shapeRect } from "./create-tool";
 import type { Scene } from "./scene";
 import type { CanvasStore } from "./store";
@@ -34,24 +38,17 @@ const SHAPE_TOOLS: ReadonlySet<string> = new Set<ShapeType>([
   "frame",
 ]);
 
-/** Enter with a shape tool and no selection places the shape at the middle of the view, so the keyboard can create. */
-function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
+/**
+ * Adds a shape of its default size centered on the point, selects it, and opens its text.
+ * The keyboard and the context menu create shapes this way.
+ */
+export function placeShape(
+  ctx: Pick<ShortcutContext, "doc" | "scene" | "store" | "userId">,
+  type: ShapeType,
+  point: Point,
+): void {
   const state = ctx.store.getState();
-  if (
-    event.key !== "Enter" ||
-    !ctx.canEdit ||
-    state.selection.length > 0 ||
-    !SHAPE_TOOLS.has(state.tool)
-  )
-    return false;
-  const type = state.tool as ShapeType;
-  const rect = shapeRect(
-    type,
-    ctx.center,
-    ctx.center,
-    false,
-    state.camera.zoom,
-  );
+  const rect = shapeRect(type, point, point, false, state.camera.zoom);
   const id = createObject(
     ctx.doc,
     { type, ...rect },
@@ -62,6 +59,50 @@ function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
   state.select([id]);
   state.setTool("select");
   if (type === "sticky" || type === "text") state.edit(id);
+}
+
+/** Enter with a shape tool and no selection places the shape at the middle of the view, so the keyboard can create. */
+function place(event: KeyboardEvent, ctx: ShortcutContext): boolean {
+  const state = ctx.store.getState();
+  if (
+    event.key !== "Enter" ||
+    !ctx.canEdit ||
+    state.selection.length > 0 ||
+    !SHAPE_TOOLS.has(state.tool)
+  )
+    return false;
+  placeShape(ctx, state.tool as ShapeType, ctx.center);
+  return true;
+}
+
+/** Deletes the selection, keeps the locked objects selected, and says how many stayed. */
+export function deleteSelection(
+  ctx: Pick<ShortcutContext, "doc" | "scene" | "store" | "announce">,
+): void {
+  const state = ctx.store.getState();
+  const locked = deleteUnlocked(ctx.doc, ctx.scene, state.selection);
+  state.select(locked);
+  if (locked.length > 0) ctx.announce(lockedMessage(locked.length));
+}
+
+/** Pastes the copied objects and selects the copies. */
+export function pasteCopies(
+  ctx: Pick<ShortcutContext, "doc" | "scene" | "store" | "userId">,
+  at?: Point,
+): void {
+  const ids = clipboard.paste(ctx.doc, ctx.scene, ctx.userId, at);
+  if (ids.length > 0) ctx.store.getState().select(ids);
+}
+
+/** Ctrl or Cmd with C copies the selection, and with V pastes. Without a selection C keeps its browser meaning. */
+function clipboardKeys(event: KeyboardEvent, ctx: ShortcutContext): boolean {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
+    return false;
+  const key = event.key.toLowerCase();
+  if (key === "c")
+    return clipboard.copy(ctx.scene, ctx.store.getState().selection) > 0;
+  if (key !== "v" || !ctx.canEdit || clipboard.isEmpty) return false;
+  pasteCopies(ctx);
   return true;
 }
 
@@ -123,19 +164,19 @@ function edits(event: KeyboardEvent, ctx: ShortcutContext): boolean {
     const step = event.shiftKey ? 1 : NUDGE_STEP;
     nudge(ctx.doc, ctx.scene, selection, arrow[0] * step, arrow[1] * step);
   } else if (event.key === "Delete" || event.key === "Backspace") {
-    deleteObjects(ctx.doc, selection);
-    state.select([]);
+    deleteSelection(ctx);
   } else if (event.key === "[" || event.key === "]") {
     restack(ctx.doc, ctx.scene, selection, event.key === "]" ? "up" : "down");
   } else if (event.key === "Enter" && selection.length === 1) {
-    state.edit(selection[0] ?? null);
+    const [id] = selection;
+    if (id !== undefined && ctx.scene.get(id)?.locked !== true) state.edit(id);
   } else return false;
   return true;
 }
 
 /**
- * Runs the canvas keyboard shortcuts: undo and redo, tools, arrow moves, delete, duplicate,
- * z order, edit, and Escape.
+ * Runs the canvas keyboard shortcuts: undo and redo, tools, copy and paste, arrow moves, delete,
+ * duplicate, z order, edit, and Escape.
  */
 export function runShortcut(event: KeyboardEvent, ctx: ShortcutContext): void {
   if (history(event, ctx)) {
@@ -143,7 +184,7 @@ export function runShortcut(event: KeyboardEvent, ctx: ShortcutContext): void {
     return;
   }
   if (!ctx.inCanvas) return;
-  if (edits(event, ctx) || place(event, ctx)) {
+  if (clipboardKeys(event, ctx) || edits(event, ctx) || place(event, ctx)) {
     event.preventDefault();
     return;
   }

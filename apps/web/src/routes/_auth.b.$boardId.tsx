@@ -1,12 +1,13 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useStore } from "zustand";
 import { AiPanel } from "../features/ai/AiPanel";
 import { BoardShell } from "../features/boards/BoardShell";
-import { boardQuery } from "../features/boards/queries";
+import { boardMembersQuery, boardQuery } from "../features/boards/queries";
 import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
+import { ObjectComment } from "../features/comments/ObjectComment";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
 import {
   useCanvasSession,
@@ -33,6 +34,13 @@ function BoardPage() {
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
   const session = useCanvasSession(boardId, realtime?.doc);
+  const members = useInfiniteQuery(boardMembersQuery(boardId));
+  const pages = members.data?.pages;
+  const authors = new Map(
+    (pages ?? []).flatMap((page) =>
+      page.items.map((member) => [member.user.id, member.user.name] as const),
+    ),
+  );
   return (
     <BoardShell
       boardId={boardId}
@@ -48,6 +56,18 @@ function BoardPage() {
           session={session}
           synced={synced}
           dockEnd={dockEnd}
+          authors={authors}
+          comment={
+            canComment
+              ? (object, close) => (
+                  <ObjectComment
+                    boardId={boardId}
+                    object={object}
+                    onDone={close}
+                  />
+                )
+              : undefined
+          }
           layer={(camera, selection) => (
             <>
               <CommentPins
