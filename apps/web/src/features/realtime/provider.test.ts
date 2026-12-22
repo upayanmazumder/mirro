@@ -219,6 +219,17 @@ describe("MirroProvider", () => {
     expect(denied.sockets).toHaveLength(0);
   });
 
+  it("renews the ticket at once when the server ends a long-lived socket", async () => {
+    const { provider, sockets, ticket, last } = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    last().drop(4410);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+    expect(ticket).toHaveBeenCalledTimes(2);
+    expect(sockets[1]?.url).toContain("ticket=t2");
+    provider.destroy();
+  });
+
   it("reconnects at once when the device comes back online", async () => {
     const { provider, sockets, last } = setup();
     await vi.advanceTimersByTimeAsync(0);

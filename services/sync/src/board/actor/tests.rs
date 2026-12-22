@@ -346,6 +346,139 @@ async fn connection_with_too_many_unsent_bytes_is_dropped_and_its_frame_stops() 
     task.await?;
     Ok(())
 }
+
+/// Joins another member with the given capabilities. Returns the connection id and its output.
+async fn join_member(
+    tx: &mpsc::Sender<Command>,
+    board: Uuid,
+    sub: &str,
+    caps: &[&str],
+) -> anyhow::Result<(Uuid, Inbox)> {
+    let id = Uuid::new_v4();
+    let (output, mut receive) = outbox(16, MAX_QUEUED_BYTES);
+    let claims = Claims {
+        sub: sub.into(),
+        sid: Uuid::new_v4().to_string(),
+        bid: Some(board.to_string()),
+        caps: caps.iter().map(|c| (*c).into()).collect(),
+        scope: "board".into(),
+        name: "Member".into(),
+        color: "#3355ff".into(),
+        jti: Uuid::new_v4().to_string(),
+        exp: 1,
+    };
+    command(tx, |reply| Command::Join {
+        id,
+        claims,
+        output,
+        reply,
+    })
+    .await?;
+    receive
+        .recv()
+        .await
+        .ok_or_else(|| anyhow::anyhow!("initial sync"))?;
+    Ok((id, receive))
+}
+fn membership(user: &str, caps: Option<&[&str]>) -> Command {
+    let event = serde_json::json!({
+        "type": "membership.changed",
+        "board_id": Uuid::new_v4(),
+        "user_id": user,
+        "caps": caps,
+    });
+    Command::Remote(crate::fanout::RemoteMessage::Event(
+        event.to_string().into_bytes(),
+    ))
+}
+fn write(id: Uuid, name: &str) -> Command {
+    Command::Frame(
+        id,
+        vec![Message::Sync(yrs::sync::protocol::SyncMessage::Update(
+            update(name, name),
+        ))],
+    )
+}
+fn closed_with(outputs: &[Output], code: u16) -> bool {
+    outputs
+        .iter()
+        .any(|o| matches!(o, Output::Close(c, _) if *c == code))
+}
+#[tokio::test(start_paused = true)]
+async fn downgraded_member_can_no_longer_write_on_the_open_socket() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, _output, task, _) = start(store).await?;
+    let user = Uuid::new_v4().to_string();
+    let (member, mut output) =
+        join_member(&tx, Uuid::new_v4(), &user, &["board.read", "board.edit"]).await?;
+    tx.send(write(member, "before")).await?;
+    tx.send(membership(&user, Some(&["board.read"]))).await?;
+    tx.send(write(member, "after")).await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert!(objects.iter().any(|o| o.text == "before"));
+    assert!(objects.iter().all(|o| o.text != "after"));
+    let outputs = drain(&mut output);
+    assert!(outputs.iter().any(
+        |o| matches!(o, Output::Binary(b) if String::from_utf8_lossy(b).contains("read_only"))
+    ));
+    assert!(!closed_with(&outputs, 4404));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn upgraded_member_can_write_on_the_open_socket() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, _output, task, _) = start(store).await?;
+    let user = Uuid::new_v4().to_string();
+    let (member, _output) = join_member(&tx, Uuid::new_v4(), &user, &["board.read"]).await?;
+    tx.send(membership(&user, Some(&["board.read", "board.edit"])))
+        .await?;
+    tx.send(write(member, "promoted")).await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert!(objects.iter().any(|o| o.text == "promoted"));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn removed_member_is_closed_with_a_final_code_and_other_users_are_untouched()
+-> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut owner_output, task, owner) = start(store).await?;
+    let user = Uuid::new_v4().to_string();
+    let (removed, mut removed_output) =
+        join_member(&tx, Uuid::new_v4(), &user, &["board.read", "board.edit"]).await?;
+    let other = Uuid::new_v4().to_string();
+    let (_, mut other_output) = join_member(&tx, Uuid::new_v4(), &other, &["board.read"]).await?;
+    drain(&mut owner_output);
+    tx.send(membership(&user, None)).await?;
+    tx.send(write(removed, "late")).await?;
+    tx.send(write(owner, "kept")).await?;
+    let objects = command(&tx, Command::Objects).await?;
+    assert!(objects.iter().all(|o| o.text != "late"));
+    assert!(objects.iter().any(|o| o.text == "kept"));
+    assert!(closed_with(&drain(&mut removed_output), 4404));
+    assert!(!closed_with(&drain(&mut owner_output), 4404));
+    assert!(!closed_with(&drain(&mut other_output), 4404));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn member_that_lost_read_access_is_closed() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, _output, task, _) = start(store).await?;
+    let user = Uuid::new_v4().to_string();
+    let (_, mut output) = join_member(&tx, Uuid::new_v4(), &user, &["board.read"]).await?;
+    tx.send(membership(&user, Some(&["comment.write"]))).await?;
+    command(&tx, Command::Objects).await?;
+    assert!(closed_with(&drain(&mut output), 4404));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn remote_presence_expires_when_its_instance_stops_renewing() -> anyhow::Result<()> {
     let store = Arc::new(MemoryStore::default());
