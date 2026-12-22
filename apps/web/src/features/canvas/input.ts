@@ -142,7 +142,8 @@ export function attachInput(options: InputOptions): () => void {
       toCanvas(state.camera, local(event)),
       4 / state.camera.zoom,
     );
-    if (!canEdit || hit === null || hit.type === "connector") return;
+    if (!canEdit || hit === null || hit.type === "connector" || hit.locked)
+      return;
     state.select([hit.id]);
     state.edit(hit.id);
   };

@@ -7,8 +7,15 @@ import {
 } from "@mirro/board-model";
 import { cacheKey, LruCache, MAX_CACHE_BYTES, textHash } from "./bitmap-cache";
 import { viewport, zoomBucket, type Camera } from "./camera";
-import { paintConnector, paintPath, paintShape, type Theme } from "./draw";
 import { paintHighlight, type Highlight } from "./highlight";
+import {
+  paintConnector,
+  paintInitials,
+  paintPath,
+  paintShape,
+  STICKY_SHADOW_PAD,
+  type Theme,
+} from "./draw";
 import type { ArrangeMotion } from "./motion";
 import { paintOverlay, type OverlayState } from "./overlay";
 import type { Scene } from "./scene";
@@ -29,6 +36,16 @@ const MAX_BITMAP_SIDE = 4096;
 const DOT_SPACING = 24;
 /** Dots closer than this many screen px turn into noise, so the grid hides. */
 const MIN_DOT_GAP = 10;
+/** Sticky shadows blur into the board below this zoom, so they are skipped. */
+const MIN_SHADOW_ZOOM = 0.3;
+/** Author initials are too small to read below this zoom. */
+const MIN_INITIALS_ZOOM = 0.6;
+
+/** Room around a cached shape: its stroke, plus the shadow of a sticky. */
+function padOf(object: ShapeObject, shadow: boolean): number {
+  if (shadow && object.type === "sticky") return STICKY_SHADOW_PAD;
+  return Math.max(PAD, (object.style.strokeWidth ?? 0) / 2 + 1);
+}
 
 function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   return canvas.getContext("2d");
@@ -46,6 +63,7 @@ export class Renderer {
   private ratio = 1;
   private highlight: Highlight | null = null;
   private highlightTimer: number | undefined;
+  private authorLabel: (userId: string) => string | null = () => null;
 
   constructor(
     private readonly base: HTMLCanvasElement,
@@ -68,6 +86,12 @@ export class Renderer {
       ids.length === 0
         ? null
         : { ids: new Set(ids), start: performance.now(), until };
+    this.invalidate();
+  }
+
+  /** Sets who made each sticky, as the short label that shows in its corner. */
+  setAuthorLabel(label: (userId: string) => string | null): void {
+    this.authorLabel = label;
     this.invalidate();
   }
 
@@ -126,6 +150,7 @@ export class Renderer {
           base,
           connectorPath(object, this.scene.get),
           this.theme.ink,
+          object.style.strokeWidth,
         );
       else {
         const offset = moving && motion ? motion.offset(object.id, now) : null;
@@ -133,7 +158,13 @@ export class Renderer {
           offset === null
             ? object
             : { ...object, x: object.x + offset.x, y: object.y + offset.y };
-        this.paintCached(base, placed, scale, state.editing !== object.id);
+        this.paintCached(
+          base,
+          placed,
+          scale,
+          state.editing !== object.id,
+          camera.zoom,
+        );
       }
     }
     if (moving) this.invalidate();
@@ -202,13 +233,15 @@ export class Renderer {
     object: ShapeObject,
     bucket: number,
     showText: boolean,
+    shadow: boolean,
   ): HTMLCanvasElement | null {
-    const width = Math.ceil((object.w + PAD * 2) * bucket);
-    const height = Math.ceil((object.h + PAD * 2) * bucket);
+    const pad = padOf(object, shadow);
+    const width = Math.ceil((object.w + pad * 2) * bucket);
+    const height = Math.ceil((object.h + pad * 2) * bucket);
     if (width > MAX_BITMAP_SIDE || height > MAX_BITMAP_SIDE) return null;
     // The style joins the hash, so a color change also makes a new bitmap.
     const content = textHash(
-      `${object.type}|${showText ? object.text : ""}|${JSON.stringify(object.style)}`,
+      `${object.type}|${showText ? object.text : ""}|${JSON.stringify(object.style)}|${shadow}`,
     );
     const key = cacheKey(object.id, content, object.w, object.h, bucket);
     const cached = this.cache.get(key);
@@ -219,8 +252,8 @@ export class Renderer {
     const ctx = context(canvas);
     if (ctx === null) return null;
     ctx.scale(bucket, bucket);
-    ctx.translate(PAD, PAD);
-    paintShape(ctx, object, this.theme, showText);
+    ctx.translate(pad, pad);
+    paintShape(ctx, object, this.theme, showText, shadow);
     this.cache.set(key, canvas, width * height * 4);
     return canvas;
   }
@@ -230,6 +263,7 @@ export class Renderer {
     object: ShapeObject | PathObject,
     scale: number,
     showText: boolean,
+    zoom: number,
   ): void {
     ctx.save();
     ctx.translate(object.x + object.w / 2, object.y + object.h / 2);
@@ -237,16 +271,22 @@ export class Renderer {
     ctx.translate(-object.w / 2, -object.h / 2);
     if (object.type === "path") paintPath(ctx, object, this.theme);
     else {
-      const bitmap = this.bitmap(object, zoomBucket(scale), showText);
-      if (bitmap === null) paintShape(ctx, object, this.theme, showText);
+      const shadow = zoom >= MIN_SHADOW_ZOOM;
+      const pad = padOf(object, shadow);
+      const bitmap = this.bitmap(object, zoomBucket(scale), showText, shadow);
+      if (bitmap === null)
+        paintShape(ctx, object, this.theme, showText, shadow);
       else
         ctx.drawImage(
           bitmap,
-          -PAD,
-          -PAD,
-          object.w + PAD * 2,
-          object.h + PAD * 2,
+          -pad,
+          -pad,
+          object.w + pad * 2,
+          object.h + pad * 2,
         );
+      const initials =
+        zoom >= MIN_INITIALS_ZOOM ? this.authorLabel(object.createdBy) : null;
+      if (initials !== null) paintInitials(ctx, object, initials);
     }
     ctx.restore();
   }
