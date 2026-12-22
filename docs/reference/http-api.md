@@ -102,6 +102,8 @@ Comments include nonzero reaction counts and whether the current user reacted.
 Reactions appear in this order: thumbs up, heart, party, smile, thinking, eyes.
 Changes publish `comment.updated` so other members can fetch the new counts.
 Notifications include the board name and the actor name, or null when no actor is available.
+A deleted comment keeps its place in the thread with `deleted_at` set, an empty `body`, and no `mentions`.
+Reply notifications go only to earlier thread participants who can still read the board.
 
 ## Generation
 
