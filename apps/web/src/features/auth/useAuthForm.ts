@@ -2,7 +2,7 @@ import type { UseMutationOptions } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { z } from "zod";
+import { z } from "zod/mini";
 import {
   issueFieldErrors,
   type ApiError,
@@ -19,7 +19,7 @@ type AuthMutation<TBody> = UseMutationOptions<
 
 /** Shared submit flow for the sign-in and sign-up forms. */
 export function useAuthForm<TBody>(
-  schema: z.ZodType<TBody>,
+  schema: z.ZodMiniType<TBody>,
   options: AuthMutation<TBody>,
   next: string,
   /** Picks the page after sign-in. It replaces `next` only when this returns a path. */
@@ -45,7 +45,7 @@ export function useAuthForm<TBody>(
   });
 
   function submit(values: Record<string, string>) {
-    const parsed = schema.safeParse(values);
+    const parsed = z.safeParse(schema, values);
     setFormError(null);
     if (!parsed.success) {
       setFieldErrors(issueFieldErrors(parsed.error.issues));
