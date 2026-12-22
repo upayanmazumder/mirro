@@ -93,6 +93,24 @@ function selectionAnchor(
 }
 
 /**
+ * Picks what the menu is about at a canvas element point. An object under the point joins the selection
+ * unless it is already in it, and empty space clears the selection.
+ */
+export function anchorAt(
+  { scene, store }: Pick<ContextMenuProps["session"], "scene" | "store">,
+  local: Point,
+): MenuAnchor {
+  const state = store.getState();
+  const hit = scene.hitAt(
+    toCanvas(state.camera, local),
+    HIT_PIXELS / state.camera.zoom,
+  );
+  if (hit === null) state.select([]);
+  else if (!state.selection.includes(hit.id)) state.select([hit.id]);
+  return { ...local, onObject: hit !== null };
+}
+
+/**
  * Listens for a right click on the canvas and for Shift+F10 or the Menu key.
  * A click on an object selects it first, so the menu acts on what the person pointed at.
  */
@@ -100,7 +118,7 @@ function useMenuTriggers(
   session: ContextMenuProps["session"],
   open: (anchor: MenuAnchor) => void,
 ): void {
-  const { host, scene, store } = session;
+  const { host } = session;
   useEffect(() => {
     const element = host.current;
     if (element === null) return;
@@ -114,15 +132,12 @@ function useMenuTriggers(
         return;
       }
       const box = element.getBoundingClientRect();
-      const local = { x: event.clientX - box.left, y: event.clientY - box.top };
-      const state = store.getState();
-      const hit = scene.hitAt(
-        toCanvas(state.camera, local),
-        HIT_PIXELS / state.camera.zoom,
+      open(
+        anchorAt(session, {
+          x: event.clientX - box.left,
+          y: event.clientY - box.top,
+        }),
       );
-      if (hit === null) state.select([]);
-      else if (!state.selection.includes(hit.id)) state.select([hit.id]);
-      open({ ...local, onObject: hit !== null });
     };
     const onKey = (event: KeyboardEvent) => {
       const menuKey =
@@ -137,7 +152,7 @@ function useMenuTriggers(
       element.removeEventListener("contextmenu", onContextMenu);
       element.removeEventListener("keydown", onKey);
     };
-  }, [host, open, scene, session, store]);
+  }, [host, open, session]);
 }
 
 /** The right-click menu of the canvas. It has selection items over objects and board items over empty space. */
