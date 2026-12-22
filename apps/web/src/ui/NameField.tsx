@@ -7,6 +7,8 @@ type NameFieldProps = {
   value: string;
   isDisabled: boolean;
   onSave: (name: string) => void;
+  /** Replaces the default type style of the input, such as a heading font for a page title. */
+  inputClassName?: string;
 };
 
 /** Saves 500 ms after typing stops, and at once on blur or Enter. */
@@ -15,6 +17,7 @@ export function NameField({
   value,
   isDisabled,
   onSave,
+  inputClassName = "text-lg font-bold",
 }: NameFieldProps) {
   const [draft, setDraft] = useState(value);
   // Each keystroke passes a commit that holds the current props, so the debounced call never sees stale props.
@@ -44,7 +47,9 @@ export function NameField({
       className="flex min-w-0 items-center gap-2"
     >
       <Label className="sr-only">{label}</Label>
-      <Input className="rounded-control hover:bg-paper min-w-0 bg-transparent px-1 text-lg font-bold disabled:hover:bg-transparent" />
+      <Input
+        className={`rounded-control hover:bg-paper min-w-0 bg-transparent px-1 disabled:hover:bg-transparent ${inputClassName}`}
+      />
     </TextField>
   );
 }

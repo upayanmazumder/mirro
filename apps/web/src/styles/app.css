@@ -196,6 +196,19 @@
     animation: mirro-rise var(--dur) var(--ease-out);
   }
 
+  /* The side panel slides in from the end edge when it opens. */
+  .motion-slide {
+    animation: mirro-slide var(--dur) var(--ease-out);
+  }
+
+  .motion-sheet[data-entering] {
+    animation: mirro-sheet var(--dur) var(--ease-out);
+  }
+
+  .motion-sheet[data-exiting] {
+    animation: mirro-sheet var(--dur-fast) var(--ease-out) reverse;
+  }
+
   .skeleton {
     background:
       linear-gradient(
@@ -213,6 +226,8 @@
     .motion-fade,
     .motion-pop,
     .motion-rise,
+    .motion-slide,
+    .motion-sheet,
     .skeleton {
       animation: none !important;
     }
@@ -236,6 +251,19 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes mirro-slide {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+@keyframes mirro-sheet {
+  from {
+    translate: 0 100%;
   }
 }
 
