@@ -35,6 +35,7 @@ Login is limited to 10 attempts per 10 minutes per IP and per email and always r
 Signup is limited to 60 attempts per minute per IP.
 Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
+Signup rejects the reserved `mirro.local` domain, which system accounts such as Mirro AI use. Seeding removes any password or GitHub link from a system account.
 
 ## Realtime tickets
 

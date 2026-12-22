@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,7 +17,14 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
+// reservedEmailDomain belongs to system accounts such as Mirro AI. Signup must not claim it,
+// or the system account would attach to a user-held password.
+const reservedEmailDomain = "@mirro.local"
+
 func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta RequestMeta) (SessionResult, error) {
+	if strings.HasSuffix(strings.ToLower(string(input.Email)), reservedEmailDomain) {
+		return SessionResult{}, apperr.ValidationError()
+	}
 	if err := s.checkSignupLimit(ctx, meta.IP); err != nil {
 		return SessionResult{}, err
 	}
