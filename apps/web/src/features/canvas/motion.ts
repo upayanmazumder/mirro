@@ -1,16 +1,10 @@
 import type { FieldChange, Point } from "@mirro/board-model";
+import { prefersReducedMotion } from "../../lib/motion";
 import type { Camera } from "./camera";
 import type { CanvasStore } from "./store";
 
 /** The length of a camera move from the zoom buttons, Fit, and the Objects panel. */
 const CAMERA_MS = 200;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /** The length of the move when an AI job arranges objects. */
 export const ARRANGE_MS = 450;

@@ -9,6 +9,41 @@ async function seriousIssues(page: Page): Promise<string[]> {
     .map(({ id, help }) => `${id}: ${help}`);
 }
 
+test("the welcome, sign-in, and sign-up pages have no serious axe issues in light and dark", async ({
+  browser,
+}) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Think out loud on one shared board.",
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("heading", { name: "Start from a template" })
+      .scrollIntoViewIfNeeded();
+    expect(await seriousIssues(page)).toEqual([]);
+
+    await page
+      .getByRole("link", { name: "Try the demo board" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/login\?.*demo=editor/);
+    await expect(page.getByLabel("Email")).toHaveValue("editor@mirro.demo");
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
+    expect(await seriousIssues(page)).toEqual([]);
+
+    await page.goto("/signup");
+    await expect(page.getByLabel("Name")).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+    await context.close();
+  }
+});
+
 test("the login page, the board list, and a board have no serious axe issues", async ({
   browser,
   page,

@@ -14,10 +14,11 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { next } = Route.useSearch();
+  const { next, demo } = Route.useSearch();
   return (
     <AuthPage
       title="Sign in"
+      heading="Welcome back"
       footer={
         <>
           You do not have an account?{" "}
@@ -31,7 +32,7 @@ function LoginPage() {
         </>
       }
     >
-      <LoginForm next={next} />
+      <LoginForm next={next} demo={demo === "editor"} />
     </AuthPage>
   );
 }

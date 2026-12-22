@@ -13,7 +13,7 @@ import { subscribeTheme } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { watchRemoteChanges } from "./announcer";
 import { DEFAULT_CAMERA, fitRect, zoomAt } from "./camera";
-import type { Theme } from "./draw";
+import { readTheme } from "./draw";
 import { attachInput } from "./input";
 import { ExportMenu } from "./ExportMenu";
 import { animateCamera } from "./motion";
@@ -52,20 +52,6 @@ interface BoardCanvasProps {
    * Without it the canvas never shows the hint.
    */
   synced?: boolean;
-}
-
-function readTheme(element: HTMLElement): Theme {
-  const style = getComputedStyle(element);
-  const color = (name: string, fallback: string) =>
-    style.getPropertyValue(`--color-${name}`).trim() || fallback;
-  return {
-    ink: color("ink", "#1f1b16"),
-    paper: color("paper", "#f6f3ec"),
-    surface: color("surface", "#fffdf8"),
-    accent: color("accent", "#c93a1e"),
-    line: color("line", "#e4ded2"),
-    dot: color("dot", "#d9d2c4"),
-  };
 }
 
 /**
