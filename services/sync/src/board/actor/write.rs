@@ -21,14 +21,15 @@ impl BoardActor {
         tracing::warn!(
             board = %self.id,
             connection = %id,
-            objects = ?rejection.remove,
+            removed = ?rejection.remove,
+            trimmed = ?rejection.trim,
             error = rejection.error.code,
             "client write broke a board limit"
         );
-        self.metrics
-            .rejected_objects
-            .inc_by(u64::try_from(rejection.remove.len()).unwrap_or(u64::MAX));
-        let removal = guard::remove(self.awareness.doc(), &rejection.remove, "ws-rejected");
+        self.metrics.rejected_objects.inc_by(
+            u64::try_from(rejection.remove.len() + rejection.trim.len()).unwrap_or(u64::MAX),
+        );
+        let removal = guard::repair(self.awareness.doc(), &rejection, "ws-rejected");
         self.report_rejection(id, rejection.error);
         Ok(yrs::merge_updates_v1([
             data.as_slice(),

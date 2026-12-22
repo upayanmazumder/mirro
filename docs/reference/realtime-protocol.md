@@ -62,6 +62,7 @@ The twentieth dropped frame closes the socket with 4403.
 
 Sync applies an editor's update and then checks each object that it touched against the mutation limits.
 An object with an unknown type, an unknown field, or a coordinate, text, style, order key or path outside the limits is removed in the same step.
+An existing note whose merged text passes 10,000 characters is cut back to 10,000 instead.
 Objects that the update added beyond the 20,000 limit are removed too.
 The sender gets `validation_error` or `board_full`, and the twentieth such update closes the socket.
 Other root maps are not checked.

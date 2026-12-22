@@ -473,10 +473,8 @@ async fn client_objects_that_break_limits_are_removed_before_anyone_reads_them()
     task.await?;
     Ok(())
 }
-#[tokio::test(start_paused = true)]
-async fn client_edit_that_breaks_a_limit_removes_only_that_object() -> anyhow::Result<()> {
-    let store = Arc::new(MemoryStore::default());
-    let (tx, mut output, task, conn) = start(store.clone()).await?;
+/// A client doc that has created notes "a" and "b", and the update that created them.
+fn client_with_notes() -> (Doc, Vec<u8>) {
     let client = Doc::new();
     let objects = client.get_or_insert_map("objects");
     let created = {
@@ -489,20 +487,72 @@ async fn client_edit_that_breaks_a_limit_removes_only_that_object() -> anyhow::R
         }
         txn.encode_update_v1()
     };
+    (client, created)
+}
+fn edit_note(
+    client: &Doc,
+    id: &str,
+    edit: impl FnOnce(&mut yrs::TransactionMut, yrs::MapRef) -> anyhow::Result<()>,
+) -> anyhow::Result<Vec<u8>> {
+    let objects = client.get_or_insert_map("objects");
+    let mut txn = client.transact_mut();
+    let object = objects
+        .get(&txn, id)
+        .and_then(|o| o.cast::<yrs::MapRef>().ok())
+        .ok_or_else(|| anyhow::anyhow!("object {id}"))?;
+    edit(&mut txn, object)?;
+    Ok(txn.encode_update_v1())
+}
+#[tokio::test(start_paused = true)]
+async fn merged_edits_past_the_text_limit_are_cut_back_without_losing_the_note()
+-> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store.clone()).await?;
+    let (client, created) = client_with_notes();
     tx.send(frame_update(conn, created)).await?;
-    let edit = {
-        let mut txn = client.transact_mut();
-        let object = objects
-            .get(&txn, "a")
-            .and_then(|o| o.cast::<yrs::MapRef>().ok())
-            .ok_or_else(|| anyhow::anyhow!("object a"))?;
+    let edit = edit_note(&client, "a", |txn, object| {
         let text = object
-            .get(&txn, "text")
+            .get(txn, "text")
             .and_then(|t| t.cast::<yrs::TextRef>().ok())
             .ok_or_else(|| anyhow::anyhow!("text of a"))?;
-        text.push(&mut txn, &"x".repeat(10_000));
-        txn.encode_update_v1()
-    };
+        text.push(txn, &"é".repeat(10_000));
+        Ok(())
+    })?;
+    tx.send(frame_update(conn, edit)).await?;
+    let current = command(&tx, Command::Objects).await?;
+    assert_eq!(ids(&current), ["a", "b"]);
+    let note = current.iter().find(|o| o.id == "a").map(|o| o.text.clone());
+    assert_eq!(note.map(|t| t.chars().count()), Some(10_000));
+    assert_eq!(error_codes(&drain(&mut output)), ["validation_error"]);
+    tokio::time::advance(Duration::from_millis(100)).await;
+    command(&tx, Command::Objects).await?;
+    let doc = Doc::new();
+    for (row, _) in store
+        .rows
+        .lock()
+        .map_err(|e| anyhow::anyhow!(e.to_string()))?
+        .iter()
+    {
+        doc.transact_mut().apply_update(Update::decode_v1(row)?)?;
+    }
+    let saved = schema::objects(&doc, uuid::Uuid::nil());
+    assert_eq!(ids(&saved), ["a", "b"]);
+    assert!(saved.iter().all(|o| o.text.chars().count() <= 10_000));
+    command(&tx, Command::Shutdown).await?;
+    task.await?;
+    Ok(())
+}
+#[tokio::test(start_paused = true)]
+async fn client_edit_that_breaks_another_limit_removes_only_that_object() -> anyhow::Result<()> {
+    let store = Arc::new(MemoryStore::default());
+    let (tx, mut output, task, conn) = start(store).await?;
+    let (client, created) = client_with_notes();
+    tx.send(frame_update(conn, created)).await?;
+    let edit = edit_note(&client, "a", |txn, object| {
+        let style = object.insert(txn, "style", MapPrelim::default());
+        style.insert(txn, "fill", "f".repeat(101));
+        Ok(())
+    })?;
     tx.send(frame_update(conn, edit)).await?;
     let current = command(&tx, Command::Objects).await?;
     assert_eq!(ids(&current), ["b"]);

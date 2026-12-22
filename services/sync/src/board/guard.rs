@@ -13,7 +13,7 @@ use std::{
     },
 };
 use yrs::{
-    Doc, Map, Out, ReadTxn, Transact, TransactionMut, WriteTxn,
+    Doc, GetString, Map, Out, ReadTxn, Text, Transact, TransactionMut, WriteTxn,
     types::{DeepObservable, EntryChange, Event, PathSegment},
 };
 
@@ -24,6 +24,7 @@ const OBSERVER: &str = "write-guard";
 pub(crate) struct Touched {
     keys: BTreeSet<String>,
     inserted: BTreeSet<String>,
+    replaced: BTreeSet<String>,
 }
 
 /// Records which objects a client update changes.
@@ -78,6 +79,7 @@ fn record(txn: &TransactionMut, event: &Event, touched: &mut Touched) {
                     }
                     EntryChange::Updated(..) => {
                         touched.keys.insert(key.to_string());
+                        touched.replaced.insert(key.to_string());
                     }
                     EntryChange::Removed(_) => {}
                 }
@@ -86,26 +88,40 @@ fn record(txn: &TransactionMut, event: &Event, touched: &mut Touched) {
     }
 }
 
-/// Objects to remove again and the error to report to the client.
+/// Objects to repair and the error to report to the client.
 pub(crate) struct Rejection {
     pub remove: Vec<String>,
+    /// Existing notes whose only violation is a text past the limit, which merged edits can reach.
+    pub trim: Vec<String>,
     pub error: ErrorInfo,
+}
+
+enum Verdict {
+    Valid,
+    TextTooLong,
+    Invalid,
 }
 
 /// Checks the touched objects and the object count after an update was integrated.
 pub(crate) fn inspect(doc: &Doc, touched: &Touched) -> Option<Rejection> {
     let txn = doc.transact();
     let objects = txn.get_map("objects")?;
-    let mut remove: Vec<String> = touched
-        .keys
-        .iter()
-        .filter(|key| {
-            objects
-                .get(&txn, key)
-                .is_some_and(|value| !is_valid(&txn, key, &value))
-        })
-        .cloned()
-        .collect();
+    let mut remove = Vec::new();
+    let mut trim = Vec::new();
+    for key in &touched.keys {
+        let Some(value) = objects.get(&txn, key) else {
+            continue;
+        };
+        match check(&txn, key, &value) {
+            Verdict::Valid => {}
+            Verdict::TextTooLong
+                if !touched.inserted.contains(key) && !touched.replaced.contains(key) =>
+            {
+                trim.push(key.clone());
+            }
+            Verdict::TextTooLong | Verdict::Invalid => remove.push(key.clone()),
+        }
+    }
     let mut error = errors::VALIDATION_ERROR;
     if !touched.inserted.is_empty() {
         let count = usize::try_from(objects.len(&txn))
@@ -127,24 +143,62 @@ pub(crate) fn inspect(doc: &Doc, touched: &Touched) -> Option<Rejection> {
             }
         }
     }
-    (!remove.is_empty()).then_some(Rejection { remove, error })
+    (!remove.is_empty() || !trim.is_empty()).then_some(Rejection {
+        remove,
+        trim,
+        error,
+    })
 }
 
-fn is_valid(txn: &impl ReadTxn, key: &str, value: &Out) -> bool {
+fn check(txn: &impl ReadTxn, key: &str, value: &Out) -> Verdict {
     let Out::YMap(map) = value else {
-        return false;
+        return Verdict::Invalid;
     };
-    document::object_json(map, txn)
-        .and_then(|json| validate::parse_live(key, &json))
-        .is_ok()
+    let Ok(mut json) = document::object_json(map, txn) else {
+        return Verdict::Invalid;
+    };
+    if validate::parse_live(key, &json).is_ok() {
+        return Verdict::Valid;
+    }
+    // Only a shared text can be cut back in place.
+    let cut = match (map.get(txn, "text"), json["text"].as_str()) {
+        (Some(Out::YText(_)), Some(text)) => text.char_indices().nth(validate::MAX_TEXT),
+        _ => None,
+    };
+    let Some((at, _)) = cut else {
+        return Verdict::Invalid;
+    };
+    json["text"] =
+        serde_json::Value::String(json["text"].as_str().unwrap_or_default()[..at].to_owned());
+    if validate::parse_live(key, &json).is_ok() {
+        Verdict::TextTooLong
+    } else {
+        Verdict::Invalid
+    }
 }
 
-/// Removes objects from the board and returns the update that does it.
-pub(crate) fn remove(doc: &Doc, keys: &[String], origin: &str) -> Vec<u8> {
+/// Removes objects and cuts overlong texts back to the limit, and returns the update that does it.
+pub(crate) fn repair(doc: &Doc, rejection: &Rejection, origin: &str) -> Vec<u8> {
     let mut txn = doc.transact_mut_with(origin);
     let objects = txn.get_or_insert_map("objects");
-    for key in keys {
+    for key in &rejection.remove {
         objects.remove(&mut txn, key);
+    }
+    for key in &rejection.trim {
+        let Some(Out::YMap(object)) = objects.get(&txn, key) else {
+            continue;
+        };
+        let Some(Out::YText(text)) = object.get(&txn, "text") else {
+            continue;
+        };
+        let current = text.get_string(&txn);
+        if let Some((at, _)) = current.char_indices().nth(validate::MAX_TEXT) {
+            text.remove_range(
+                &mut txn,
+                u32::try_from(at).unwrap_or(u32::MAX),
+                u32::try_from(current.len() - at).unwrap_or(u32::MAX),
+            );
+        }
     }
     txn.encode_update_v1()
 }

@@ -19,7 +19,7 @@ pub(crate) use update::parse_update_fields;
 
 pub(super) const MAX_COORDINATE: f64 = 10_000_000.0;
 pub(super) const MAX_ROTATION: f64 = 10_000_000.0;
-const MAX_TEXT: usize = 10_000;
+pub(crate) const MAX_TEXT: usize = 10_000;
 const MAX_ID: usize = 128;
 const MAX_STYLE_TEXT: usize = 100;
 const MIN_FONT_SIZE: f64 = 1.0;
