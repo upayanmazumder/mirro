@@ -77,7 +77,9 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               <Avatar user={member.user} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-bold">{member.user.name}</span>
-                <span className="text-sm">{member.user.email}</span>
+                {member.user.email && (
+                  <span className="text-sm">{member.user.email}</span>
+                )}
               </div>
               <RoleSelect
                 hideLabel

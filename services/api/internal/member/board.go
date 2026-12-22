@@ -14,7 +14,8 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
-func (s *Service) ListBoardMembers(ctx context.Context, boardID uuid.UUID, params apigen.ListBoardMembersParams) (apigen.BoardMemberList, error) {
+// ListBoardMembers lists members. Without emails, the result hides emails and search ignores them.
+func (s *Service) ListBoardMembers(ctx context.Context, boardID uuid.UUID, params apigen.ListBoardMembersParams, emails bool) (apigen.BoardMemberList, error) {
 	sort := "name"
 	if params.Sort != nil {
 		sort = string(*params.Sort)
@@ -30,28 +31,29 @@ func (s *Service) ListBoardMembers(ctx context.Context, boardID uuid.UUID, param
 	q := db.New(s.pool)
 	var rows []memberRow
 	if sort == "name" {
-		rows, err = listBoardMembersByName(ctx, q, boardID, roleFilter(params.Role), queryFilter(params.Q), cursorKey, cursorID, limit+1)
+		rows, err = listBoardMembersByName(ctx, q, boardID, roleFilter(params.Role), queryFilter(params.Q), emails, cursorKey, cursorID, limit+1)
 	} else {
-		rows, err = listBoardMembersNewest(ctx, q, boardID, roleFilter(params.Role), queryFilter(params.Q), cursorKey, cursorID, limit+1)
+		rows, err = listBoardMembersNewest(ctx, q, boardID, roleFilter(params.Role), queryFilter(params.Q), emails, cursorKey, cursorID, limit+1)
 	}
 	if err != nil {
 		return apigen.BoardMemberList{}, err
 	}
-	items, next, err := s.paginateMembers(rows, limit, sort)
+	items, next, err := s.paginateMembers(rows, limit, sort, emails)
 	if err != nil {
 		return apigen.BoardMemberList{}, err
 	}
 	return apigen.BoardMemberList{Items: items, NextCursor: next}, nil
 }
 
-func listBoardMembersByName(ctx context.Context, q *db.Queries, boardID uuid.UUID, role, search, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
+func listBoardMembersByName(ctx context.Context, q *db.Queries, boardID uuid.UUID, role, search string, emailSearch bool, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
 	rows, err := q.ListBoardMembersByName(ctx, db.ListBoardMembersByNameParams{
-		BoardID:   pgUUID(boardID),
-		Role:      role,
-		Q:         search,
-		CursorKey: cursorKey,
-		CursorID:  cursorID,
-		Limit:     limit,
+		BoardID:     pgUUID(boardID),
+		Role:        role,
+		Q:           search,
+		EmailSearch: emailSearch,
+		CursorKey:   cursorKey,
+		CursorID:    cursorID,
+		Limit:       limit,
 	})
 	if err != nil {
 		return nil, err
@@ -63,14 +65,15 @@ func listBoardMembersByName(ctx context.Context, q *db.Queries, boardID uuid.UUI
 	return result, nil
 }
 
-func listBoardMembersNewest(ctx context.Context, q *db.Queries, boardID uuid.UUID, role, search, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
+func listBoardMembersNewest(ctx context.Context, q *db.Queries, boardID uuid.UUID, role, search string, emailSearch bool, cursorKey string, cursorID pgtype.UUID, limit int32) ([]memberRow, error) {
 	rows, err := q.ListBoardMembersNewest(ctx, db.ListBoardMembersNewestParams{
-		BoardID:   pgUUID(boardID),
-		Role:      role,
-		Q:         search,
-		CursorKey: cursorKey,
-		CursorID:  cursorID,
-		Limit:     limit,
+		BoardID:     pgUUID(boardID),
+		Role:        role,
+		Q:           search,
+		EmailSearch: emailSearch,
+		CursorKey:   cursorKey,
+		CursorID:    cursorID,
+		Limit:       limit,
 	})
 	if err != nil {
 		return nil, err
@@ -82,7 +85,7 @@ func listBoardMembersNewest(ctx context.Context, q *db.Queries, boardID uuid.UUI
 	return result, nil
 }
 
-func (s *Service) SetBoardMember(ctx context.Context, boardID, userID uuid.UUID, rawRole apigen.Role) (apigen.Member, error) {
+func (s *Service) SetBoardMember(ctx context.Context, boardID, userID uuid.UUID, rawRole apigen.Role, emails bool) (apigen.Member, error) {
 	role, err := parseRole(rawRole)
 	if err != nil {
 		return apigen.Member{}, err
@@ -111,7 +114,7 @@ func (s *Service) SetBoardMember(ctx context.Context, boardID, userID uuid.UUID,
 		if err = PublishMembershipChanged(ctx, tx, pgUUID(boardID), user.ID, &role); err != nil {
 			return err
 		}
-		result = apigen.Member{User: userResponse(user), Role: rawRole}
+		result = apigen.Member{User: memberUser(user, emails), Role: rawRole}
 		return nil
 	})
 	return result, err
@@ -137,4 +140,10 @@ func (s *Service) RemoveBoardMember(ctx context.Context, boardID, userID uuid.UU
 		}
 		return PublishMembershipChanged(ctx, tx, pgUUID(boardID), pgUUID(userID), role)
 	})
+}
+
+// CanSeeBoardMemberEmails reports whether userID runs the board's workspace as an owner or editor.
+// Board-only guests and workspace viewers see members without emails.
+func (s *Service) CanSeeBoardMemberEmails(ctx context.Context, boardID, userID uuid.UUID) (bool, error) {
+	return db.New(s.pool).CanSeeBoardMemberEmails(ctx, db.CanSeeBoardMemberEmailsParams{BoardID: pgUUID(boardID), UserID: pgUUID(userID)})
 }

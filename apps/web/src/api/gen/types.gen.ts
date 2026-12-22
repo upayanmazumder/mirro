@@ -270,8 +270,18 @@ export type WorkspacePatch = {
   color?: "tomato" | "butter" | "mint" | "sky" | "lilac" | "sand";
 };
 
+/**
+ * A member as other members see them. `email` is null when the caller may not see member emails.
+ */
+export type MemberUser = {
+  id: string;
+  email: string | null;
+  name: string;
+  avatar_url: string | null;
+};
+
 export type Member = {
-  user: User;
+  user: MemberUser;
   role: Role;
 };
 

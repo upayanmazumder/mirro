@@ -257,8 +257,18 @@ export const zWorkspacePatch = z.object({
   ),
 });
 
+/**
+ * A member as other members see them. `email` is null when the caller may not see member emails.
+ */
+export const zMemberUser = z.object({
+  id: z.uuid(),
+  email: z.nullable(z.email()),
+  name: z.string(),
+  avatar_url: z.nullable(z.url().check(z.regex(/^https:\/\//))),
+});
+
 export const zMember = z.object({
-  user: zUser,
+  user: zMemberUser,
   role: zRole,
 });
 
