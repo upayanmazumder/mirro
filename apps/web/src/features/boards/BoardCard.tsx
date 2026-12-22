@@ -87,16 +87,36 @@ function BoardPreview({
   );
 }
 
-/** A card-sized placeholder while a board loads, so the grid does not shift. */
-export function BoardCardSkeleton({ label }: { label: string }) {
+/**
+ * A card-sized placeholder while a board loads, so the grid does not shift.
+ * Inside a loading page, the page names what loads, so the card needs no label.
+ */
+export function BoardCardSkeleton({ label }: { label?: string }) {
   return (
     <li className="rounded-card border-line bg-surface flex flex-col overflow-hidden border">
-      <span className="sr-only">{label}</span>
+      {label === undefined ? null : <span className="sr-only">{label}</span>}
       <Skeleton className="aspect-[16/10]" />
       <span className="flex flex-col gap-2 p-3">
         <Skeleton className="h-4 w-2/3 rounded" />
         <Skeleton className="h-3.5 w-1/3 rounded" />
       </span>
     </li>
+  );
+}
+
+/** A grid of card placeholders with the column rule of the grid it stands in for. */
+export function BoardGridSkeleton({
+  count,
+  columns,
+}: {
+  count: number;
+  columns: string;
+}) {
+  return (
+    <ul aria-hidden className={`grid gap-4 ${columns}`}>
+      {Array.from({ length: count }, (_, index) => (
+        <BoardCardSkeleton key={index} />
+      ))}
+    </ul>
   );
 }

@@ -130,6 +130,50 @@ test("the board page has no serious axe issues in light and dark, on a wide scre
   }
 });
 
+test("the command palette and the account menu have no serious axe issues and give focus back", async ({
+  browser,
+}) => {
+  const owner = await person(browser, "Owner");
+  await owner.api.workspace();
+  const { page } = owner;
+  await page.goto("/");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (choice) => localStorage.setItem("mirro.theme", choice),
+      theme,
+    );
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /^Good to see you/ }),
+    ).toBeVisible();
+
+    const search = page.getByRole("button", { name: "Search", exact: true });
+    await search.focus();
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("dialog", { name: "Find anything" });
+    await expect(palette).toBeVisible();
+    await expect(
+      palette.getByRole("searchbox", { name: "Search boards and actions" }),
+    ).toBeFocused();
+    expect(await seriousIssues(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeHidden();
+    await expect(search).toBeFocused();
+
+    const account = page.getByRole("button", { name: "Account" });
+    await account.click();
+    await page.getByRole("menuitem", { name: "Theme" }).hover();
+    await expect(
+      page.getByRole("menuitemradio", { name: "Dark" }),
+    ).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "Account" })).toBeHidden();
+    await expect(account).toBeFocused();
+  }
+});
+
 test("the keyboard alone can add, select, move, and undo a sticky note", async ({
   browser,
 }) => {
