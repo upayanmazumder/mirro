@@ -17,47 +17,44 @@ export function ZoomControls({ zoom, onZoom, onFit }: ZoomControlsProps) {
   return (
     <Group
       aria-label="Zoom"
-      className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-3 flex items-center gap-0.5 border p-1"
+      className="rounded-card border-line bg-surface shadow-float absolute end-3 bottom-3 z-10 flex items-center gap-0.5 border p-1 @max-4xl:bottom-[4.25rem]"
     >
       <Tooltip label="Zoom out">
         <Button
           variant="quiet"
-          size="sm"
           isIconOnly
           aria-label="Zoom out"
           isDisabled={zoom <= MIN_ZOOM}
           onPress={() => onZoom(1 / ZOOM_STEP)}
         >
-          <Minus aria-hidden size={16} />
+          <Minus aria-hidden size={20} />
         </Button>
       </Tooltip>
       <output
         aria-label="Zoom level"
-        className="min-w-12 text-center text-sm tabular-nums"
+        className="text-muted min-w-12 text-center text-sm tabular-nums"
       >
         {Math.round(zoom * 100)}%
       </output>
       <Tooltip label="Zoom in">
         <Button
           variant="quiet"
-          size="sm"
           isIconOnly
           aria-label="Zoom in"
           isDisabled={zoom >= MAX_ZOOM}
           onPress={() => onZoom(ZOOM_STEP)}
         >
-          <Plus aria-hidden size={16} />
+          <Plus aria-hidden size={20} />
         </Button>
       </Tooltip>
       <Tooltip label="Fit the board">
         <Button
           variant="quiet"
-          size="sm"
           isIconOnly
           aria-label="Fit the board"
           onPress={onFit}
         >
-          <Maximize aria-hidden size={16} />
+          <Maximize aria-hidden size={20} />
         </Button>
       </Tooltip>
     </Group>

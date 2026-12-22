@@ -20,6 +20,7 @@ export class AppUndoStack {
   private undoEntries: UndoEntry[] = [];
   private redoEntries: UndoEntry[] = [];
   private replaying = false;
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly doc: Y.Doc,
@@ -36,6 +37,7 @@ export class AppUndoStack {
       if (this.replaying || type !== "undo") return;
       this.undoEntries.push({ kind: "local" });
       this.redoEntries = [];
+      this.emit();
     });
     this.manager = manager;
     return () => {
@@ -43,7 +45,23 @@ export class AppUndoStack {
       this.manager = null;
       this.undoEntries = [];
       this.redoEntries = [];
+      this.emit();
     };
+  }
+
+  /** True when an undo would change something. The undo button reads it. */
+  readonly canUndo = (): boolean => this.undoEntries.length > 0;
+
+  readonly canRedo = (): boolean => this.redoEntries.length > 0;
+
+  /** Calls the listener after each change to the stack. Returns a function that stops the calls. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  private emit(): void {
+    for (const listener of this.listeners) listener();
   }
 
   /** Adds an applied AI job on top of the stack. */
@@ -54,6 +72,7 @@ export class AppUndoStack {
     this.manager.clear(false, true);
     this.undoEntries.push({ kind: "ai", jobId });
     this.redoEntries = [];
+    this.emit();
   }
 
   /** Undoes the top entry. It rejects when the revert of an AI job fails, and the entry stays on the stack. */
@@ -65,15 +84,18 @@ export class AppUndoStack {
       this.replay(() => manager.undo());
       this.redoEntries.push(entry);
       this.trim(this.undoEntries, manager.undoStack.length);
+      this.emit();
       return;
     }
     // A revert is a new change on the server, so nothing above it can redo.
     manager.clear(false, true);
     this.redoEntries = [];
+    this.emit();
     try {
       await this.revert(entry.jobId);
     } catch (error) {
       this.undoEntries.push(entry);
+      this.emit();
       throw error;
     }
   }
@@ -86,6 +108,7 @@ export class AppUndoStack {
     this.replay(() => manager.redo());
     this.undoEntries.push(entry);
     this.trim(this.redoEntries, manager.redoStack.length);
+    this.emit();
   }
 
   private replay(step: () => void): void {

@@ -46,7 +46,7 @@ function BoardPage() {
       boardId={boardId}
       user={user}
       realtime={realtime}
-      canvas={({ canEdit, canComment, realtime: open }) => (
+      canvas={({ canEdit, canComment, realtime: open, synced, dockEnd }) => (
         <BoardCanvas
           key={boardId}
           boardId={boardId}
@@ -54,6 +54,8 @@ function BoardPage() {
           canEdit={canEdit}
           name={board.name}
           session={session}
+          synced={synced}
+          dockEnd={dockEnd}
           layer={(camera, selection) => (
             <>
               <CommentPins

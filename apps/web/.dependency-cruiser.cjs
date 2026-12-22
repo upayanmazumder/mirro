@@ -10,7 +10,7 @@ module.exports = {
     {
       name: "no-cross-feature-internals",
       comment:
-        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hooks and status, the presence components, the history and comments panels and events hooks, the notification bell, the canvas paint functions, and the canvas board thumbnail.",
+        "A feature uses another feature only through its entry points: auth session and hooks, the realtime hooks and status, the presence components, the history and comments panels and events hooks, the notification bell, the workspace queries, the canvas paint functions, and the canvas board thumbnail.",
       severity: "error",
       from: { path: "^src/features/([^/]+)/" },
       to: {
@@ -18,11 +18,12 @@ module.exports = {
         pathNot: [
           "^src/features/$1/",
           "^src/features/auth/(session|useUser)\\.ts$",
-          "^src/features/realtime/(useBoardRealtime\\.ts|useNotificationEvents\\.ts|ConnectionStatus\\.tsx)$",
+          "^src/features/realtime/(useBoardRealtime\\.ts|useNotificationEvents\\.ts|SaveStatus\\.tsx)$",
           "^src/features/presence/(camera\\.ts|PeopleList\\.tsx|PresenceOverlay\\.tsx)$",
           "^src/features/history/(HistoryPanel\\.tsx|useHistoryEvents\\.ts)$",
           "^src/features/comments/(CommentsPanel\\.tsx|CommentPins\\.tsx|useCommentEvents\\.ts)$",
           "^src/features/notifications/NotificationBell\\.tsx$",
+          "^src/features/workspaces/queries\\.ts$",
           "^src/features/canvas/(draw\\.ts|export/(area|png)\\.ts)$",
           "^src/features/canvas/BoardThumbnail\\.tsx$",
         ],

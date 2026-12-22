@@ -91,6 +91,34 @@ test("the home page and the workspace page have no serious axe issues in either 
   }
 });
 
+test("the board page has no serious axe issues in light and dark, on a wide screen and a phone", async ({
+  browser,
+}) => {
+  const owner = await person(browser, "Owner");
+  const boardId = await owner.api.board(await owner.api.workspace());
+  const { page } = owner;
+  for (const theme of ["light", "dark"]) {
+    await page.addInitScript(
+      (value) => localStorage.setItem("mirro.theme", value),
+      theme,
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openBoard(page, boardId);
+    await expect(
+      page.getByRole("heading", { name: "Your board is ready" }),
+    ).toBeVisible();
+    await expect(page.locator('[aria-label="Tools"]')).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.getByRole("button", { name: "Panels" }).click();
+    await expect(page.getByRole("dialog", { name: "Panels" })).toBeVisible();
+    expect(await seriousIssues(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Panels" })).toBeHidden();
+  }
+});
+
 test("the keyboard alone can add, select, move, and undo a sticky note", async ({
   browser,
 }) => {

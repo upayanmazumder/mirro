@@ -32,8 +32,11 @@ for (const role of ["viewer", "commenter"] as const) {
     });
     await openBoard(guest.page, boardId);
     const tools = guest.page.locator('[aria-label="Tools"]');
+    // The dock shows people who cannot edit only the tools that move around and select.
+    for (const tool of ["Select", "Pan"])
+      await expect(tools.getByLabel(tool, { exact: true })).toBeEnabled();
     for (const tool of ["Sticky note", "Rectangle", "Frame"])
-      await expect(tools.getByLabel(tool, { exact: true })).toBeDisabled();
+      await expect(tools.getByLabel(tool, { exact: true })).toHaveCount(0);
 
     const forged = new Y.Doc();
     createObject(

@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ConnectionStatus } from "./ConnectionStatus";
 import type { ConnectionStatus as Status, MirroProvider } from "./provider";
+import { SaveStatus } from "./SaveStatus";
 
 function fakeProvider() {
   const listeners = new Set<() => void>();
@@ -22,18 +22,21 @@ function fakeProvider() {
   return { provider: provider as unknown as MirroProvider, set };
 }
 
-describe("ConnectionStatus", () => {
-  it("tells the user when changes stay on the device", () => {
+describe("SaveStatus", () => {
+  it("says saved only after the board synced, and tells the user when changes stay on the device", () => {
     const { provider, set } = fakeProvider();
-    render(<ConnectionStatus provider={provider} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Connecting.");
+    render(<SaveStatus provider={provider} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Connecting");
     set("connected", false);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading the board.");
+    expect(status).toHaveTextContent("Connecting");
     set("connected", true);
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(status).toHaveTextContent("Saved");
     set("disconnected", false);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Your changes stay on this device",
+    expect(status).toHaveTextContent(
+      "Offline. Your changes are kept on this device.",
     );
+    set("stopped", false);
+    expect(status).toHaveTextContent("This board is unavailable.");
   });
 });
