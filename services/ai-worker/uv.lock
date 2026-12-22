@@ -941,6 +941,7 @@ name = "mirro-worker"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "av" },
     { name = "fastembed" },
     { name = "faster-whisper" },
     { name = "grpcio" },
@@ -971,6 +972,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "av", specifier = ">=18.1.1" },
     { name = "fastembed", specifier = ">=0.7.0" },
     { name = "faster-whisper", specifier = ">=1.2.1" },
     { name = "grpcio", specifier = ">=1.86.1" },

@@ -51,6 +51,7 @@ func AiJobTimeout() *Error             { return &Error{Code: "ai_job_timeout"} }
 func AiJobRetriesExhausted() *Error    { return &Error{Code: "ai_job_retries_exhausted"} }
 func AudioTooLarge() *Error            { return &Error{Code: "audio_too_large"} }
 func UnsupportedAudioType() *Error     { return &Error{Code: "unsupported_audio_type"} }
+func AudioTooLong() *Error             { return &Error{Code: "audio_too_long"} }
 func RateLimited() *Error              { return &Error{Code: "rate_limited"} }
 func InvalidCursor() *Error            { return &Error{Code: "invalid_cursor"} }
 func IdempotencyKeyMismatch() *Error   { return &Error{Code: "idempotency_key_mismatch"} }
@@ -102,6 +103,7 @@ var Messages = map[string]string{
 	"ai_job_retries_exhausted":   "Mo could not finish. Try again.",
 	"audio_too_large":            "The audio file exceeds 2 MiB.",
 	"unsupported_audio_type":     "Use WebM or Ogg audio.",
+	"audio_too_long":             "The recording is longer than 60 seconds. Record a shorter one.",
 	"rate_limited":               "Too many tries. Wait a moment and try again.",
 	"invalid_cursor":             "This list is out of date. Reload it.",
 	"idempotency_key_mismatch":   "This was already sent with other details. Reload and try again.",
@@ -153,6 +155,7 @@ var Statuses = map[string]int{
 	"ai_job_retries_exhausted":   503,
 	"audio_too_large":            413,
 	"unsupported_audio_type":     422,
+	"audio_too_long":             422,
 	"rate_limited":               429,
 	"invalid_cursor":             400,
 	"idempotency_key_mismatch":   422,

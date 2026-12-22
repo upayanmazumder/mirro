@@ -228,6 +228,12 @@ pub const UNSUPPORTED_AUDIO_TYPE: ErrorInfo = ErrorInfo {
     message: "Use WebM or Ogg audio.",
     ws_close: None,
 };
+pub const AUDIO_TOO_LONG: ErrorInfo = ErrorInfo {
+    code: "audio_too_long",
+    status: 422,
+    message: "The recording is longer than 60 seconds. Record a shorter one.",
+    ws_close: None,
+};
 pub const RATE_LIMITED: ErrorInfo = ErrorInfo {
     code: "rate_limited",
     status: 429,

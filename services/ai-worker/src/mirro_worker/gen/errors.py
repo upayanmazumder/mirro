@@ -187,6 +187,11 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
         "message": "Use WebM or Ogg audio.",
         "ws_close": None,
     },
+    "audio_too_long": {
+        "status": 422,
+        "message": "The recording is longer than 60 seconds. Record a shorter one.",
+        "ws_close": None,
+    },
     "rate_limited": {
         "status": 429,
         "message": "Too many tries. Wait a moment and try again.",
