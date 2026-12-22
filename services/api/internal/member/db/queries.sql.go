@@ -49,6 +49,25 @@ func (q *Queries) DeleteBoardMember(ctx context.Context, arg DeleteBoardMemberPa
 	return result.RowsAffected(), nil
 }
 
+const deleteWorkspaceBoardOverrides = `-- name: DeleteWorkspaceBoardOverrides :exec
+DELETE FROM board_members bm
+USING boards b
+WHERE bm.board_id = b.id
+  AND b.workspace_id = $1
+  AND bm.user_id = $2
+`
+
+type DeleteWorkspaceBoardOverridesParams struct {
+	WorkspaceID pgtype.UUID
+	UserID      pgtype.UUID
+}
+
+// A workspace owner holds owner on every board, so a board role can only lower it.
+func (q *Queries) DeleteWorkspaceBoardOverrides(ctx context.Context, arg DeleteWorkspaceBoardOverridesParams) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceBoardOverrides, arg.WorkspaceID, arg.UserID)
+	return err
+}
+
 const deleteWorkspaceMember = `-- name: DeleteWorkspaceMember :execrows
 DELETE FROM workspace_members
 WHERE workspace_id = $1 AND user_id = $2

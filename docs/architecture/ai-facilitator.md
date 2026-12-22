@@ -7,7 +7,7 @@ Contributors read it before they change the worker, the job API, or the AI panel
 
 The API accepts a job from an owner or editor.
 It stores the job row in one transaction with a Valkey stream entry in the outbox.
-A board can start 10 jobs in 10 minutes.
+A board can start 10 jobs in 10 minutes. A user can start 30 jobs in 10 minutes and have at most 10 unfinished jobs from the last 15 minutes.
 The worker consumes `mirro:ai-jobs` with concurrency two and `mirro:voice-jobs` with concurrency one through consumer group `mirro-workers`.
 It reads with a five-second block and claims stale entries every 30 seconds.
 An entry delivered three times moves to `mirro:ai-jobs:dead` and the job fails with `ai_job_retries_exhausted`.

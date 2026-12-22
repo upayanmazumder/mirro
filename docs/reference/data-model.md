@@ -3,7 +3,7 @@
 This page lists the Postgres tables and the service that owns each one.
 Contributors read it before they write a migration.
 
-All tables come from `services/api/migrations/00001_initial.sql`.
+All tables come from the migrations in `services/api/migrations`.
 The API runs goose migrations under a Postgres session lock.
 The API owns every table except the three board tables marked with sync.
 Only the owner writes its tables.

@@ -102,6 +102,14 @@ VALUES ($1, $2, $3)
 ON CONFLICT (board_id, user_id) DO UPDATE
 SET role = EXCLUDED.role;
 
+-- name: DeleteWorkspaceBoardOverrides :exec
+-- A workspace owner holds owner on every board, so a board role can only lower it.
+DELETE FROM board_members bm
+USING boards b
+WHERE bm.board_id = b.id
+  AND b.workspace_id = sqlc.arg('workspace_id')
+  AND bm.user_id = sqlc.arg('user_id');
+
 -- name: DeleteBoardMember :execrows
 DELETE FROM board_members
 WHERE board_id = $1 AND user_id = $2;
