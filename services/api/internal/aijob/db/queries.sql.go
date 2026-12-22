@@ -11,6 +11,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countActiveJobsByRequester = `-- name: CountActiveJobsByRequester :one
+SELECT count(*) FROM ai_jobs
+WHERE requested_by = $1
+  AND status IN ('queued', 'running')
+  AND created_at > now() - interval '15 minutes'
+`
+
+// Only recent jobs count, so a job that a lost queue entry left queued cannot block its owner.
+func (q *Queries) CountActiveJobsByRequester(ctx context.Context, requestedBy pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveJobsByRequester, requestedBy)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createJob = `-- name: CreateJob :one
 INSERT INTO ai_jobs(board_id,kind,input,requested_by) VALUES($1,$2,$3,$4) RETURNING id, board_id, kind, status, progress, stage, input, result, changeset, error, attempts, requested_by, created_at, started_at, finished_at
 `
@@ -203,6 +218,15 @@ func (q *Queries) LockJob(ctx context.Context, id pgtype.UUID) (AiJob, error) {
 		&i.FinishedAt,
 	)
 	return i, err
+}
+
+const lockRequesterJobs = `-- name: LockRequesterJobs :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ai-jobs:' || $1::uuid::text, 0))
+`
+
+func (q *Queries) LockRequesterJobs(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, lockRequesterJobs, userID)
+	return err
 }
 
 const storeJobAudio = `-- name: StoreJobAudio :exec
