@@ -71,6 +71,11 @@ Sync never reads roles from Postgres. It receives capabilities in the ticket and
 
 ## Network and process boundaries
 
+Rate limits and session rows use the client address.
+The API reads it from the `MIRRO_CLIENT_IP_HEADER` header only when the socket peer has a private, loopback or link-local address.
+Production sets `CF-Connecting-IP`, because Cloudflare overwrites that header and the firewall admits only Cloudflare on 80 and 443.
+The API never reads `X-Forwarded-For`.
+
 The Helm chart renders NetworkPolicies with default deny on ingress and egress.
 
 - Traefik reaches the api on 8080 and sync on 8080.

@@ -123,6 +123,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	handler = accessLog(logger, handler)
 	handler = recoverPanic(logger, handler)
 	handler = identify(handler)
+	handler = clientAddress(cfg.ClientIPHeader, handler)
 	return handler, nil
 }
 

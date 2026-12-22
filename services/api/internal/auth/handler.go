@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"strings"
 
 	"github.com/google/uuid"
 
@@ -150,13 +149,9 @@ func metaFromRequest(r *http.Request) RequestMeta {
 	return RequestMeta{UserAgent: r.UserAgent(), IP: ClientIP(r)}
 }
 
+// ClientIP returns the caller address. The public server middleware replaces RemoteAddr
+// with a trusted proxy header first, so client-supplied forwarding headers never count.
 func ClientIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		first, _, _ := strings.Cut(forwarded, ",")
-		if ip := strings.TrimSpace(first); net.ParseIP(ip) != nil {
-			return ip
-		}
-	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err == nil && net.ParseIP(host) != nil {
 		return host
