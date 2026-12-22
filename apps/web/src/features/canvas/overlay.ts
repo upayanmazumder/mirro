@@ -111,6 +111,8 @@ function paintPreview(
 const TICK = 4;
 const LABEL_HEIGHT = 16;
 const LABEL_PADDING = 5;
+/** The room between an end tick and the label, in screen pixels. */
+const LABEL_GAP = 2;
 
 /** Paints one equal space: a line with end ticks and its length in canvas units in a pill. */
 function paintGap(
@@ -142,8 +144,13 @@ function paintGap(
   ctx.stroke();
   const label = String(Math.round(gap.distance));
   const width = ctx.measureText(label).width + LABEL_PADDING * 2;
-  const x = (start.x + end.x) / 2 - width / 2;
-  const y = (start.y + end.y) / 2 - LABEL_HEIGHT / 2;
+  // The label sits beside the line, so a short space still shows its line and both ticks.
+  const x = along
+    ? (start.x + end.x) / 2 - width / 2
+    : start.x + TICK + LABEL_GAP;
+  const y = along
+    ? start.y + TICK + LABEL_GAP
+    : (start.y + end.y) / 2 - LABEL_HEIGHT / 2;
   ctx.fillStyle = theme.guide;
   ctx.beginPath();
   ctx.roundRect(x, y, width, LABEL_HEIGHT, LABEL_HEIGHT / 2);
