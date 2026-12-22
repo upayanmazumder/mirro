@@ -59,4 +59,8 @@ describe("keyAbove", () => {
     expect(keyAbove([])).toBe("a0");
     expect(keyAbove(["a0", "a3", "Zz", ""])).toBe("a4");
   });
+
+  it("skips keys longer than the sync service accepts", () => {
+    expect(keyAbove(["a3", "z".repeat(200_000)])).toBe("a4");
+  });
 });
