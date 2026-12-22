@@ -17,6 +17,8 @@ export interface Theme {
   line: string;
   /** The dot grid behind the objects. */
   dot: string;
+  /** Snap guides and the equal-space lines. */
+  guide: string;
 }
 
 /** Reads the theme colors that apply to the element, so a canvas matches the page. */
@@ -31,6 +33,7 @@ export function readTheme(element: HTMLElement): Theme {
     accent: color("accent", "#c93a1e"),
     line: color("line", "#e4ded2"),
     dot: color("dot", "#d9d2c4"),
+    guide: color("guide", "#e5487d"),
   };
 }
 

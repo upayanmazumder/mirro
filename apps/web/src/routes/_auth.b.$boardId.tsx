@@ -9,12 +9,14 @@ import { applyAiJob, visibleCenter } from "../features/canvas/ai-job";
 import { BoardCanvas } from "../features/canvas/BoardCanvas";
 import { CommentPins } from "../features/comments/CommentPins";
 import { ObjectComment } from "../features/comments/ObjectComment";
+import { useFollow } from "../features/canvas/follow";
 import { ObjectsPanel } from "../features/canvas/ObjectsPanel";
 import { usePreviewUploader } from "../features/canvas/previewUploader";
 import {
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
+import { FollowBanner } from "../features/presence/FollowBanner";
 import { PresenceOverlay } from "../features/presence/PresenceOverlay";
 import { useBoardRealtime } from "../features/realtime/useBoardRealtime";
 import { recordRecent } from "../lib/recent";
@@ -49,11 +51,13 @@ function BoardPage() {
     recordRecent({ id: boardId, name, workspaceId });
   }, [boardId, name, workspaceId]);
   usePreviewUploader(session, board);
+  const { following, onFollow, onStop, onView } = useFollow(session);
   return (
     <BoardShell
       boardId={boardId}
       user={user}
       realtime={realtime}
+      follow={{ following, onFollow }}
       canvas={({ canEdit, canComment, realtime: open, synced, dockEnd }) => (
         <BoardCanvas
           key={boardId}
@@ -91,6 +95,12 @@ function BoardPage() {
                 user={user}
                 camera={camera}
                 selection={selection}
+              />
+              <FollowBanner
+                awareness={open.awareness}
+                following={following}
+                onView={onView}
+                onStop={onStop}
               />
             </>
           )}
