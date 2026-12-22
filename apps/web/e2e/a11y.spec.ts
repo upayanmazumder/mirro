@@ -125,6 +125,7 @@ test("the command palette and the account menu have no serious axe issues and gi
   const owner = await person(browser, "Owner");
   await owner.api.workspace();
   const { page } = owner;
+  await page.goto("/");
   for (const theme of ["light", "dark"]) {
     await page.evaluate(
       (choice) => localStorage.setItem("mirro.theme", choice),

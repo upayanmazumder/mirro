@@ -46,14 +46,14 @@ export function AppHeader() {
       </nav>
       <Button
         variant="secondary"
-        aria-label="Search"
         aria-keyshortcuts={MOD === "⌘" ? "Meta+K" : "Control+K"}
         onPress={() => setOpen(true)}
         className="text-muted max-sm:size-10 max-sm:border-0 max-sm:px-0 sm:w-64 sm:justify-start sm:font-normal"
       >
         <Search aria-hidden size={18} />
-        <span className="max-sm:hidden">Search</span>
-        <span className="ms-auto flex gap-1 max-sm:hidden">
+        {/* Phones show only the icon. The word stays for screen readers, so the name matches on every screen. */}
+        <span className="max-sm:sr-only">Search</span>
+        <span aria-hidden className="ms-auto flex gap-1 max-sm:hidden">
           <Kbd>{MOD}</Kbd>
           <Kbd>K</Kbd>
         </span>
