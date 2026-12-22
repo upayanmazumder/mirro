@@ -3,6 +3,17 @@ import { expect, type Page } from "@playwright/test";
 import { addSticky, canvas, openBoard, person, test } from "./support";
 
 async function seriousIssues(page: Page): Promise<string[]> {
+  // A dialog that is still fading in has partly transparent text, which axe reports as low contrast.
+  // Looping animations, such as Mo's blink, never finish, so only finite ones are awaited.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getTiming().iterations === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter(({ impact }) => impact === "serious" || impact === "critical")
