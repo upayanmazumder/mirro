@@ -8,6 +8,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   Bell,
   Clock,
+  Download,
   FolderPlus,
   Keyboard,
   LayoutGrid,
@@ -29,6 +30,7 @@ import {
 } from "react-aria-components";
 import type { Workspace } from "../api/gen";
 import { listBoardsOptions } from "../api/gen/@tanstack/react-query.gen";
+import { getInstallMode, installMirro, subscribeInstall } from "../lib/install";
 import { MOD } from "../lib/keys";
 import { listRecent, subscribeRecent } from "../lib/recent";
 import { setTheme } from "../lib/theme";
@@ -189,6 +191,8 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
   const { registry, setShortcutsOpen } = usePalette();
   const pageActions = useSyncExternalStore(registry.subscribe, registry.get);
   const recent = useSyncExternalStore(subscribeRecent, listRecent);
+  const installable =
+    useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
   const { workspaces, boards, settled } = useBoardResults(query, signedIn);
   const newBoardIn = useNewBoardTarget(workspaces);
 
@@ -275,6 +279,16 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
             icon: Monitor,
             run: () => setTheme("system"),
           },
+          ...(installable
+            ? [
+                {
+                  id: "install",
+                  name: "Install Mirro",
+                  icon: Download,
+                  run: installMirro,
+                },
+              ]
+            : []),
           {
             id: "shortcuts",
             name: "Show keyboard shortcuts",

@@ -12,13 +12,13 @@ describe("Toasts", () => {
   it("runs the action once and closes the toast", async () => {
     const onAction = vi.fn();
     render(<Toasts />);
-    act(() =>
+    act(() => {
       showToast({
         title: "Board deleted",
         tone: "success",
         action: { label: "Undo", onAction },
-      }),
-    );
+      });
+    });
     expect(await axeViolations(document.body)).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onAction).toHaveBeenCalledTimes(1);
@@ -38,7 +38,9 @@ describe("Toasts", () => {
 
   it("shows a toast without an action only with its close button", () => {
     render(<Toasts />);
-    act(() => showToast({ title: "Version restored" }));
+    act(() => {
+      showToast({ title: "Version restored" });
+    });
     expect(screen.getByText("Version restored")).toBeVisible();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(

@@ -44,15 +44,15 @@ export default defineConfig(({ isPreview }) => ({
               },
             ],
           },
-          workbox: {
+          strategies: "injectManifest",
+          srcDir: "src",
+          filename: "sw.ts",
+          injectManifest: {
             globPatterns: [
               "**/*.{js,css,html,woff2,svg,png,ico,jpg,webp,avif}",
             ],
             // The share images are for crawlers.
             globIgnores: ["og-image.*"],
-            navigateFallback: "/index.html",
-            navigateFallbackDenylist: [/^\/api\//],
-            cleanupOutdatedCaches: true,
           },
         }),
       ],

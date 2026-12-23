@@ -1,12 +1,13 @@
 import {
   Contrast,
+  Download,
   Keyboard,
   LogOut,
   Palette,
   Settings,
   UserPen,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MenuTrigger } from "react-aria-components";
 import type { User } from "../../api/gen";
 import {
@@ -15,6 +16,11 @@ import {
   useThemeChoices,
   type ThemeChoice,
 } from "../../lib/theme";
+import {
+  getInstallMode,
+  installMirro,
+  subscribeInstall,
+} from "../../lib/install";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection, SubmenuTrigger } from "../../ui/Menu";
@@ -45,10 +51,12 @@ type AccountMenuProps = {
   trigger?: "avatar" | "settings";
 };
 
-/** The header control for profile, theme, contrast, shortcuts, and sign out. */
+/** The header control for profile, theme, contrast, install, shortcuts, and sign out. */
 export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
   const { setShortcutsOpen } = usePalette();
   const { theme, more } = useThemeChoices();
+  const installable =
+    useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
   const [editing, setEditing] = useState(false);
 
   return (
@@ -83,6 +91,7 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
             onAction={(key) => {
               if (key === "profile") setEditing(true);
               else if (key === "shortcuts") setShortcutsOpen(true);
+              else if (key === "install") installMirro();
               // The local session ends even when the server call fails, so the failure needs no message.
               else if (key === "sign-out")
                 void session.signOut().catch(() => undefined);
@@ -136,6 +145,12 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
               </MenuItem>
             </MenuSection>
             <MenuSection aria-label="Help and sign out">
+              {installable ? (
+                <MenuItem id="install" textValue="Install Mirro">
+                  <Download aria-hidden size={16} />
+                  Install Mirro
+                </MenuItem>
+              ) : null}
               <MenuItem id="shortcuts" textValue="Keyboard shortcuts">
                 <Keyboard aria-hidden size={16} />
                 Keyboard shortcuts

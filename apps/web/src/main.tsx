@@ -9,12 +9,15 @@ import { createQueryClient } from "./app/queryClient";
 import { createAppRouter } from "./app/router";
 import { watchForUpdates } from "./app/updates";
 import { syncPreferences } from "./features/auth/preferences";
+import { captureInstall } from "./lib/install";
 import { startTheme } from "./lib/theme";
 
 configureClient();
 startTheme();
 syncPreferences();
 watchForUpdates();
+// The browser can offer the install soon after the page loads, before the first render.
+captureInstall();
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 
