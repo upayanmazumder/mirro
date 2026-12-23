@@ -90,14 +90,24 @@ test("the service worker serves the app shell offline and caches no API data", a
   await context.setOffline(false);
 });
 
-test("the install toast opens the browser dialog and stays away after it closes", async ({
+test("the install toast shows on signed-in pages, opens the browser dialog and stays away after it closes", async ({
   browser,
 }) => {
   // The test fires its own install event, so a real one from Chromium cannot take its place.
-  const context = await browser.newContext({ serviceWorkers: "block" });
-  const page = await context.newPage();
-  await page.goto("/login");
-  await appReady(page);
+  const visitor = await browser.newContext({ serviceWorkers: "block" });
+  const signedOut = await visitor.newPage();
+  await signedOut.goto("/login");
+  await appReady(signedOut);
+  await offerInstall(signedOut);
+  // Signed-out pages offer no install toast.
+  await signedOut.waitForTimeout(500);
+  await expect(signedOut.getByText("Install Mirro")).toHaveCount(0);
+
+  const { page } = await person(browser, "Uma", { serviceWorkers: "block" });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Account" }).first(),
+  ).toBeVisible();
   await offerInstall(page);
   await page.getByRole("button", { name: "Install", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute(
@@ -107,7 +117,9 @@ test("the install toast opens the browser dialog and stays away after it closes"
   await expect(page.getByText("Install Mirro")).toHaveCount(0);
 
   await page.reload();
-  await appReady(page);
+  await expect(
+    page.getByRole("button", { name: "Account" }).first(),
+  ).toBeVisible();
   await offerInstall(page);
   // The quiet period keeps the toast away, so only the menu entries offer the install.
   await page.waitForTimeout(500);
@@ -139,13 +151,20 @@ test("the account menu and the command palette offer Install Mirro", async ({
   );
 });
 
-test("iPhone and iPad get the Share menu steps", async ({ browser }) => {
-  const context = await browser.newContext({
-    userAgent: IPHONE,
-    serviceWorkers: "block",
-  });
-  const page = await context.newPage();
-  await page.goto("/login");
+test("iPhone and iPad get the Share menu steps on signed-in pages", async ({
+  browser,
+}) => {
+  const iphone = { userAgent: IPHONE, serviceWorkers: "block" } as const;
+  const visitor = await (await browser.newContext(iphone)).newPage();
+  await visitor.goto("/welcome");
+  await appReady(visitor);
+  await visitor.waitForTimeout(500);
+  await expect(
+    visitor.getByText("Tap Share, then Add to Home Screen."),
+  ).toHaveCount(0);
+
+  const { page } = await person(browser, "Ivy", iphone);
+  await page.goto("/");
   await expect(
     page.getByText("Tap Share, then Add to Home Screen."),
   ).toBeVisible();

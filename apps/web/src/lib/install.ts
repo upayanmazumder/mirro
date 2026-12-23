@@ -39,10 +39,7 @@ function apple(): boolean {
   );
 }
 
-/**
- * Keeps the install event for later. It runs before the first render,
- * because the browser can fire the event soon after the page loads.
- */
+/** Keeps the install event for later, so the toast and the menu entries can open the dialog. */
 export function captureInstall(): void {
   window.addEventListener("beforeinstallprompt", (event) => {
     // Without this call the browser shows its own banner, and the app cannot show the prompt later.

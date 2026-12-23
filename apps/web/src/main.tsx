@@ -7,12 +7,13 @@ import { configureClient } from "./api/client";
 import { App } from "./app/providers";
 import { createQueryClient } from "./app/queryClient";
 import { createAppRouter } from "./app/router";
-import { watchForInstall } from "./app/install";
 import { watchForUpdates } from "./app/updates";
+import { captureInstall } from "./lib/install";
 
 configureClient();
 watchForUpdates();
-watchForInstall();
+// The browser can offer the install soon after the page loads, before the first render.
+captureInstall();
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 

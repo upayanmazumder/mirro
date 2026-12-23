@@ -1,6 +1,6 @@
+import { useEffect } from "react";
 import {
   MANUAL_HINT,
-  captureInstall,
   getInstallMode,
   promptInstall,
   subscribeInstall,
@@ -29,34 +29,54 @@ function rememberDismissal(): void {
   }
 }
 
+let key: string | null = null;
+let dismissed = false;
+
+/** Closes the toast without counting it as a dismissal, as when the person leaves the signed-in pages. */
+function hide(): void {
+  const open = key;
+  key = null;
+  if (open !== null) toasts.close(open);
+}
+
+function offer(): void {
+  const mode = getInstallMode();
+  if (mode === "none") {
+    hide();
+    return;
+  }
+  if (key !== null || dismissed || recentlyDismissed()) return;
+  key = showToast({
+    title: "Install Mirro",
+    description:
+      mode === "manual"
+        ? MANUAL_HINT
+        : "Open Mirro from your home screen or dock, like other apps.",
+    ...(mode === "prompt"
+      ? { action: { label: "Install", onAction: () => void promptInstall() } }
+      : {}),
+    persistent: true,
+    onClose: () => {
+      if (key === null) return;
+      key = null;
+      dismissed = true;
+      rememberDismissal();
+    },
+  });
+}
+
 /**
- * Offers to install Mirro once per visit, in a toast with an Install button.
+ * Offers to install Mirro in a toast with an Install button, on signed-in pages only.
  * iPhone and iPad get the Share menu steps instead. The account menu and the
  * command palette keep an "Install Mirro" entry for later.
  */
-export function watchForInstall(): void {
-  captureInstall();
-  let key: string | null = null;
-  const show = () => {
-    const mode = getInstallMode();
-    if (mode === "none") {
-      if (key !== null) toasts.close(key);
-      return;
-    }
-    if (key !== null || recentlyDismissed()) return;
-    key = showToast({
-      title: "Install Mirro",
-      description:
-        mode === "manual"
-          ? MANUAL_HINT
-          : "Open Mirro from your home screen or dock, like other apps.",
-      ...(mode === "prompt"
-        ? { action: { label: "Install", onAction: () => void promptInstall() } }
-        : {}),
-      persistent: true,
-      onClose: rememberDismissal,
-    });
-  };
-  subscribeInstall(show);
-  show();
+export function useInstallOffer(): void {
+  useEffect(() => {
+    offer();
+    const stop = subscribeInstall(offer);
+    return () => {
+      stop();
+      hide();
+    };
+  }, []);
 }
