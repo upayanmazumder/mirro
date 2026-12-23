@@ -5,8 +5,10 @@ import wave
 from collections.abc import Iterable
 from dataclasses import dataclass
 from io import BytesIO
+from pathlib import Path
 
 import av
+import faster_whisper  # pyright: ignore[reportMissingTypeStubs]  # faster-whisper ships no type stubs.
 import numpy as np
 import pytest
 from faster_whisper.audio import decode_audio  # pyright: ignore[reportMissingTypeStubs]  # faster-whisper ships no type stubs.
@@ -194,3 +196,56 @@ def test_decoder_stops_at_the_sample_cap_when_the_header_is_within_limits(
     monkeypatch.setattr(audio_module, "MAX_SAMPLES", SAMPLE_RATE)
     with pytest.raises(AudioTooLong):
         decode_limited(wav_bytes(3))
+
+
+def recording_whisper_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[tuple[tuple[object, ...], dict[str, object]]]:
+    calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+    class RecordingWhisperModel:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            calls.append((args, kwargs))
+
+    monkeypatch.setattr(faster_whisper, "WhisperModel", RecordingWhisperModel)
+    return calls
+
+
+def test_whisper_loads_the_bundled_model_without_the_network(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = recording_whisper_model(monkeypatch)
+    (tmp_path / "model-name").write_text("base.en\n")
+    WhisperTranscriber("base.en", "/models", bundled_dir=tmp_path)._load_model()  # pyright: ignore[reportPrivateUsage]  # The lazy load is private; a job would trigger it.
+    assert calls == [
+        (
+            (str(tmp_path),),
+            {
+                "device": "cpu",
+                "compute_type": "int8",
+                "cpu_threads": 2,
+                "local_files_only": True,
+            },
+        )
+    ]
+
+
+@pytest.mark.parametrize("marker", [None, "small.en"])
+def test_whisper_downloads_a_model_the_image_does_not_bundle(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, marker: str | None
+) -> None:
+    calls = recording_whisper_model(monkeypatch)
+    if marker is not None:
+        (tmp_path / "model-name").write_text(marker)
+    WhisperTranscriber("base.en", "/models", bundled_dir=tmp_path)._load_model()  # pyright: ignore[reportPrivateUsage]  # The lazy load is private; a job would trigger it.
+    assert calls == [
+        (
+            ("base.en",),
+            {
+                "device": "cpu",
+                "compute_type": "int8",
+                "cpu_threads": 2,
+                "download_root": "/models",
+            },
+        )
+    ]

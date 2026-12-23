@@ -26,6 +26,12 @@ RUN mkdir -p /opt/models/fastembed \
     && python -c "import sys; from fastembed import TextEmbedding; TextEmbedding(model_name=sys.argv[1], cache_dir='/opt/models/fastembed')" "$EMBEDDING_MODEL" \
     && printf '%s\n' "$EMBEDDING_MODEL" > /opt/models/fastembed/model-name \
     && chmod -R a+rX /opt/models
+# The default Whisper model ships in the image for the same reason as the embedding model.
+# It has its own layer, so changing one model does not download the other again.
+ARG WHISPER_MODEL=base.en
+RUN python -c "import sys; from faster_whisper import download_model; download_model(sys.argv[1], output_dir='/opt/models/whisper')" "$WHISPER_MODEL" \
+    && printf '%s\n' "$WHISPER_MODEL" > /opt/models/whisper/model-name \
+    && chmod -R a+rX /opt/models
 COPY --chmod=u=rwX,go=rX services/ai-worker/src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
