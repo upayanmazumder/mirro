@@ -33,6 +33,7 @@ import {
   getConfig,
   getLiveness,
   getMe,
+  getMyPreferences,
   getReadiness,
   getVersionObjects,
   getWorkspace,
@@ -51,6 +52,7 @@ import {
   logout,
   type Options,
   putBoardPreview,
+  putMyPreferences,
   readNotifications,
   refresh,
   removeBoardMember,
@@ -144,6 +146,9 @@ import type {
   GetMeData,
   GetMeError,
   GetMeResponse,
+  GetMyPreferencesData,
+  GetMyPreferencesError,
+  GetMyPreferencesResponse,
   GetReadinessData,
   GetReadinessError,
   GetReadinessResponse,
@@ -195,6 +200,9 @@ import type {
   PutBoardPreviewData,
   PutBoardPreviewError,
   PutBoardPreviewResponse,
+  PutMyPreferencesData,
+  PutMyPreferencesError,
+  PutMyPreferencesResponse,
   ReadNotificationsData,
   ReadNotificationsError,
   ReadNotificationsResponse,
@@ -586,6 +594,61 @@ export const updateMeMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateMe({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMyPreferencesQueryKey = (
+  options?: Options<GetMyPreferencesData>,
+) => createQueryKey("getMyPreferences", options);
+
+/**
+ * Get your display preferences
+ */
+export const getMyPreferencesOptions = (
+  options?: Options<GetMyPreferencesData>,
+) =>
+  queryOptions<
+    GetMyPreferencesResponse,
+    GetMyPreferencesError,
+    GetMyPreferencesResponse,
+    ReturnType<typeof getMyPreferencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMyPreferences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMyPreferencesQueryKey(options),
+  });
+
+/**
+ * Save your display preferences
+ */
+export const putMyPreferencesMutation = (
+  options?: Partial<Options<PutMyPreferencesData>>,
+): UseMutationOptions<
+  PutMyPreferencesResponse,
+  PutMyPreferencesError,
+  Options<PutMyPreferencesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutMyPreferencesResponse,
+    PutMyPreferencesError,
+    Options<PutMyPreferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putMyPreferences({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -62,6 +62,8 @@ paths:
     $ref: ./paths/auth_github_callback.yaml
   /api/me:
     $ref: ./paths/me.yaml
+  /api/me/preferences:
+    $ref: ./paths/me-preferences.yaml
   /api/workspaces:
     $ref: ./paths/workspaces.yaml
   /api/workspaces/{workspace_id}:

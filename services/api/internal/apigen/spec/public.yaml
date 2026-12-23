@@ -382,6 +382,53 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "500":
           $ref: "#/components/responses/Internal"
+  /api/me/preferences:
+    get:
+      operationId: getMyPreferences
+      summary: Get your display preferences
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Your display preferences. A person who never saved any gets the defaults.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
+    put:
+      operationId: putMyPreferences
+      summary: Save your display preferences
+      tags:
+        - auth
+      x-consumers:
+        - web
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesInput"
+      responses:
+        "200":
+          description: Saved display preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
   /api/workspaces:
     get:
       operationId: listWorkspaces
@@ -2730,6 +2777,54 @@ components:
           description: An HTTPS photo URL, or null to clear the photo.
           x-go-type: json.RawMessage
           x-go-type-skip-optional-pointer: true
+    Preferences:
+      type: object
+      description: The look that follows a signed-in person to every device.
+      required:
+        - theme
+        - contrast
+        - saved
+      additionalProperties: false
+      properties:
+        theme:
+          type: string
+          enum:
+            - system
+            - light
+            - dark
+          description: The color theme. System follows the device setting.
+        contrast:
+          type: string
+          enum:
+            - system
+            - normal
+            - more
+          description: The contrast level. System follows the device setting.
+        saved:
+          type: boolean
+          description: True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+    PreferencesInput:
+      type: object
+      description: The look to save to the account.
+      required:
+        - theme
+        - contrast
+      additionalProperties: false
+      properties:
+        theme:
+          type: string
+          enum:
+            - system
+            - light
+            - dark
+          description: The color theme. System follows the device setting.
+        contrast:
+          type: string
+          enum:
+            - system
+            - normal
+            - more
+          description: The contrast level. System follows the device setting.
     Role:
       enum:
         - owner

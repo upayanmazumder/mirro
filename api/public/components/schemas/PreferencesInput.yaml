@@ -1,0 +1,13 @@
+type: object
+description: The look to save to the account.
+required: [theme, contrast]
+additionalProperties: false
+properties:
+  theme:
+    type: string
+    enum: [system, light, dark]
+    description: The color theme. System follows the device setting.
+  contrast:
+    type: string
+    enum: [system, normal, more]
+    description: The contrast level. System follows the device setting.

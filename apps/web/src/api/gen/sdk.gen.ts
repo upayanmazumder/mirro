@@ -82,6 +82,9 @@ import type {
   GetMeData,
   GetMeErrors,
   GetMeResponses,
+  GetMyPreferencesData,
+  GetMyPreferencesErrors,
+  GetMyPreferencesResponses,
   GetReadinessData,
   GetReadinessErrors,
   GetReadinessResponses,
@@ -133,6 +136,9 @@ import type {
   PutBoardPreviewData,
   PutBoardPreviewErrors,
   PutBoardPreviewResponses,
+  PutMyPreferencesData,
+  PutMyPreferencesErrors,
+  PutMyPreferencesResponses,
   ReadNotificationsData,
   ReadNotificationsErrors,
   ReadNotificationsResponses,
@@ -251,6 +257,7 @@ import {
   zGetConfigResponse,
   zGetLivenessResponse,
   zGetMeResponse,
+  zGetMyPreferencesResponse,
   zGetReadinessResponse,
   zGetVersionObjectsPath,
   zGetVersionObjectsResponse,
@@ -290,6 +297,8 @@ import {
   zPutBoardPreviewBody,
   zPutBoardPreviewPath,
   zPutBoardPreviewResponse,
+  zPutMyPreferencesBody,
+  zPutMyPreferencesResponse,
   zReadNotificationsBody,
   zReadNotificationsResponse,
   zRefreshResponse,
@@ -656,6 +665,70 @@ export const updateMe = <ThrowOnError extends boolean = false>(
     responseValidator: async (data) => await zUpdateMeResponse.parseAsync(data),
     security: [{ scheme: "bearer", type: "http" }],
     url: "/api/me",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get your display preferences
+ */
+export const getMyPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetMyPreferencesData, ThrowOnError>,
+): RequestResult<
+  GetMyPreferencesResponses,
+  GetMyPreferencesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetMyPreferencesResponses,
+    GetMyPreferencesErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.optional(z.never()),
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zGetMyPreferencesResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/me/preferences",
+    ...options,
+  });
+
+/**
+ * Save your display preferences
+ */
+export const putMyPreferences = <ThrowOnError extends boolean = false>(
+  options: Options<PutMyPreferencesData, ThrowOnError>,
+): RequestResult<
+  PutMyPreferencesResponses,
+  PutMyPreferencesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    PutMyPreferencesResponses,
+    PutMyPreferencesErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: zPutMyPreferencesBody,
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zPutMyPreferencesResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/me/preferences",
     ...options,
     headers: {
       "Content-Type": "application/json",

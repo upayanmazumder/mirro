@@ -116,3 +116,33 @@ func TestProfileRoutes(t *testing.T) {
 		t.Fatal("profile updated another user")
 	}
 }
+
+func TestPreferenceRoutes(t *testing.T) {
+	f := newRedesignFixture(t)
+	read := func(role string) apigen.Preferences {
+		t.Helper()
+		response := request(t, f.public, "GET", "/api/me/preferences", role, "")
+		requireStatus(t, response, 200)
+		var preferences apigen.Preferences
+		if err := json.Unmarshal(response.Body.Bytes(), &preferences); err != nil {
+			t.Fatal(err)
+		}
+		return preferences
+	}
+	if got := read("owner"); got.Theme != "system" || got.Contrast != "system" || got.Saved {
+		t.Fatalf("defaults=%+v", got)
+	}
+	requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "owner", `{"theme":"dark","contrast":"more"}`), 200)
+	requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "owner", `{"theme":"light","contrast":"more"}`), 200)
+	if got := read("owner"); got.Theme != "light" || got.Contrast != "more" || !got.Saved {
+		t.Fatalf("saved=%+v", got)
+	}
+	if got := read("viewer"); got.Theme != "system" || got.Contrast != "system" || got.Saved {
+		t.Fatalf("other person=%+v", got)
+	}
+	for _, body := range []string{`{"theme":"sepia","contrast":"more"}`, `{"theme":"dark","contrast":"less"}`, `{"theme":"dark"}`, `{}`} {
+		requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "owner", body), 422)
+	}
+	requireStatus(t, request(t, f.public, "GET", "/api/me/preferences", "", ""), 401)
+	requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "", `{"theme":"dark","contrast":"more"}`), 401)
+}

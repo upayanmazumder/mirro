@@ -204,6 +204,13 @@ type User struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+type UserPreference struct {
+	UserID    pgtype.UUID
+	Theme     string
+	Contrast  string
+	UpdatedAt pgtype.Timestamptz
+}
+
 type Workspace struct {
 	ID        pgtype.UUID
 	Name      string

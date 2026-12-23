@@ -1,6 +1,6 @@
 import type { BoardObject, ShapeObject, Template } from "@mirro/board-model";
 import { useEffect, useRef } from "react";
-import { subscribeTheme } from "../../lib/theme";
+import { themeStore } from "../../lib/theme";
 import { readTheme } from "./draw";
 import { exportArea, fitToRatio } from "./export/area";
 import { paintBoard } from "./export/png";
@@ -70,7 +70,7 @@ export function BoardThumbnail({
     paint();
     // Text needs the board font, which may still be loading.
     void document.fonts.ready.then(paint);
-    return subscribeTheme(paint);
+    return themeStore.subscribe(paint);
   }, [objects, width, height]);
 
   return (

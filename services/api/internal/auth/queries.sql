@@ -93,3 +93,13 @@ UPDATE users
 SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
 WHERE id = $1
 RETURNING *;
+
+-- name: GetUserPreferences :one
+SELECT * FROM user_preferences WHERE user_id = $1;
+
+-- name: UpsertUserPreferences :one
+INSERT INTO user_preferences (user_id, theme, contrast)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE
+SET theme = EXCLUDED.theme, contrast = EXCLUDED.contrast, updated_at = now()
+RETURNING *;

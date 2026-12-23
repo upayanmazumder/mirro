@@ -6,8 +6,14 @@
     var theme = localStorage.getItem("mirro.theme");
     root.dataset.theme =
       theme === "light" || theme === "dark" ? theme : "system";
+    var contrast = localStorage.getItem("mirro.contrast");
+    // Contrast follows the device until the person picks a level.
     root.dataset.contrast =
-      localStorage.getItem("mirro.contrast") === "more" ? "more" : "normal";
+      contrast === "more" || contrast === "normal"
+        ? contrast
+        : matchMedia("(prefers-contrast: more)").matches
+          ? "more"
+          : "normal";
   } catch {
     root.dataset.theme = "system";
     root.dataset.contrast = "normal";
