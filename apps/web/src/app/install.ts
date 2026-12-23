@@ -53,7 +53,17 @@ function offer(): void {
         ? MANUAL_HINT
         : "Open Mirro from your home screen or dock, like other apps.",
     ...(mode === "prompt"
-      ? { action: { label: "Install", onAction: () => void promptInstall() } }
+      ? {
+          action: {
+            label: "Install",
+            // The dialog ends the install event, and the toast then closes without a dismissal, so the press counts here.
+            onAction: () => {
+              dismissed = true;
+              rememberDismissal();
+              void promptInstall();
+            },
+          },
+        }
       : {}),
     persistent: true,
     onClose: () => {
