@@ -484,7 +484,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       MIRRO_LLM_PROVIDER: fixture
       MIRRO_EVAL_HOOKS_ENABLED: "true"
