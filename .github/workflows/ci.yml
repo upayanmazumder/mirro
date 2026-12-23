@@ -449,10 +449,10 @@ jobs:
       - if: failure()
         name: Show cluster state
         run: |
-          mise exec -- kubectl --context k3d-mirro -n mirro get pods,pvc,events || true
-          mise exec -- kubectl --context k3d-mirro describe nodes || true
+          mise exec kubectl -- kubectl --context k3d-mirro -n mirro get pods,pvc,events || true
+          mise exec kubectl -- kubectl --context k3d-mirro describe nodes || true
       - if: always()
-        run: mise exec -- k3d cluster delete mirro
+        run: mise exec k3d -- k3d cluster delete mirro
 
   e2e:
     needs: [changes, web, api, sync, worker]
