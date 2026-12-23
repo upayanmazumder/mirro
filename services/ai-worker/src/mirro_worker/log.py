@@ -11,9 +11,15 @@ LEVELS = {
     "error": logging.ERROR,
 }
 
+NOISY_LOGGERS = ("httpx", "httpcore")
+
 
 def configure_logging(level: str) -> None:
     logging.basicConfig(level=LEVELS.get(level, logging.INFO), format="%(message)s")
+    # httpx logs one plain-text INFO line per request, including every readiness probe.
+    # Warnings and errors still pass.
+    for name in NOISY_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
     structlog.configure(
         processors=[
             structlog.processors.add_log_level,
