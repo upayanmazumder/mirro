@@ -155,6 +155,26 @@
     text-wrap: balance;
   }
 
+  /* Tailwind's preflight resets buttons to the arrow cursor. Enabled controls get the pointer back. Disabled ones keep the arrow. */
+  :where(
+    button,
+    summary,
+    select,
+    a[href],
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    label:has(input[type="checkbox"], input[type="radio"])
+  ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+
   :focus-visible,
   [data-focus-visible] {
     outline: 2px solid var(--color-accent);

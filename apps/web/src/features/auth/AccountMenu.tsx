@@ -1,4 +1,11 @@
-import { Contrast, Keyboard, LogOut, Palette, UserPen } from "lucide-react";
+import {
+  Contrast,
+  Keyboard,
+  LogOut,
+  Palette,
+  Settings,
+  UserPen,
+} from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { MenuTrigger } from "react-aria-components";
 import type { User } from "../../api/gen";
@@ -14,6 +21,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection, SubmenuTrigger } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
+import { Tooltip } from "../../ui/Tooltip";
 import { lazyDialog } from "../../lib/lazyDialog";
 import { usePalette } from "../palette/PaletteProvider";
 import { session } from "./session";
@@ -30,8 +38,17 @@ const themes: { id: ThemeChoice; name: string }[] = [
 
 const CONTRAST = "contrast";
 
-/** The avatar button at the end of the header: profile, theme, contrast, shortcuts, and sign out. */
-export function AccountMenu({ user }: { user: User }) {
+type AccountMenuProps = {
+  user: User;
+  /**
+   * What opens the menu. A board header already shows the user's avatar in the people list,
+   * so it uses a quiet gear button.
+   */
+  trigger?: "avatar" | "settings";
+};
+
+/** The header control for profile, theme, contrast, shortcuts, and sign out. */
+export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
   const { setShortcutsOpen } = usePalette();
   const theme = useSyncExternalStore(subscribeTheme, getTheme);
   const contrast = useSyncExternalStore(subscribeTheme, getContrast);
@@ -40,14 +57,22 @@ export function AccountMenu({ user }: { user: User }) {
   return (
     <>
       <MenuTrigger>
-        <Button
-          variant="quiet"
-          isIconOnly
-          aria-label="Account"
-          className="rounded-full"
-        >
-          <Avatar user={user} />
-        </Button>
+        {trigger === "settings" ? (
+          <Tooltip label="Settings" placement="bottom">
+            <Button variant="quiet" isIconOnly aria-label="Settings">
+              <Settings aria-hidden size={20} />
+            </Button>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="quiet"
+            isIconOnly
+            aria-label="Account"
+            className="rounded-full"
+          >
+            <Avatar user={user} />
+          </Button>
+        )}
         <Popover placement="bottom end" className="w-72">
           <div className="border-line flex items-center gap-3 border-b px-4 py-3">
             <Avatar user={user} size={40} />

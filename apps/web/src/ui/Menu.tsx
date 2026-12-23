@@ -34,7 +34,7 @@ export function MenuItem<T extends object>({
       textValue={
         textValue ?? (typeof children === "string" ? children : undefined)
       }
-      className="rounded-control text-ink focused:bg-line/60 open:bg-line/60 focus-visible:ring-accent flex min-h-10 cursor-default items-center gap-2 px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 pointer-coarse:min-h-11"
+      className="rounded-control text-ink focused:bg-line/60 open:bg-line/60 focus-visible:ring-accent flex min-h-10 items-center gap-2 px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 pointer-coarse:min-h-11"
     >
       {({ isSelected, selectionMode, hasSubmenu }) => (
         <>
