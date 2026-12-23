@@ -18,6 +18,14 @@ WORKDIR /src
 COPY services/ai-worker/pyproject.toml services/ai-worker/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
+# The default embedding model ships in the image, so a cluster job never downloads it.
+# The runtime cache at /models starts empty on every start. The layer sits before the source
+# copy, so a source change does not download the model again.
+ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+RUN mkdir -p /opt/models/fastembed \
+    && python -c "import sys; from fastembed import TextEmbedding; TextEmbedding(model_name=sys.argv[1], cache_dir='/opt/models/fastembed')" "$EMBEDDING_MODEL" \
+    && printf '%s\n' "$EMBEDDING_MODEL" > /opt/models/fastembed/model-name \
+    && chmod -R a+rX /opt/models
 COPY --chmod=u=rwX,go=rX services/ai-worker/src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
