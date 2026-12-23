@@ -179,6 +179,9 @@ func TestPushRoutes(t *testing.T) {
 		if err = relay.Drain(t.Context()); err != nil {
 			t.Fatal(err)
 		}
+		if err = relay.DrainPush(t.Context()); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	notify()

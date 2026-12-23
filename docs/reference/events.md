@@ -57,7 +57,10 @@ The relay:
 2. Claims up to 100 pending rows with `FOR UPDATE SKIP LOCKED`.
 3. Calls `PUBLISH` or `XADD` with a five-second timeout.
 4. Sets `published_at` on success. On failure it increments `attempts`, records `last_error`, and retries with backoff from 100 ms up to 5 s.
-5. Sends `webpush` rows to every device of the person with a 30-second timeout. A 404 or 410 deletes the subscription. A `webpush` row stops after five failed attempts.
+
+A second loop sends `webpush` rows apart from the events, so a slow push service never delays them.
+It claims up to four rows, sends them at the same time to every device of each person, and allows 30 seconds for each row.
+A 404 or 410 deletes the subscription. A `webpush` row stops after five failed attempts.
 
 Every API replica can run the relay safely because of `SKIP LOCKED`.
 Consumers must tolerate duplicates. Events trigger UI refetches, and the worker treats a 409 on `start` as an acknowledgement.
