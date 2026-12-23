@@ -6,7 +6,7 @@ import {
   PRESENCE_INTERVAL_MS,
   VIEW_INTERVAL_MS,
 } from "./localPresence";
-import { colorFor, parsePresence } from "./state";
+import { parsePresence } from "./state";
 
 const user = { id: "u1", name: "Asha", color: "#2F5FD0" };
 
@@ -41,13 +41,6 @@ describe("parsePresence", () => {
     expect(parsePresence(null)).toBeNull();
     expect(parsePresence({ user: { ...user, color: "red" } })).toBeNull();
     expect(parsePresence({ user: { id: "u1" } })).toBeNull();
-  });
-});
-
-describe("colorFor", () => {
-  it("gives each user one stable color", () => {
-    expect(colorFor("u1")).toBe(colorFor("u1"));
-    expect(colorFor("u1")).toMatch(/^#[0-9A-F]{6}$/);
   });
 });
 

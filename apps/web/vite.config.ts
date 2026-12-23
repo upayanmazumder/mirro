@@ -51,8 +51,8 @@ export default defineConfig(({ isPreview }) => ({
             globPatterns: [
               "**/*.{js,css,html,woff2,svg,png,ico,jpg,webp,avif}",
             ],
-            // Landing screenshots load on the welcome page only. The share images are for crawlers.
-            globIgnores: ["landing/**", "og-image.*"],
+            // The share images are for crawlers.
+            globIgnores: ["og-image.*"],
           },
         }),
       ],

@@ -9,7 +9,6 @@ export const env = createEnv({
   server: {
     VITE_API_PROXY: z._default(z.url(), "http://localhost:8080"),
     E2E_BASE_URL: z._default(z.url(), "http://localhost:5173"),
-    MIRRO_DEMO_PASSWORD: z._default(z.string(), "mirro-demo-2026"),
     CI: z.optional(z.stringbool()),
   },
   runtimeEnv: process.env,

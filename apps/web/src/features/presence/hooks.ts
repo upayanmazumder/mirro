@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Awareness } from "y-protocols/awareness";
 import type * as Y from "yjs";
+import { colorFor } from "../../lib/cursorColors";
 import { createLocalPresence, type LocalPresence } from "./localPresence";
-import { colorFor, peersOf, type Peer } from "./state";
+import { peersOf, type Peer } from "./state";
 
 const snapshots = new WeakMap<Awareness, Peer[]>();
 
