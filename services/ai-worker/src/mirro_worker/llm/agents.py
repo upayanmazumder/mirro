@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal, Protocol
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from pydantic_ai import Agent
+from pydantic_ai import Agent, NativeOutput
 from pydantic_ai.exceptions import (
     ContentFilterError,
     ModelAPIError,
@@ -149,13 +149,13 @@ SAFETY_PREFIX = (
 )
 
 
-def build_agent_set(model: Model) -> AgentSet:
+def build_agent_set(model: Model, *, native_output: bool = False) -> AgentSet:
     settings = ModelSettings(timeout=AGENT_TIMEOUT_SECONDS)
 
     def make(prompt: str, output_type: Any, marker: str) -> Agent[None, Any]:
         return Agent(
             model,
-            output_type=output_type,
+            output_type=NativeOutput(output_type) if native_output else output_type,
             system_prompt=f"{SAFETY_PREFIX}[mirro:{marker}] {prompt}",
             retries=1,
             model_settings=settings,
