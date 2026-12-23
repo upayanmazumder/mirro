@@ -26,12 +26,14 @@ RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS build
 COPY --from=planner /src/recipe.json recipe.json
+# The pinned toolchain installs inside the cached dependency layer, not on every source change.
+COPY rust-toolchain.toml ./
 # build.rs compiles the protobuf contract, so the dependency step needs it too.
 COPY proto ./proto
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     cargo chef cook --locked --release -p mirro-sync --recipe-path recipe.json
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY Cargo.toml Cargo.lock ./
 COPY services/sync ./services/sync
 COPY tools/loadgen ./tools/loadgen
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
