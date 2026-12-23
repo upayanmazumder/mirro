@@ -419,7 +419,8 @@ jobs:
       - name: Start the k3d cluster
         # The cluster boots while the images build. The next step waits for it.
         run: |
-          setsid make k8s-cluster >/tmp/k3d-cluster.log 2>&1 &
+          rm -f /tmp/k3d-cluster.rc
+          setsid bash -c 'make k8s-cluster; echo $? > /tmp/k3d-cluster.rc' >/tmp/k3d-cluster.log 2>&1 &
           echo $! > /tmp/k3d-cluster.pid
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the service images
@@ -434,11 +435,15 @@ jobs:
           set: |
             api.cache-from=type=gha,scope=api
             sync.cache-from=type=gha,scope=sync
-            ai-worker.cache-from=type=gha,scope=worker
+            ai-worker.cache-from=type=gha,scope=ai-worker
       - name: Wait for the k3d cluster
         run: |
           tail --pid="$(cat /tmp/k3d-cluster.pid)" -f /dev/null
           cat /tmp/k3d-cluster.log
+          if [ "$(cat /tmp/k3d-cluster.rc)" != 0 ]; then
+            echo "k3d cluster create failed" >&2
+            exit 1
+          fi
           mise exec k3d kubectl -- kubectl --context k3d-mirro wait node --all --for=condition=Ready --timeout=120s
       - name: Install the local stack
         run: make k8s-deploy
