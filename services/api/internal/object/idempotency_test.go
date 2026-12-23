@@ -3,6 +3,7 @@ package object_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
+	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/idempotency"
 )
@@ -36,8 +38,12 @@ func idempotentHandler(f *fixture, owner, boardID uuid.UUID) http.Handler {
 	})
 	return idempotency.NewMiddleware(f.pool, slog.New(slog.DiscardHandler), func(context.Context) (uuid.UUID, bool) {
 		return owner, true
-	}, func(w http.ResponseWriter, _ *http.Request, _ error) {
-		w.WriteHeader(http.StatusInternalServerError)
+	}, func(w http.ResponseWriter, _ *http.Request, err error) {
+		status := http.StatusInternalServerError
+		if domain, ok := errors.AsType[*apperr.Error](err); ok && apperr.Statuses[domain.Code] != 0 {
+			status = apperr.Statuses[domain.Code]
+		}
+		w.WriteHeader(status)
 	}).Wrap(mux)
 }
 
