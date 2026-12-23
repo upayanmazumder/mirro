@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import {
   MANUAL_HINT,
+  closeInstallToasts,
   getInstallMode,
   promptInstall,
+  showInstallToast,
   subscribeInstall,
 } from "../lib/install";
-import { showToast, toasts } from "../ui/Toasts";
 
 /** After someone closes the install toast, it stays away this long. */
 const QUIET_MS = 14 * 24 * 60 * 60 * 1000;
@@ -32,11 +33,10 @@ function rememberDismissal(): void {
 let key: string | null = null;
 let dismissed = false;
 
-/** Closes the toast without counting it as a dismissal, as when the person leaves the signed-in pages. */
+/** Closes the toast without counting it as a dismissal, as when the person leaves the signed-in pages. It also closes the hint that `installMirro` opens. */
 function hide(): void {
-  const open = key;
   key = null;
-  if (open !== null) toasts.close(open);
+  closeInstallToasts();
 }
 
 function offer(): void {
@@ -46,7 +46,7 @@ function offer(): void {
     return;
   }
   if (key !== null || dismissed || recentlyDismissed()) return;
-  key = showToast({
+  key = showInstallToast({
     title: "Install Mirro",
     description:
       mode === "manual"
