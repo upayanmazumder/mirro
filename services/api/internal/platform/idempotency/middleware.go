@@ -59,6 +59,9 @@ func (m *Middleware) Wrap(next http.Handler) http.Handler {
 		if !claimed {
 			status, response, resolveErr := Resolve(*entry, hash)
 			if resolveErr != nil {
+				if domain, isDomain := errors.AsType[*apperr.Error](resolveErr); isDomain && domain.Code == "idempotency_in_progress" {
+					w.Header().Set("Retry-After", "1")
+				}
 				m.writeErr(w, r, resolveErr)
 				return
 			}
@@ -66,12 +69,14 @@ func (m *Middleware) Wrap(next http.Handler) http.Handler {
 			return
 		}
 		recorder := &capture{ResponseWriter: w}
-		next.ServeHTTP(recorder, r)
+		m.serve(recorder, r, next, user, key)
 		status := recorder.status
 		if status == 0 {
 			status = http.StatusOK
 		}
-		if err = Complete(r.Context(), m.store, user, key, int16(status), recorder.body.Bytes()); err != nil {
+		// A client that hangs up cancels the request context. The claim still has to finish,
+		// or every retry with this key gets idempotency_in_progress for 24 hours.
+		if err = Complete(context.WithoutCancel(r.Context()), m.store, user, key, int16(status), recorder.body.Bytes()); err != nil {
 			m.logger.ErrorContext(r.Context(), "store idempotent response", slog.Any("error", err))
 		}
 		if status != http.StatusNoContent {
@@ -85,6 +90,20 @@ func (m *Middleware) Wrap(next http.Handler) http.Handler {
 			w.WriteHeader(status)
 		}
 	})
+}
+
+// serve runs the handler. A panic leaves the claim without a response, so it releases the
+// claim and lets the client retry with the same key.
+func (m *Middleware) serve(w http.ResponseWriter, r *http.Request, next http.Handler, user uuid.UUID, key string) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if err := Release(context.WithoutCancel(r.Context()), m.store, user, key); err != nil {
+				m.logger.ErrorContext(r.Context(), "release idempotency claim", slog.Any("error", err))
+			}
+			panic(recovered)
+		}
+	}()
+	next.ServeHTTP(w, r)
 }
 
 func fieldError(field, code string) *apperr.Error {
