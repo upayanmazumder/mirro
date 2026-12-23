@@ -75,3 +75,26 @@ func TestCritiqueThreadAuthorAndSharedUndo(t *testing.T) {
 		t.Fatalf("result=%+v threads=%d sync=%d", result, remaining, f.sync.calls)
 	}
 }
+
+// The worker's generated model rejects null for required arrays, so the check reads the encoded JSON.
+func TestInternalThreadEncodesRequiredArrays(t *testing.T) {
+	f := newFixture(t)
+	w := request(t, f.internal, "POST", "/internal/boards/"+f.board.String()+"/threads", "test-internal-token", `{"object_id":null,"anchor_x":10,"anchor_y":20,"body":"Add a retry boundary."}`)
+	if w.Code != 201 {
+		t.Fatalf("thread create: %d %s", w.Code, w.Body.String())
+	}
+	var thread struct {
+		Comments []map[string]json.RawMessage `json:"comments"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &thread); err != nil {
+		t.Fatal(err)
+	}
+	if len(thread.Comments) != 1 {
+		t.Fatalf("comments=%d body=%s", len(thread.Comments), w.Body.String())
+	}
+	for _, field := range []string{"reactions", "mentions"} {
+		if got := string(thread.Comments[0][field]); got != "[]" {
+			t.Fatalf("comment %s=%q, want []", field, got)
+		}
+	}
+}
