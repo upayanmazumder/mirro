@@ -21,12 +21,17 @@ Because the API and sync hosts are same-site with the web host, the `SameSite=St
 - SPA fallback `/(.*)` to `/index.html`.
 - Immutable one-year cache headers for `/assets/(.*)` and `no-cache` for `/index.html` and `/sw.js`.
 - Security headers: Content Security Policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and `Permissions-Policy`.
+- `git.deploymentEnabled` turns on deployments for `main` and turns them off for every other branch. Pull requests get no automatic preview, so they do not use the daily deployment quota that production needs.
 - `ignoreCommand` skips a build when a change touches none of `apps/web`, `packages`, `api/public`, or `catalog`.
 
 The CSP allows connections only to the API and sync origins.
 There are no Vercel Functions, no image optimization, and no ISR.
 
 ## Vercel previews
+
+Vercel does not build previews for pull requests.
+Only a push to `main` creates a deployment.
+To get a preview, deploy a branch by hand with the Vercel CLI.
 
 A preview deployment runs on a `vercel.app` host, which is cross-site to the API.
 Production does not allow `vercel.app` origins.
