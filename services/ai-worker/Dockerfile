@@ -4,6 +4,15 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1 \
     PATH="/src/.venv/bin:$PATH"
+# System packages and the user come first, so a source or lock change never reinstalls them.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends graphviz \
+    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin worker \
+    && mkdir -p /models \
+    && chown 10001:10001 /models
 COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
 WORKDIR /src
 COPY services/ai-worker/pyproject.toml services/ai-worker/uv.lock ./
@@ -21,12 +30,6 @@ HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=10 CMD ["pyt
 CMD ["uv", "run", "watchfiles", "python -m mirro_worker", "src"]
 
 FROM base AS runtime
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends graphviz \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin worker \
-    && mkdir -p /models \
-    && chown 10001:10001 /models
 ENV MIRRO_MODEL_CACHE_DIR=/models \
     HF_HOME=/models/huggingface \
     XDG_CACHE_HOME=/models/cache
