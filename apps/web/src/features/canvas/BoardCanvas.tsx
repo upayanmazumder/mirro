@@ -9,7 +9,7 @@ import {
 } from "react";
 import type * as Y from "yjs";
 import { useStore } from "zustand";
-import { subscribeTheme } from "../../lib/theme";
+import { themeStore } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
@@ -193,7 +193,7 @@ export function BoardCanvas({
       renderer.setHighlight(ids, until),
     );
     // The CSS variables change with the theme, so the canvas reads them again.
-    const stopTheme = subscribeTheme(() =>
+    const stopTheme = themeStore.subscribe(() =>
       renderer.setTheme(readTheme(element)),
     );
     const save = debounce(300, saveCamera);

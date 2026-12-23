@@ -691,6 +691,90 @@ func (e NotificationCreatedEventType) Valid() bool {
 	}
 }
 
+// Defines values for PreferencesContrast.
+const (
+	PreferencesContrastMore   PreferencesContrast = "more"
+	PreferencesContrastNormal PreferencesContrast = "normal"
+	PreferencesContrastSystem PreferencesContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesContrast enum.
+func (e PreferencesContrast) Valid() bool {
+	switch e {
+	case PreferencesContrastMore:
+		return true
+	case PreferencesContrastNormal:
+		return true
+	case PreferencesContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesTheme.
+const (
+	PreferencesThemeDark   PreferencesTheme = "dark"
+	PreferencesThemeLight  PreferencesTheme = "light"
+	PreferencesThemeSystem PreferencesTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesTheme enum.
+func (e PreferencesTheme) Valid() bool {
+	switch e {
+	case PreferencesThemeDark:
+		return true
+	case PreferencesThemeLight:
+		return true
+	case PreferencesThemeSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesInputContrast.
+const (
+	PreferencesInputContrastMore   PreferencesInputContrast = "more"
+	PreferencesInputContrastNormal PreferencesInputContrast = "normal"
+	PreferencesInputContrastSystem PreferencesInputContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputContrast enum.
+func (e PreferencesInputContrast) Valid() bool {
+	switch e {
+	case PreferencesInputContrastMore:
+		return true
+	case PreferencesInputContrastNormal:
+		return true
+	case PreferencesInputContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesInputTheme.
+const (
+	PreferencesInputThemeDark   PreferencesInputTheme = "dark"
+	PreferencesInputThemeLight  PreferencesInputTheme = "light"
+	PreferencesInputThemeSystem PreferencesInputTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputTheme enum.
+func (e PreferencesInputTheme) Valid() bool {
+	switch e {
+	case PreferencesInputThemeDark:
+		return true
+	case PreferencesInputThemeLight:
+		return true
+	case PreferencesInputThemeSystem:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Reaction.
 const (
 	Eyes     Reaction = "eyes"
@@ -1776,6 +1860,39 @@ type PatchObjectInput struct {
 // PathPoints Flat x,y pairs relative to the path position. The number of values must be even.
 type PathPoints = []float64
 
+// Preferences The look that follows a signed-in person to every device.
+type Preferences struct {
+	// Contrast The contrast level. System follows the device setting.
+	Contrast PreferencesContrast `json:"contrast"`
+
+	// Saved True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+	Saved bool `json:"saved"`
+
+	// Theme The color theme. System follows the device setting.
+	Theme PreferencesTheme `json:"theme"`
+}
+
+// PreferencesContrast The contrast level. System follows the device setting.
+type PreferencesContrast string
+
+// PreferencesTheme The color theme. System follows the device setting.
+type PreferencesTheme string
+
+// PreferencesInput The look to save to the account.
+type PreferencesInput struct {
+	// Contrast The contrast level. System follows the device setting.
+	Contrast PreferencesInputContrast `json:"contrast"`
+
+	// Theme The color theme. System follows the device setting.
+	Theme PreferencesInputTheme `json:"theme"`
+}
+
+// PreferencesInputContrast The contrast level. System follows the device setting.
+type PreferencesInputContrast string
+
+// PreferencesInputTheme The color theme. System follows the device setting.
+type PreferencesInputTheme string
+
 // ProfilePatch defines model for ProfilePatch.
 type ProfilePatch struct {
 	// AvatarUrl An HTTPS photo URL, or null to clear the photo.
@@ -2437,6 +2554,9 @@ type UpdateCommentJSONRequestBody = CommentInput
 
 // UpdateMeJSONRequestBody defines body for UpdateMe for application/json ContentType.
 type UpdateMeJSONRequestBody = ProfilePatch
+
+// PutMyPreferencesJSONRequestBody defines body for PutMyPreferences for application/json ContentType.
+type PutMyPreferencesJSONRequestBody = PreferencesInput
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody = ReadNotificationsInput
@@ -3867,6 +3987,12 @@ type ServerInterface interface {
 	// UpdateMe Update your profile
 	// (PATCH /api/me)
 	UpdateMe(w http.ResponseWriter, r *http.Request)
+	// GetMyPreferences Get your display preferences
+	// (GET /api/me/preferences)
+	GetMyPreferences(w http.ResponseWriter, r *http.Request)
+	// PutMyPreferences Save your display preferences
+	// (PUT /api/me/preferences)
+	PutMyPreferences(w http.ResponseWriter, r *http.Request)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
@@ -5514,6 +5640,34 @@ func (siw *ServerInterfaceWrapper) UpdateMe(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetMyPreferences operation middleware
+func (siw *ServerInterfaceWrapper) GetMyPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutMyPreferences operation middleware
+func (siw *ServerInterfaceWrapper) PutMyPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMyPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNotifications operation middleware
 func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *http.Request) {
 
@@ -6348,6 +6502,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/callback", wrapper.CompleteGithubSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me", wrapper.GetMe)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/me", wrapper.UpdateMe)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me/preferences", wrapper.GetMyPreferences)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/me/preferences", wrapper.PutMyPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces", wrapper.ListWorkspaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/workspaces", wrapper.CreateWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces/{workspace_id}", wrapper.GetWorkspace)
@@ -10780,6 +10936,133 @@ func (response UpdateMe500JSONResponse) VisitUpdateMeResponse(w http.ResponseWri
 	return err
 }
 
+type GetMyPreferencesRequestObject struct {
+}
+
+type GetMyPreferencesResponseObject interface {
+	VisitGetMyPreferencesResponse(w http.ResponseWriter) error
+}
+
+type GetMyPreferences200JSONResponse Preferences
+
+func (response GetMyPreferences200JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMyPreferences401JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyPreferences500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetMyPreferences500JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferencesRequestObject struct {
+	Body *PutMyPreferencesJSONRequestBody
+}
+
+type PutMyPreferencesResponseObject interface {
+	VisitPutMyPreferencesResponse(w http.ResponseWriter) error
+}
+
+type PutMyPreferences200JSONResponse Preferences
+
+func (response PutMyPreferences200JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutMyPreferences401JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response PutMyPreferences413JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response PutMyPreferences422JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences500JSONResponse struct{ InternalJSONResponse }
+
+func (response PutMyPreferences500JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNotificationsRequestObject struct {
 	Params ListNotificationsParams
 }
@@ -12517,6 +12800,12 @@ type StrictServerInterface interface {
 	// UpdateMe Update your profile
 	// (PATCH /api/me)
 	UpdateMe(ctx context.Context, request UpdateMeRequestObject) (UpdateMeResponseObject, error)
+	// GetMyPreferences Get your display preferences
+	// (GET /api/me/preferences)
+	GetMyPreferences(ctx context.Context, request GetMyPreferencesRequestObject) (GetMyPreferencesResponseObject, error)
+	// PutMyPreferences Save your display preferences
+	// (PUT /api/me/preferences)
+	PutMyPreferences(ctx context.Context, request PutMyPreferencesRequestObject) (PutMyPreferencesResponseObject, error)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
@@ -13850,6 +14139,61 @@ func (sh *strictHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMeResponseObject); ok {
 		if err := validResponse.VisitUpdateMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyPreferences operation middleware
+func (sh *strictHandler) GetMyPreferences(w http.ResponseWriter, r *http.Request) {
+	var request GetMyPreferencesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMyPreferences(ctx, request.(GetMyPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyPreferencesResponseObject); ok {
+		if err := validResponse.VisitGetMyPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMyPreferences operation middleware
+func (sh *strictHandler) PutMyPreferences(w http.ResponseWriter, r *http.Request) {
+	var request PutMyPreferencesRequestObject
+
+	var body PutMyPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutMyPreferences(ctx, request.(PutMyPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMyPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMyPreferencesResponseObject); ok {
+		if err := validResponse.VisitPutMyPreferencesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

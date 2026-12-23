@@ -36,6 +36,8 @@ type (
 		CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error)
 		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
 		UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.UpdateMeResponseObject, error)
+		GetMyPreferences(context.Context, apigen.GetMyPreferencesRequestObject) (apigen.GetMyPreferencesResponseObject, error)
+		PutMyPreferences(context.Context, apigen.PutMyPreferencesRequestObject) (apigen.PutMyPreferencesResponseObject, error)
 		Resolve(context.Context, string) (auth.Identity, error)
 	}
 	Dependencies struct {

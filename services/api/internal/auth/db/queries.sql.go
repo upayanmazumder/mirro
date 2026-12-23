@@ -324,6 +324,22 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const getUserPreferences = `-- name: GetUserPreferences :one
+SELECT user_id, theme, contrast, updated_at FROM user_preferences WHERE user_id = $1
+`
+
+func (q *Queries) GetUserPreferences(ctx context.Context, userID pgtype.UUID) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, getUserPreferences, userID)
+	var i UserPreference
+	err := row.Scan(
+		&i.UserID,
+		&i.Theme,
+		&i.Contrast,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const linkGithubUser = `-- name: LinkGithubUser :one
 UPDATE users
 SET github_id = $2, avatar_url = COALESCE(avatar_url, $3), password_hash = NULL
@@ -494,6 +510,32 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const upsertUserPreferences = `-- name: UpsertUserPreferences :one
+INSERT INTO user_preferences (user_id, theme, contrast)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE
+SET theme = EXCLUDED.theme, contrast = EXCLUDED.contrast, updated_at = now()
+RETURNING user_id, theme, contrast, updated_at
+`
+
+type UpsertUserPreferencesParams struct {
+	UserID   pgtype.UUID
+	Theme    string
+	Contrast string
+}
+
+func (q *Queries) UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, upsertUserPreferences, arg.UserID, arg.Theme, arg.Contrast)
+	var i UserPreference
+	err := row.Scan(
+		&i.UserID,
+		&i.Theme,
+		&i.Contrast,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

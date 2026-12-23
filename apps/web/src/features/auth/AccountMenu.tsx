@@ -11,11 +11,9 @@ import { useState, useSyncExternalStore } from "react";
 import { MenuTrigger } from "react-aria-components";
 import type { User } from "../../api/gen";
 import {
-  getContrast,
-  getTheme,
   setContrast,
   setTheme,
-  subscribeTheme,
+  useThemeChoices,
   type ThemeChoice,
 } from "../../lib/theme";
 import {
@@ -56,8 +54,7 @@ type AccountMenuProps = {
 /** The header control for profile, theme, contrast, install, shortcuts, and sign out. */
 export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
   const { setShortcutsOpen } = usePalette();
-  const theme = useSyncExternalStore(subscribeTheme, getTheme);
-  const contrast = useSyncExternalStore(subscribeTheme, getContrast);
+  const { theme, more } = useThemeChoices();
   const installable =
     useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
   const [editing, setEditing] = useState(false);
@@ -135,7 +132,7 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
             <MenuSection
               aria-label="Display"
               selectionMode="multiple"
-              selectedKeys={contrast === "more" ? [CONTRAST] : []}
+              selectedKeys={more ? [CONTRAST] : []}
               onSelectionChange={(keys) =>
                 setContrast(
                   keys === "all" || keys.has(CONTRAST) ? "more" : "normal",
