@@ -11,7 +11,7 @@ from valkey.asyncio import Valkey
 from mirro_worker.clients.board_sync import BoardSync, GrpcBoardSync
 from mirro_worker.clients.internal_api import HttpInternalApi, InternalApi
 from mirro_worker.clients.transcription import WhisperTranscriber
-from mirro_worker.config import Config, ConfigError
+from mirro_worker.config import PROVIDER_OPENAI_COMPATIBLE, Config, ConfigError
 from mirro_worker.features import build_features
 from mirro_worker.features.base import Feature
 from mirro_worker.features.cluster import FastembedEmbedder
@@ -117,7 +117,15 @@ def build_app(
         config.sync_grpc_addr, ai_author=internal_api.ai_author_id
     )
     if features is None:
-        agents = AgentRunner(build_agent_set(build_model(config)))
+        # Groq validates tool arguments server-side and rejects them with HTTP
+        # 400 (no retry). Gemini rejects large native schemas. Each provider
+        # keeps the output mode it accepts.
+        agents = AgentRunner(
+            build_agent_set(
+                build_model(config),
+                native_output=config.llm_provider == PROVIDER_OPENAI_COMPATIBLE,
+            )
+        )
         embedder = FastembedEmbedder(config.embedding_model, config.model_cache_dir)
         features = build_features(
             agents,

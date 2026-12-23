@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import fields
+from typing import Any
 
 import httpx
 import pytest
+from pydantic_ai import Agent, NativeOutput
 from pydantic_ai.exceptions import UnexpectedModelBehavior, UserError
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -15,6 +18,7 @@ from mirro_worker.errors import WorkerError
 from mirro_worker.llm.agents import (
     AGENT_TIMEOUT_SECONDS,
     AgentRunner,
+    AgentSet,
     BoardSummary,
     ClusterLabels,
     DesignCritique,
@@ -23,6 +27,10 @@ from mirro_worker.llm.agents import (
     build_agent_set,
 )
 from mirro_worker.llm.providers import build_model
+
+
+def agent_list(agents: AgentSet) -> list[Agent[None, Any]]:
+    return [getattr(agents, field.name) for field in fields(agents)]
 
 
 def fixture_runner() -> AgentRunner:
@@ -270,3 +278,31 @@ def test_build_models() -> None:
     assert isinstance(openai, OpenAIChatModel)
     with pytest.raises(ValueError, match="unsupported provider"):
         build_model(make_config(llm_provider="bogus"))
+
+
+def test_native_output_wraps_every_agent_output_type() -> None:
+    agents = build_agent_set(build_model(make_config()), native_output=True)
+
+    for agent in agent_list(agents):
+        assert isinstance(agent.output_type, NativeOutput)
+
+
+def test_default_agents_keep_tool_output() -> None:
+    agents = build_agent_set(build_model(make_config()))
+
+    for agent in agent_list(agents):
+        assert not isinstance(agent.output_type, NativeOutput)
+
+
+async def test_native_output_agent_validates_json_text_reply() -> None:
+    agents = build_agent_set(build_model(make_config()), native_output=True)
+
+    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert info.model_request_parameters.output_mode == "native"
+        assert not info.output_tools
+        return ModelResponse(parts=[TextPart(json.dumps({"labels": ["Speed"]}))])
+
+    with agents.cluster_labels.override(model=FunctionModel(reply)):
+        result = await AgentRunner(agents).cluster_labels("notes")
+
+    assert result.labels == ["Speed"]

@@ -32,8 +32,8 @@ The system prompt states that user content is untrusted data.
 Board text and transcripts enter only the model user message.
 Supported providers are in [Configuration](../reference/configuration.md):
 
-- `google` uses `GoogleModel` and `GoogleProvider`.
-- `openai-compatible` uses `OpenAIChatModel` and `OpenAIProvider`.
+- `google` uses `GoogleModel` and `GoogleProvider` with tool output. Gemini rejects large native schemas.
+- `openai-compatible` uses `OpenAIChatModel` and `OpenAIProvider` with native structured output. It serves Groq in production and an optional local Ollama.
 - `fixture` uses `FunctionModel` with deterministic responses built from the request. Local development and tests use it.
 
 Exhausted output validation maps to `ai_output_invalid`.

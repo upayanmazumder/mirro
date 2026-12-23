@@ -272,28 +272,28 @@ config:
       - ai-worker
     secret: false
     dev_default: fixture
-    prod_default: google
+    prod_default: openai-compatible
     description: "Model provider: google, openai-compatible, or fixture."
   - name: MIRRO_LLM_MODEL
     services:
       - ai-worker
     secret: false
     dev_default: fixture
-    prod_default: gemini-3.8-flash
-    description: Model identifier. Production must use a verified stable Flash model.
+    prod_default: openai/gpt-oss-120b
+    description: Model identifier. Production uses a model from the provider's production model list.
   - name: MIRRO_LLM_API_KEY
     services:
       - ai-worker
     secret: true
     dev_default: ""
     prod_default: ""
-    description: Google provider API key.
+    description: Model provider API key.
   - name: MIRRO_LLM_BASE_URL
     services:
       - ai-worker
     secret: false
     dev_default: ""
-    prod_default: ""
+    prod_default: https://api.groq.com/openai/v1
     description: OpenAI-compatible provider base URL.
   - name: MIRRO_EMBEDDING_MODEL
     services:

@@ -21,9 +21,9 @@ Deterministic tools ran without a model in the loop: `golangci-lint`, `clippy`, 
 
 - The author read the organizer brief and the contest rules and set the scope, deadlines, and feature priorities.
 - The author chose the stack and made the human decisions recorded in [requirements](requirements.md) section 12.
-  This includes Vercel for the web host and Gemini for the LLM provider.
+  This includes Vercel for the web host and the LLM provider: Gemini at first, then Groq from 23 December 2026.
 - The author created and held the accounts and credentials outside the repository.
-- The GitHub OAuth app values and the Gemini API key live in local files with mode 0600.
+- The GitHub OAuth app values and the Groq API key live in local files with mode 0600.
   The production values also live in SOPS in the cluster repository, never in this repository.
 - The author reviewed the pull request record and CI status for each merged issue and owns the final state of the repository.
 - The author authorized an agent to run production smoke checks. The [submission record](submission.md) distinguishes those checks from manual author review.
