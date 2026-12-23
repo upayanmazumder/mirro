@@ -9,11 +9,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
+import { env } from "../env.node.ts";
 import { requireTools, run } from "./lib/tools.mjs";
 
 const { values } = parseArgs({ options: { wait: { type: "string" } } });
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5173";
-const password = process.env.MIRRO_DEMO_PASSWORD ?? "mirro-demo-2026";
+const baseURL = env.E2E_BASE_URL;
+const password = env.MIRRO_DEMO_PASSWORD;
 // Board previews upload once a minute, so a longer stay lets the owner's browser store them.
 const keepOpenMs = Number(values.wait ?? 65) * 1000;
 const out = resolve(import.meta.dirname, "../public/landing");
