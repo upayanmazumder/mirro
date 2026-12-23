@@ -49,7 +49,11 @@ A manual run builds only from `main` or a `v*` tag. On any other ref the workflo
 The workflow builds `api`, `sync`, and `ai-worker` images for `linux/amd64` from each `runtime` target.
 Each image is built once into an OCI layout with its SBOM and provenance attestations.
 Trivy scans that layout at CRITICAL severity, and `crane` pushes the same layout to `ghcr.io/upayanmazumder/mirro/<service>:sha-<7>` only after the scan passes.
-The job checks that the registry digest equals the scanned digest, signs the digest with cosign keyless signing, and only then moves the `main` tag, so Image Updater never sees an unscanned or unsigned digest.
+The job checks that the registry digest equals the scanned digest, signs the digest with cosign keyless signing, and uploads the signed digest as an artifact.
+A final `promote` job moves the `main` tag for `api`, `sync`, and `ai-worker` in that order.
+It waits for each digest to appear in `values-prod-images.yaml` on `main` before it moves the next tag, for up to three minutes.
+Image Updater handles each registry event on its own with no shared git lock, so parallel tag moves would race to push `main`.
+No tag moves before the scan and the signature, so Image Updater never sees an unscanned or unsigned digest.
 
 The rest of the chain runs in the cluster repository:
 
