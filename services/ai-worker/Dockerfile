@@ -31,7 +31,7 @@ RUN mkdir -p /opt/models/fastembed \
 ARG WHISPER_MODEL=base.en
 RUN python -c "import sys; from faster_whisper import download_model; download_model(sys.argv[1], output_dir='/opt/models/whisper')" "$WHISPER_MODEL" \
     && printf '%s\n' "$WHISPER_MODEL" > /opt/models/whisper/model-name \
-    && chmod -R a+rX /opt/models
+    && chmod -R a+rX /opt/models/whisper
 COPY --chmod=u=rwX,go=rX services/ai-worker/src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
