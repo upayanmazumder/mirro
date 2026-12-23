@@ -228,6 +228,20 @@ export type ProfilePatch = {
   avatar_url?: string | null;
 };
 
+/**
+ * The look that follows a signed-in person to every device.
+ */
+export type Preferences = {
+  /**
+   * The color theme. System follows the device setting.
+   */
+  theme: "system" | "light" | "dark";
+  /**
+   * The contrast level. System follows the device setting.
+   */
+  contrast: "system" | "normal" | "more";
+};
+
 export type Role = "owner" | "editor" | "commenter" | "viewer";
 
 export type Capability =
@@ -1153,6 +1167,76 @@ export type UpdateMeResponses = {
 };
 
 export type UpdateMeResponse = UpdateMeResponses[keyof UpdateMeResponses];
+
+export type GetMyPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/me/preferences";
+};
+
+export type GetMyPreferencesErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetMyPreferencesError =
+  GetMyPreferencesErrors[keyof GetMyPreferencesErrors];
+
+export type GetMyPreferencesResponses = {
+  /**
+   * Your display preferences. A person who never saved any gets the defaults.
+   */
+  200: Preferences;
+};
+
+export type GetMyPreferencesResponse =
+  GetMyPreferencesResponses[keyof GetMyPreferencesResponses];
+
+export type PutMyPreferencesData = {
+  body: Preferences;
+  path?: never;
+  query?: never;
+  url: "/api/me/preferences";
+};
+
+export type PutMyPreferencesErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type PutMyPreferencesError =
+  PutMyPreferencesErrors[keyof PutMyPreferencesErrors];
+
+export type PutMyPreferencesResponses = {
+  /**
+   * Saved display preferences.
+   */
+  200: Preferences;
+};
+
+export type PutMyPreferencesResponse =
+  PutMyPreferencesResponses[keyof PutMyPreferencesResponses];
 
 export type ListWorkspacesData = {
   body?: never;

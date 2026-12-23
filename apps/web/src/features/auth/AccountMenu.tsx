@@ -1,13 +1,11 @@
 import { Contrast, Keyboard, LogOut, Palette, UserPen } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { MenuTrigger } from "react-aria-components";
 import type { User } from "../../api/gen";
 import {
-  getContrast,
-  getTheme,
   setContrast,
   setTheme,
-  subscribeTheme,
+  useThemeChoices,
   type ThemeChoice,
 } from "../../lib/theme";
 import { Avatar } from "../../ui/Avatar";
@@ -33,8 +31,7 @@ const CONTRAST = "contrast";
 /** The avatar button at the end of the header: profile, theme, contrast, shortcuts, and sign out. */
 export function AccountMenu({ user }: { user: User }) {
   const { setShortcutsOpen } = usePalette();
-  const theme = useSyncExternalStore(subscribeTheme, getTheme);
-  const contrast = useSyncExternalStore(subscribeTheme, getContrast);
+  const { theme, more } = useThemeChoices();
   const [editing, setEditing] = useState(false);
 
   return (
@@ -101,7 +98,7 @@ export function AccountMenu({ user }: { user: User }) {
             <MenuSection
               aria-label="Display"
               selectionMode="multiple"
-              selectedKeys={contrast === "more" ? [CONTRAST] : []}
+              selectedKeys={more ? [CONTRAST] : []}
               onSelectionChange={(keys) =>
                 setContrast(
                   keys === "all" || keys.has(CONTRAST) ? "more" : "normal",

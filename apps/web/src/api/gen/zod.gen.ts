@@ -212,6 +212,14 @@ export const zProfilePatch = z.object({
   avatar_url: z.nullish(z.string().check(z.maxLength(500))),
 });
 
+/**
+ * The look that follows a signed-in person to every device.
+ */
+export const zPreferences = z.object({
+  theme: z.enum(["system", "light", "dark"]),
+  contrast: z.enum(["system", "normal", "more"]),
+});
+
 export const zRole = z.enum(["owner", "editor", "commenter", "viewer"]);
 
 export const zCapability = z.enum([
@@ -854,6 +862,18 @@ export const zUpdateMeBody = zProfilePatch;
  * Updated profile.
  */
 export const zUpdateMeResponse = zUser;
+
+/**
+ * Your display preferences. A person who never saved any gets the defaults.
+ */
+export const zGetMyPreferencesResponse = zPreferences;
+
+export const zPutMyPreferencesBody = zPreferences;
+
+/**
+ * Saved display preferences.
+ */
+export const zPutMyPreferencesResponse = zPreferences;
 
 export const zListWorkspacesQuery = z.object({
   cursor: z.optional(z.string()),

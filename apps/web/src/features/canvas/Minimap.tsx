@@ -14,7 +14,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import { subscribeTheme } from "../../lib/theme";
+import { themeStore } from "../../lib/theme";
 import { throttleRaf } from "../../lib/timing";
 import { Button } from "../../ui/Button";
 import { Tooltip } from "../../ui/Tooltip";
@@ -231,7 +231,7 @@ export function Minimap({ scene, store, host }: MinimapProps) {
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) paint();
     });
-    const stopTheme = subscribeTheme(() => {
+    const stopTheme = themeStore.subscribe(() => {
       theme = readTheme(surface);
       paint();
     });

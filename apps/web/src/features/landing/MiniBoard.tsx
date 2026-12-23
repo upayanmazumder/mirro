@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from "react";
 import { prefersReducedMotion } from "../../lib/motion";
-import { subscribeTheme } from "../../lib/theme";
+import { themeStore } from "../../lib/theme";
 import { Button } from "../../ui/Button";
 import { Mo, type MoPose } from "../../ui/brand/Mo";
 import { readTheme } from "../canvas/draw";
@@ -107,7 +107,7 @@ function SampleBoard({
     const bump = () => setThemeVersion((value) => value + 1);
     // The notes are painted, so they paint again once the board font loads.
     void document.fonts.ready.then(bump);
-    return subscribeTheme(bump);
+    return themeStore.subscribe(bump);
   }, []);
 
   useEffect(() => {

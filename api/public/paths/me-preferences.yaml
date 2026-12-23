@@ -1,0 +1,42 @@
+get:
+  operationId: getMyPreferences
+  summary: Get your display preferences
+  tags: [auth]
+  x-consumers: [web]
+  responses:
+    "200":
+      description: Your display preferences. A person who never saved any gets the defaults.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Preferences.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+put:
+  operationId: putMyPreferences
+  summary: Save your display preferences
+  tags: [auth]
+  x-consumers: [web]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/Preferences.yaml
+  responses:
+    "200":
+      description: Saved display preferences.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Preferences.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "413":
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
