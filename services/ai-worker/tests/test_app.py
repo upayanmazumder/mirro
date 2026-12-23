@@ -11,14 +11,14 @@ import pytest
 
 from conftest import JOB_ID, make_config
 from mirro_worker import app as app_module
-from mirro_worker.app import WorkerApp, build_app, main, run
+from mirro_worker.app import WorkerApp, build_app, build_valkey, main, run
 from mirro_worker.clients.board_sync import BoardSync
 from mirro_worker.clients.internal_api import InternalApi
 from mirro_worker.config import Config, ConfigError
 from mirro_worker.features.base import Feature, FeatureOutcome
 from mirro_worker.gen.internal_api import AiJob, Thread, ThreadInput
 from mirro_worker.gen.sync.v1 import sync_pb2
-from mirro_worker.queue.consumer import StreamBackend, StreamEntry
+from mirro_worker.queue.consumer import STREAM_SPECS, StreamBackend, StreamEntry
 
 
 class FakeBackend(StreamBackend):
@@ -201,6 +201,15 @@ def test_build_app_fixture_provider() -> None:
     assert isinstance(app, WorkerApp)
     app_with_features = build_app(make_config(), {"cluster": as_feature(FakeFeature())})
     assert isinstance(app_with_features, WorkerApp)
+
+
+def test_build_valkey_read_timeout_outlasts_block_time() -> None:
+    client = build_valkey("redis://valkey:6379/0")
+    kwargs = cast(dict[str, float], client.connection_pool.connection_kwargs)  # pyright: ignore[reportUnknownMemberType]
+    longest_block = max(spec.block_ms for spec in STREAM_SPECS) / 1000
+    assert kwargs["socket_timeout"] > longest_block
+    assert kwargs["socket_connect_timeout"] == 5.0
+    assert kwargs["socket_connect_timeout"] < kwargs["socket_timeout"]
 
 
 class FakeApp:
