@@ -1,3 +1,4 @@
+// Timing helpers for debounced callbacks.
 export type Debounced<TArgs extends unknown[]> = ((...args: TArgs) => void) & {
   cancel: () => void;
   flush: () => void;
