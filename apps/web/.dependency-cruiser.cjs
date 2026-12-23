@@ -54,6 +54,8 @@ module.exports = {
           "^src/test/",
           "^src/api/gen/",
           "\\.gen\\.ts$",
+          // vite-plugin-pwa builds the service worker from this file. The app registers it by URL.
+          "^src/sw\\.ts$",
         ],
       },
       to: {},

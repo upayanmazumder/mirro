@@ -24,6 +24,8 @@ type ToastMessage = {
   action?: { label: string; onAction: () => void };
   /** Stays until the person acts or closes it, for news that does not expire. */
   persistent?: boolean;
+  /** Runs once the toast closes, by any button or by its timeout. */
+  onClose?: () => void;
 };
 
 const tones: Record<Tone, { icon: LucideIcon; color: string }> = {
@@ -39,13 +41,15 @@ const ACTION_TIMEOUT = 10000;
 /** One queue for the app, so a feature shows a toast without a provider of its own. */
 export const toasts = new ToastQueue<ToastMessage>({ maxVisibleToasts: 3 });
 
-export function showToast(message: ToastMessage) {
-  toasts.add(
-    message,
-    message.persistent
+/** Returns the toast's key, so the caller can close it with `toasts.close`. */
+export function showToast(message: ToastMessage): string {
+  const { onClose } = message;
+  return toasts.add(message, {
+    ...(message.persistent
       ? {}
-      : { timeout: message.action ? ACTION_TIMEOUT : TIMEOUT },
-  );
+      : { timeout: message.action ? ACTION_TIMEOUT : TIMEOUT }),
+    ...(onClose === undefined ? {} : { onClose }),
+  });
 }
 
 export function Toasts() {
