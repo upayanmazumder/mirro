@@ -33,8 +33,8 @@ const (
 	templateDatabase = "mirro_template"
 	// One session lock orders template creation and cloning across test processes.
 	templateLock = 7_204_221
-	// Valkey has 16 numbered databases. Database 0 holds the claims, so 15 test processes fit at once.
-	valkeySlots = 15
+	// with-test-infra.sh starts Valkey with 128 numbered databases. Database 0 holds the claims, so 127 test processes fit at once.
+	valkeySlots = 127
 )
 
 type Suite struct {

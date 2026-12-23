@@ -23,7 +23,8 @@ trap cleanup EXIT
 postgres=$(docker run -d --rm -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=postgres "$postgres_image" \
   -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300)
 containers+=("$postgres")
-valkey=$(docker run -d --rm -p 127.0.0.1::6379 "$valkey_image")
+# Each Go test process takes one numbered database, and go test runs up to GOMAXPROCS processes.
+valkey=$(docker run -d --rm -p 127.0.0.1::6379 "$valkey_image" valkey-server --databases 128)
 containers+=("$valkey")
 
 wait_for() {
