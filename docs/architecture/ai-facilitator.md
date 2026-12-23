@@ -83,6 +83,7 @@ The API accepts multipart audio with `kind=voice` and `audio` as WebM or Ogg.
 The audio file is at most 2 MiB and the request is at most 2.5 MiB.
 The worker reads the audio through `GET /internal/ai-jobs/{id}/audio` and transcribes it with faster-whisper using the configured model, `base.en` by default, on CPU with int8.
 The Whisper model loads lazily and unloads after 300 seconds without a voice job.
+The image bundles the default Whisper model, so a voice job never downloads it. A worker that sets another `MIRRO_WHISPER_MODEL` downloads that model into the model cache on its first job.
 The LLM turns the transcript into at most 12 notes of at most 140 characters each. If the language model fails, the worker splits the transcript by sentences.
 Notes become stickies in a grid at the requested `x, y`.
 The API deletes the audio blob when the job succeeds, fails, or is canceled.
