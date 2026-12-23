@@ -31,6 +31,9 @@ while IFS= read -r line || [ -n "$line" ]; do
       ed25519_b64)
         key=$(openssl genpkey -algorithm ed25519)
         value=$(printf '%s\n' "$key" | base64 | tr -d '\n') ;;
+      p256_b64)
+        key=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
+        value=$(printf '%s\n' "$key" | base64 | tr -d '\n') ;;
       random32)
         value=$(openssl rand -base64 32) ;;
     esac

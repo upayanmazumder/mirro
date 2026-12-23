@@ -1,0 +1,8 @@
+type: object
+required: [endpoint]
+properties:
+  endpoint:
+    type: string
+    format: uri
+    maxLength: 2048
+    description: The push-service URL of the subscription to remove.

@@ -557,6 +557,47 @@ export type ReadNotificationsInput = {
   ids: Array<string>;
 };
 
+/**
+ * The Web Push settings that a device needs to subscribe.
+ */
+export type PushConfig = {
+  /**
+   * True when the server can send push notifications.
+   */
+  enabled: boolean;
+  /**
+   * The VAPID application server key as base64url, or null when push is off.
+   */
+  public_key: string | null;
+};
+
+/**
+ * A browser push subscription, as PushSubscription.toJSON returns it.
+ */
+export type PushSubscriptionInput = {
+  /**
+   * The push-service URL. Only known push services over https are accepted.
+   */
+  endpoint: string;
+  keys: {
+    /**
+     * The device's P-256 public key as base64url.
+     */
+    p256dh: string;
+    /**
+     * The device's authentication secret as base64url.
+     */
+    auth: string;
+  };
+};
+
+export type PushUnsubscribeInput = {
+  /**
+   * The push-service URL of the subscription to remove.
+   */
+  endpoint: string;
+};
+
 export type AiJobStatus =
   "queued" | "running" | "succeeded" | "failed" | "canceled" | "reverted";
 
@@ -3593,6 +3634,117 @@ export type ReadNotificationsResponses = {
 
 export type ReadNotificationsResponse =
   ReadNotificationsResponses[keyof ReadNotificationsResponses];
+
+export type GetPushConfigData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push";
+};
+
+export type GetPushConfigErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetPushConfigError = GetPushConfigErrors[keyof GetPushConfigErrors];
+
+export type GetPushConfigResponses = {
+  /**
+   * Successful response.
+   */
+  200: PushConfig;
+};
+
+export type GetPushConfigResponse =
+  GetPushConfigResponses[keyof GetPushConfigResponses];
+
+export type SubscribePushData = {
+  body: PushSubscriptionInput;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push/subscriptions";
+};
+
+export type SubscribePushErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+  /**
+   * HTTP 503. See the error catalog.
+   */
+  503: Error;
+};
+
+export type SubscribePushError = SubscribePushErrors[keyof SubscribePushErrors];
+
+export type SubscribePushResponses = {
+  /**
+   * No content.
+   */
+  204: void;
+};
+
+export type SubscribePushResponse =
+  SubscribePushResponses[keyof SubscribePushResponses];
+
+export type UnsubscribePushData = {
+  body: PushUnsubscribeInput;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push/unsubscribe";
+};
+
+export type UnsubscribePushErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type UnsubscribePushError =
+  UnsubscribePushErrors[keyof UnsubscribePushErrors];
+
+export type UnsubscribePushResponses = {
+  /**
+   * No content.
+   */
+  204: void;
+};
+
+export type UnsubscribePushResponse =
+  UnsubscribePushResponses[keyof UnsubscribePushResponses];
 
 export type ListAiJobsData = {
   body?: never;

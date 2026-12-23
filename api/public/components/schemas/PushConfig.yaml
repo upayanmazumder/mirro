@@ -1,0 +1,11 @@
+type: object
+description: The Web Push settings that a device needs to subscribe.
+required: [enabled, public_key]
+additionalProperties: false
+properties:
+  enabled:
+    type: boolean
+    description: True when the server can send push notifications.
+  public_key:
+    type: [string, "null"]
+    description: The VAPID application server key as base64url, or null when push is off.

@@ -108,3 +108,12 @@ sql:
         out: internal/notification/db
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: migrations
+    queries: internal/push/queries.sql
+    gen:
+      go:
+        package: db
+        out: internal/push/db
+        sql_package: pgx/v5
+        emit_empty_slices: true

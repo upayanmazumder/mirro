@@ -164,3 +164,65 @@ func TestOutboxRelay(t *testing.T) {
 		t.Fatalf("outbox metrics missing: %s", metricsResponse.Body.String())
 	}
 }
+
+type recordingPublisher struct{ published chan string }
+
+func (p recordingPublisher) Publish(_ context.Context, channel string, _ []byte) error {
+	p.published <- channel
+	return nil
+}
+func (recordingPublisher) Enqueue(context.Context, string, string) error { return nil }
+
+// blockingPusher holds every push until the test ends, like a push service that never answers.
+type blockingPusher struct{ started chan struct{} }
+
+func (p blockingPusher) Deliver(ctx context.Context, _ string, _ []byte) error {
+	p.started <- struct{}{}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestOutboxRelayPushDoesNotDelayEvents(t *testing.T) {
+	ctx := t.Context()
+	pool, err := postgres.Open(ctx, suite.Database(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	publisher := recordingPublisher{published: make(chan string, 8)}
+	pusher := blockingPusher{started: make(chan struct{}, 8)}
+	relay := outbox.NewRelay(pool, publisher, slog.New(slog.DiscardHandler), nil).WithPusher(pusher)
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		_ = relay.Run(runCtx)
+		close(done)
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+
+	if _, err = pool.Exec(ctx, "INSERT INTO outbox (kind,target,payload) VALUES ('webpush',$1,'{}')", uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-pusher.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the relay never sent the push")
+	}
+	channel := "mirro:test:" + uuid.NewString()
+	if err = postgres.InTx(ctx, pool, func(tx pgx.Tx) error {
+		return events.Publish(ctx, tx, channel, map[string]string{"type": "test"})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-publisher.published:
+		if got != channel {
+			t.Fatalf("published %q", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("a blocked push delayed the event queued after it")
+	}
+}

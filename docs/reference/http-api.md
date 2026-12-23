@@ -107,6 +107,15 @@ Notifications include the board name and the actor name, or null when no actor i
 A deleted comment keeps its place in the thread with `deleted_at` set, an empty `body`, and no `mentions`.
 Reply notifications go only to earlier thread participants who can still read the board.
 
+## Web Push
+
+`GET /api/notifications/push` returns `enabled` and the VAPID `public_key`. When `MIRRO_VAPID_PRIVATE_KEY` is empty, `enabled` is false and `public_key` is null.
+`POST /api/notifications/push/subscriptions` saves a browser subscription and returns 503 when push is off.
+The API accepts only https endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`, and `web.push.apple.com`, so a subscription cannot send requests to an internal address.
+`POST /api/notifications/push/unsubscribe` removes your subscription with that endpoint.
+A push holds a fixed title, a short text for its kind, and the board path. It holds no board name, person name, or comment text, because the notification can stay on screen after sign-out.
+The web app ends the browser subscription at sign-out.
+
 ## Generation
 
 `make gen` runs catalog generation before bundling the public and internal specs.

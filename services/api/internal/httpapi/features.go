@@ -85,3 +85,9 @@ type Notification interface {
 	ListNotifications(context.Context, apigen.ListNotificationsRequestObject) (apigen.ListNotificationsResponseObject, error)
 	ReadNotifications(context.Context, apigen.ReadNotificationsRequestObject) (apigen.ReadNotificationsResponseObject, error)
 }
+
+type Push interface {
+	GetPushConfig(context.Context, apigen.GetPushConfigRequestObject) (apigen.GetPushConfigResponseObject, error)
+	SubscribePush(context.Context, apigen.SubscribePushRequestObject) (apigen.SubscribePushResponseObject, error)
+	UnsubscribePush(context.Context, apigen.UnsubscribePushRequestObject) (apigen.UnsubscribePushResponseObject, error)
+}

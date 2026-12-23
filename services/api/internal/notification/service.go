@@ -16,6 +16,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/notification/db"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/pagination"
+	"github.com/upayanmazumder/mirro/services/api/internal/push"
 )
 
 const (
@@ -70,7 +71,28 @@ func Notify(ctx context.Context, tx pgx.Tx, item Notice) (apigen.Notification, e
 	if err = events.Publish(ctx, tx, UserChannel(item.UserID), event); err != nil {
 		return apigen.Notification{}, err
 	}
+	// events.Publish already wakes the relay, so the push row needs no second signal.
+	if err = push.Enqueue(ctx, tx, item.UserID, pushMessage(item)); err != nil {
+		return apigen.Notification{}, err
+	}
 	return notice, nil
+}
+
+// pushMessage leaves out names and comment text, because a system notification stays on
+// screen after sign-out and can show on a locked device.
+func pushMessage(item Notice) push.Message {
+	body := "You have a new notification in Mirro."
+	switch item.Kind {
+	case KindMention:
+		body = "Someone mentioned you in a comment."
+	case KindReply:
+		body = "Someone replied in a comment thread."
+	}
+	target := "/b/" + item.BoardID.String()
+	if item.ThreadID != nil {
+		target += "?thread=" + item.ThreadID.String()
+	}
+	return push.Message{Title: "Mirro", Body: body, URL: target, Tag: "board-" + item.BoardID.String()}
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID, params apigen.ListNotificationsParams) (apigen.NotificationList, error) {

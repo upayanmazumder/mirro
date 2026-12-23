@@ -6,7 +6,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 mkdir "$fixture/scripts"
 cp "$root/scripts/env.sh" "$root/scripts/env.gen.sh" "$fixture/scripts/"
-printf '%s\n' 'MIRRO_ENV=development' 'MIRRO_REALTIME_TICKET_SECRET=' 'MIRRO_INTERNAL_TOKEN=' 'POSTGRES_PASSWORD=' 'MIRRO_CURSOR_KEY=' 'MIRRO_ACCESS_TOKEN_KEY=' 'MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY=' 'MIRRO_LLM_API_KEY=' 'MIRRO_DATABASE_URL=' > "$fixture/.env.example"
+printf '%s\n' 'MIRRO_ENV=development' 'MIRRO_REALTIME_TICKET_SECRET=' 'MIRRO_INTERNAL_TOKEN=' 'POSTGRES_PASSWORD=' 'MIRRO_CURSOR_KEY=' 'MIRRO_ACCESS_TOKEN_KEY=' 'MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY=' 'MIRRO_VAPID_PRIVATE_KEY=' 'MIRRO_LLM_API_KEY=' 'MIRRO_DATABASE_URL=' > "$fixture/.env.example"
 
 "$fixture/scripts/env.sh"
 for name in MIRRO_REALTIME_TICKET_SECRET MIRRO_INTERNAL_TOKEN POSTGRES_PASSWORD MIRRO_CURSOR_KEY; do
@@ -14,6 +14,7 @@ for name in MIRRO_REALTIME_TICKET_SECRET MIRRO_INTERNAL_TOKEN POSTGRES_PASSWORD 
   [ "$(printf '%s' "$value" | openssl base64 -d -A | wc -c | tr -d ' ')" = 32 ]
 done
 sed -n 's/^MIRRO_ACCESS_TOKEN_KEY=//p' "$fixture/.env" | openssl base64 -d -A | openssl pkey -noout
+sed -n 's/^MIRRO_VAPID_PRIVATE_KEY=//p' "$fixture/.env" | openssl base64 -d -A | openssl pkey -noout
 grep -qx 'MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY=' "$fixture/.env"
 grep -qx 'MIRRO_LLM_API_KEY=' "$fixture/.env"
 password=$(sed -n 's/^POSTGRES_PASSWORD=//p' "$fixture/.env" | sed 's/+/%2B/g; s@/@%2F@g; s/=/%3D/g')
