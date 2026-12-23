@@ -4,6 +4,7 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   issueFieldErrors,
@@ -11,6 +12,7 @@ import {
   type FieldErrors,
 } from "../../api/errors";
 import type { Role } from "../../api/gen";
+import { listBoardsInfiniteQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { zAddWorkspaceMemberBody } from "../../api/gen/zod.gen";
 import { mutations } from "../../api/mutations";
 import { Avatar } from "../../ui/Avatar";
@@ -20,7 +22,33 @@ import { FormError } from "../../ui/FormError";
 import { RoleSelect } from "../../ui/RoleSelect";
 import { Skeleton } from "../../ui/Skeleton";
 import { TextField } from "../../ui/TextField";
-import { workspaceMembersQuery, workspaceQuery } from "./queries";
+import { useUser } from "../auth/useUser";
+import {
+  workspaceMembersQuery,
+  workspaceQuery,
+  workspacesQuery,
+} from "./queries";
+
+/**
+ * A person who removed themselves can no longer read this workspace, so the page goes home first.
+ * Its queries go after that, because a refetch on the open page would fail and show the error page.
+ */
+function useLeave(workspaceId: string) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return async () => {
+    await queryClient.invalidateQueries({
+      queryKey: workspacesQuery().queryKey,
+    });
+    await navigate({ to: "/", replace: true });
+    for (const queryKey of [
+      workspaceQuery(workspaceId).queryKey,
+      workspaceMembersQuery(workspaceId).queryKey,
+      listBoardsInfiniteQueryKey({ path: { workspace_id: workspaceId } }),
+    ])
+      queryClient.removeQueries({ queryKey });
+  };
+}
 
 /** Member rows with the size of the loaded ones. */
 export function MembersSkeleton() {
@@ -38,6 +66,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const members = useSuspenseInfiniteQuery(workspaceMembersQuery(workspaceId));
   const canManage = workspace.capabilities.includes("member.manage");
+  const userId = useUser()?.id;
   const [error, setError] = useState<string | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({
@@ -50,9 +79,11 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
     onSuccess: refresh,
     onError,
   });
+  const leave = useLeave(workspaceId);
   const remove = useMutation({
     ...mutations.removeWorkspaceMember(),
-    onSuccess: refresh,
+    onSuccess: (_data, { path }) =>
+      path.user_id === userId ? leave() : refresh(),
     onError,
   });
   const path = (userId: string) => ({

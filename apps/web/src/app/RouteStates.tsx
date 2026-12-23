@@ -3,6 +3,7 @@ import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { apiAnswers } from "../api/client";
 import { toApiError, type ApiError } from "../api/errors";
+import { session } from "../features/auth/session";
 import { useTitle } from "../lib/useTitle";
 import { Button } from "../ui/Button";
 import { Mo, type MoPose } from "../ui/brand/Mo";
@@ -13,6 +14,8 @@ import { Link } from "../ui/Link";
  * Routes with a skeleton of their own wait the same time.
  */
 export const PENDING_DELAY_MS = 300;
+/** Once the loading page shows, it stays at least this long, so it never flickers. */
+export const PENDING_MIN_MS = 500;
 /** A page that is still loading after this long is likely waiting on a server that does not answer. */
 export const UNREACHABLE_AFTER_MS = 8_000;
 /** A page that failed because the server was out of reach asks again this often. */
@@ -80,6 +83,23 @@ function UnreachableState({
   );
 }
 
+/**
+ * The one page for a navigation on its way somewhere else: Mo folds and flies across.
+ * index.html draws the same Mo without JS, so the first paint matches it.
+ */
+export function TransitionPage() {
+  return (
+    <main className="mo-transition">
+      <div role="status" className="mo-transition-status">
+        <span className="mo-trip">
+          <Mo pose="flap" size={120} />
+        </span>
+        <span className="mo-transition-label">Loading</span>
+      </div>
+    </main>
+  );
+}
+
 export function PendingPage() {
   const router = useRouter();
   const [slow, setSlow] = useState(false);
@@ -92,14 +112,7 @@ export function PendingPage() {
     return (
       <UnreachableState auto={false} retry={() => void router.invalidate()} />
     );
-  return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <div role="status" className="flex flex-col items-center gap-2">
-        <Mo pose="flap" size={72} />
-        <span className="text-muted">Loading</span>
-      </div>
-    </main>
-  );
+  return <TransitionPage />;
 }
 
 /** Codes that mean the request never got an answer from the API. */
@@ -107,6 +120,14 @@ const unreachable: Partial<Record<ApiError["code"], true>> = {
   network_error: true,
   request_timeout: true,
   service_unavailable: true,
+};
+
+/** Codes that mean the session ended. They lead to the sign-in page, never to an error page. */
+const sessionEnded: Partial<Record<ApiError["code"], true>> = {
+  unauthenticated: true,
+  session_expired: true,
+  session_revoked: true,
+  token_expired: true,
 };
 
 /** What a missing thing is called in the not-found title, by the code the API sends. */
@@ -132,7 +153,10 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   const what = missing[apiError.code];
   // A retry cannot bring back a board or workspace that is gone, so it gets its own page.
   if (what !== undefined) return <NotFoundState what={what} />;
+  if (sessionEnded[apiError.code])
+    return <SessionRedirect error={apiError} cause={error} reset={reset} />;
   if (unreachable[apiError.code]) return <UnreachablePage reset={reset} />;
+  if (isStaleCode(error) && canReloadForCode()) return <StaleReload />;
   return <FailedState error={apiError} cause={error} reset={reset} />;
 }
 
@@ -145,6 +169,71 @@ function useReload(reset: () => void): () => void {
     reset();
     void router.invalidate();
   };
+}
+
+/** A session refresh this soon after one that did not help means the server keeps refusing it. */
+const SESSION_RETRY_GAP_MS = 10_000;
+let sessionRetriedAt = 0;
+
+/**
+ * Sends a page whose session ended to the sign-in page, which comes back here after sign-in.
+ * A session that refreshes still works, so the page loads again once instead.
+ */
+function SessionRedirect({
+  error,
+  cause,
+  reset,
+}: {
+  error: ApiError;
+  cause: unknown;
+  reset: () => void;
+}) {
+  const router = useRouter();
+  const reload = useEffectEvent(useReload(reset));
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    const toSignIn = () =>
+      void router.navigate({
+        to: "/login",
+        search: { next: router.state.location.href },
+        replace: true,
+      });
+    if (session.user() === null) {
+      toSignIn();
+      return;
+    }
+    void session
+      .refresh()
+      .catch(() => null)
+      .then((restored) => {
+        if (gone) return;
+        if (restored === null) {
+          toSignIn();
+          return;
+        }
+        // The sign-in page sends a signed-in person back, so a session the server keeps refusing gets the error page.
+        if (Date.now() - sessionRetriedAt < SESSION_RETRY_GAP_MS) {
+          setFailed(true);
+          return;
+        }
+        sessionRetriedAt = Date.now();
+        reload();
+      });
+    return () => {
+      gone = true;
+    };
+  }, [router]);
+  if (failed) return <FailedState error={error} cause={cause} reset={reset} />;
+  return <TransitionPage />;
+}
+
+/** Shows the transition while one reload fetches the new code files. */
+function StaleReload() {
+  useEffect(() => {
+    reloadOnce();
+  }, []);
+  return <TransitionPage />;
 }
 
 function UnreachablePage({ reset }: { reset: () => void }) {
@@ -173,10 +262,6 @@ function FailedState({
     if (apiError.requestId === null) console.error(cause);
   }, [apiError.requestId, cause]);
 
-  // After a deploy an old page can ask for a code file that is gone. One reload loads the new files.
-  useEffect(() => {
-    if (isStaleCode(cause)) reloadOnce();
-  }, [cause]);
   const detail =
     apiError.requestId ??
     (cause instanceof Error ? `${cause.name}: ${cause.message}` : undefined);
@@ -215,13 +300,28 @@ function isStaleCode(cause: unknown): boolean {
   return cause instanceof Error && STALE_CODE.test(cause.message);
 }
 
-function reloadOnce(): void {
+function reloadedRecently(): boolean {
+  return (
+    Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) <
+    RELOAD_GAP_MS
+  );
+}
+
+/** After a deploy an old page can ask for a code file that is gone. One reload loads the new files. */
+function canReloadForCode(): boolean {
   try {
-    const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
-    if (Date.now() - last < RELOAD_GAP_MS) return;
-    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+    return !reloadedRecently();
   } catch {
     // Without storage a reload could repeat, so the error page stays instead.
+    return false;
+  }
+}
+
+function reloadOnce(): void {
+  try {
+    if (reloadedRecently()) return;
+    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+  } catch {
     return;
   }
   window.location.reload();
