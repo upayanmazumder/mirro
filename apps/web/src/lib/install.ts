@@ -1,4 +1,4 @@
-import { showToast } from "../ui/Toasts";
+import { showToast, toasts } from "../ui/Toasts";
 
 /** Chrome and Edge fire this event when the app can be installed. It is not in the DOM types yet. */
 interface InstallPromptEvent extends Event {
@@ -14,6 +14,9 @@ export type InstallMode = "prompt" | "manual" | "none";
 
 /** The steps on iPhone and iPad, where Safari and the other browsers install from the Share menu. */
 export const MANUAL_HINT = "Tap Share, then Add to Home Screen.";
+
+/** Keys of the install toasts on screen, so leaving the signed-in pages can close them all. */
+const openToasts = new Set<string>();
 
 let deferred: InstallPromptEvent | null = null;
 let installed = false;
@@ -75,10 +78,31 @@ export async function promptInstall(): Promise<void> {
   await event.userChoice;
 }
 
+/** Shows an install toast that `closeInstallToasts` can close. */
+export function showInstallToast(
+  message: Parameters<typeof showToast>[0],
+): string {
+  const { onClose } = message;
+  const key = showToast({
+    ...message,
+    onClose: () => {
+      openToasts.delete(key);
+      onClose?.();
+    },
+  });
+  openToasts.add(key);
+  return key;
+}
+
+/** Closes every install toast. The app closing them is no dismissal, so callers that record dismissals must ignore these closes. */
+export function closeInstallToasts(): void {
+  for (const key of [...openToasts]) toasts.close(key);
+}
+
 /** Installs Mirro, or tells iPhone and iPad users how, because their browsers have no install dialog. */
 export function installMirro(): void {
   if (getInstallMode() === "manual") {
-    showToast({
+    showInstallToast({
       title: "Install Mirro",
       description: MANUAL_HINT,
       persistent: true,
