@@ -2,6 +2,8 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 MISE := mise exec --
+# CI jobs install only the tools they use. mise exec would otherwise install every other pinned tool first.
+MISE_PREINSTALLED := $(if $(CI),MISE_EXEC_AUTO_INSTALL=false )mise exec --
 COMPOSE := docker compose --env-file .env -f deploy/compose/compose.yaml
 COMPOSE_DEV := $(COMPOSE) -f deploy/compose/compose.dev.yaml
 COMPOSE_ALL := $(COMPOSE) --profile tracing --profile ollama
@@ -154,21 +156,21 @@ brand: ## Export the favicon, PWA icons, and share images from design/brand
 
 .PHONY: lint-api test-api api-check
 lint-api:
-	cd services/api && $(MISE) golangci-lint fmt --diff ./...
-	cd services/api && $(MISE) golangci-lint run ./...
-	cd services/api && $(MISE) go mod tidy -diff
-	cd services/api && dead="$$($(MISE) deadcode -test ./...)" && { [ -z "$$dead" ] || { echo "$$dead"; exit 1; }; }
+	cd services/api && $(MISE_PREINSTALLED) golangci-lint fmt --diff ./...
+	cd services/api && $(MISE_PREINSTALLED) golangci-lint run ./...
+	cd services/api && $(MISE_PREINSTALLED) go mod tidy -diff
+	cd services/api && dead="$$($(MISE_PREINSTALLED) deadcode -test ./...)" && { [ -z "$$dead" ] || { echo "$$dead"; exit 1; }; }
 test-api:
-	$(MISE) scripts/go-coverage.sh
+	$(MISE_PREINSTALLED) scripts/with-test-infra.sh scripts/go-coverage.sh
 api-check: lint-api test-api ## Lint and test the API service
 
 .PHONY: lint-sync test-sync sync-check
 lint-sync:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
-	$(MISE) cargo machete
+	$(MISE_PREINSTALLED) cargo machete
 test-sync:
-	$(MISE) cargo llvm-cov --workspace --locked --fail-under-lines 80
+	$(MISE_PREINSTALLED) scripts/with-test-infra.sh cargo llvm-cov --workspace --locked --fail-under-lines 80
 sync-check: lint-sync test-sync ## Lint and test the Rust crates
 
 .PHONY: lint-worker test-worker worker-check
