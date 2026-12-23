@@ -56,14 +56,14 @@ spec:
             httpGet:
               path: /health/live
               port: health
-            periodSeconds: 5
+            periodSeconds: 2
             timeoutSeconds: 3
-            failureThreshold: 60
+            failureThreshold: 150
           readinessProbe:
             httpGet:
               path: /health/ready
               port: health
-            periodSeconds: 10
+            periodSeconds: 5
             timeoutSeconds: 3
           livenessProbe:
             httpGet:

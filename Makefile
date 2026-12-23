@@ -6,6 +6,9 @@ COMPOSE := docker compose --env-file .env -f deploy/compose/compose.yaml
 COMPOSE_DEV := $(COMPOSE) -f deploy/compose/compose.dev.yaml
 COMPOSE_ALL := $(COMPOSE) --profile tracing --profile ollama
 HELM_CHART := deploy/helm/mirro
+HELM_MISE := mise exec helm kubeconform kube-linter --
+K8S_MISE := mise exec k3d kubectl helm --
+BAKE := deploy/docker-bake.hcl
 KUBE_VERSION := 1.34.0
 CRD_SCHEMAS := https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
 BASE_URL ?= http://localhost:8080
@@ -195,20 +198,20 @@ contracts-check: lint-contracts ## Lint the contracts and check that generated f
 
 .PHONY: helm-plugins lint-helm test-helm helm-check
 helm-plugins:
-	@mise run helm-plugins
+	@$(HELM_MISE) scripts/helm-plugins.sh
 
 lint-helm:
-	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml
-	$(MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml
+	$(HELM_MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml
+	$(HELM_MISE) helm lint $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml
 	@out="$$(mktemp -d)" && trap 'rm -rf "$$out"' EXIT && \
-	  $(MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml > "$$out/local.yaml" && \
-	  $(MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml > "$$out/prod.yaml" && \
+	  $(HELM_MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-local.yaml > "$$out/local.yaml" && \
+	  $(HELM_MISE) helm template mirro $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml -f $(HELM_CHART)/values-prod-images.yaml > "$$out/prod.yaml" && \
 	  for f in "$$out/local.yaml" "$$out/prod.yaml"; do \
-	    $(MISE) kubeconform -strict -summary -kubernetes-version $(KUBE_VERSION) -schema-location default -schema-location '$(CRD_SCHEMAS)' "$$f" && \
-	    $(MISE) kube-linter lint "$$f" || exit 1; \
+	    $(HELM_MISE) kubeconform -strict -summary -kubernetes-version $(KUBE_VERSION) -schema-location default -schema-location '$(CRD_SCHEMAS)' "$$f" && \
+	    $(HELM_MISE) kube-linter lint "$$f" || exit 1; \
 	  done
 test-helm: helm-plugins
-	$(MISE) helm unittest $(HELM_CHART)
+	$(HELM_MISE) helm unittest $(HELM_CHART)
 helm-check: lint-helm test-helm ## Lint, validate, and test the Helm chart
 
 .PHONY: e2e
@@ -222,22 +225,25 @@ load: ## Run load scenarios S1-S3 (LOAD_ARGS=... for one custom run)
 
 .PHONY: images
 images: ## Build every service's runtime image as mirro/<svc>:dev
-	@for svc in $(IMAGES); do \
-	  docker build --target runtime -t "mirro/$$svc:dev" -f "services/$$svc/Dockerfile" . || exit 1; \
-	done
+	docker buildx bake -f $(BAKE) $(IMAGES)
 
-.PHONY: k8s-local
-k8s-local: .env ## Deploy the chart to a local k3d cluster
-	$(MISE) k3d cluster get mirro >/dev/null 2>&1 || $(MISE) k3d cluster create mirro -p "80:80@loadbalancer" --wait
-	$(MAKE) images
-	$(MISE) k3d image import -c mirro mirro/api:dev mirro/sync:dev mirro/ai-worker:dev
-	$(MISE) kubectl --context k3d-mirro create namespace mirro --dry-run=client -o yaml | $(MISE) kubectl --context k3d-mirro apply -f -
-	$(MISE) kubectl --context k3d-mirro -n mirro create secret generic mirro-secrets --from-env-file=.env --dry-run=client -o yaml | $(MISE) kubectl --context k3d-mirro apply -f -
-	$(MISE) helm upgrade --install mirro $(HELM_CHART) --kube-context k3d-mirro -n mirro --create-namespace -f $(HELM_CHART)/values-local.yaml --wait
+.PHONY: k8s-cluster k8s-deploy k8s-local
+k8s-cluster: ## Create the local k3d cluster when it is missing
+	$(K8S_MISE) k3d cluster get mirro >/dev/null 2>&1 || $(K8S_MISE) k3d cluster create mirro -p "80:80@loadbalancer" --wait
+
+k8s-deploy: .env ## Import the built images and install the chart into the k3d cluster
+	$(K8S_MISE) k3d image import -c mirro $(addprefix mirro/,$(addsuffix :dev,$(IMAGES)))
+	$(K8S_MISE) kubectl --context k3d-mirro create namespace mirro --dry-run=client -o yaml | $(K8S_MISE) kubectl --context k3d-mirro apply -f -
+	$(K8S_MISE) kubectl --context k3d-mirro -n mirro create secret generic mirro-secrets --from-env-file=.env --dry-run=client -o yaml | $(K8S_MISE) kubectl --context k3d-mirro apply -f -
+	$(K8S_MISE) helm upgrade --install mirro $(HELM_CHART) --kube-context k3d-mirro -n mirro --create-namespace -f $(HELM_CHART)/values-local.yaml --wait
+
+k8s-local: .env ## Build the images and deploy the chart to a local k3d cluster
+	@$(MAKE) k8s-cluster & cluster=$$!; $(MAKE) images; built=$$?; wait $$cluster || exit 1; exit $$built
+	$(MAKE) k8s-deploy
 
 .PHONY: k8s-local-down
 k8s-local-down: ## Delete the local k3d cluster
-	$(MISE) k3d cluster delete mirro
+	$(K8S_MISE) k3d cluster delete mirro
 
 .PHONY: smoke
 smoke: ## Run the evaluator smoke test (BASE_URL=http://localhost:8080)
