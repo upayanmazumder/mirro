@@ -196,19 +196,50 @@ test("a stale code file reloads the page once and opens it", async ({
   const workspaceId = await api.workspace("Fresh code");
   const recorder = await StateRecorder.start(context);
   // After a deploy the old file is gone, and the host answers its address with index.html.
+  let stale = 0;
   await page.route(
     /\/assets\/_auth\.w\._workspaceId-[^/]+\.js$/,
-    (route) =>
-      route.fulfill({
+    (route) => {
+      stale += 1;
+      return route.fulfill({
         status: 404,
         contentType: "text/html",
         body: "<!doctype html><title>Mirro</title>",
-      }),
+      });
+    },
     { times: 1 },
   );
   await page.goto(`/w/${workspaceId}`);
   await expect(
     page.getByRole("heading", { name: "Fresh code", level: 1 }),
   ).toBeVisible();
+  expect(stale).toBe(1);
   recorder.expectNoErrorScreen();
 });
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`a slow page change shows the full-page Mo transition in ${colorScheme}`, async ({
+    browser,
+  }, info) => {
+    // Reduced motion holds Mo still in the middle, so the picture shows the pose.
+    const { api, page } = await person(browser, "Mo", {
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    const workspaceId = await api.workspace();
+    const boardId = await api.board(workspaceId, "Slow board");
+    await page.goto(`/w/${workspaceId}`);
+    await page.route(`**/api/boards/${boardId}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue();
+    });
+    await page.getByRole("link", { name: "Slow board" }).click();
+    const transition = page.locator(".mo-transition");
+    await expect(transition.getByRole("status")).toHaveText("Loading");
+    await info.attach(`transition-${colorScheme}.png`, {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+    await expect(canvas(page)).toBeVisible();
+    await expect(transition).toHaveCount(0);
+  });

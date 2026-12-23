@@ -22,6 +22,7 @@ declare global {
  * Records every state that each page of the context renders, from the first paint on.
  * A MutationObserver runs before the page scripts in every document, reloads included,
  * and reports a frame each time the path, the main heading, or the status text changes.
+ * Each tab also keeps its frames in session storage, so a reload cannot drop the last ones.
  */
 export class StateRecorder {
   private readonly byPage = new Map<Page, Frame[]>();
@@ -34,13 +35,25 @@ export class StateRecorder {
       "__mirroState",
       ({ page }: { page: Page }, frame: Frame) => {
         const frames = recorder.byPage.get(page) ?? [];
+        // A document sends the frames of the one before it again, so frames sent just before a reload are not lost.
+        const key = JSON.stringify(frame);
+        if (frames.some((known) => JSON.stringify(known) === key)) return;
         frames.push(frame);
+        frames.sort((a, b) => a.at - b.at);
         recorder.byPage.set(page, frames);
       },
     );
     await context.addInitScript(() => {
       const clean = (text: string | null | undefined) =>
         (text ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
+      const STORE = "mirro.e2e.frames";
+      let kept: unknown[] = [];
+      try {
+        kept = JSON.parse(sessionStorage.getItem(STORE) ?? "[]") as unknown[];
+      } catch {
+        kept = [];
+      }
+      for (const frame of kept) window.__mirroState?.(frame as never);
       let last = "";
       const report = () => {
         const frame = {
@@ -57,6 +70,12 @@ export class StateRecorder {
         const key = `${frame.path}\n${frame.h1}\n${frame.status}`;
         if (key === last) return;
         last = key;
+        kept.push(frame);
+        try {
+          sessionStorage.setItem(STORE, JSON.stringify(kept));
+        } catch {
+          // Without storage the binding still gets the frame.
+        }
         window.__mirroState?.(frame);
       };
       new MutationObserver(report).observe(document, {
