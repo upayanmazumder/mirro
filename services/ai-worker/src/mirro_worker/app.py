@@ -29,6 +29,8 @@ from mirro_worker.queue.consumer import (
 from mirro_worker.queue.runner import JobRunner
 
 SHUTDOWN_GRACE_SECONDS = 20.0
+VALKEY_CONNECT_TIMEOUT_SECONDS = 5.0
+VALKEY_READ_MARGIN_SECONDS = 5.0
 
 log = structlog.get_logger(__name__)
 
@@ -95,10 +97,21 @@ class WorkerApp:
         return server.port
 
 
+def build_valkey(url: str) -> Valkey:
+    # valkey-py defaults socket_timeout to 5 s, equal to the 5 s XREADGROUP block.
+    # Every idle read then timed out. The read timeout must outlast the longest block.
+    longest_block = max(spec.block_ms for spec in STREAM_SPECS) / 1000
+    return Valkey.from_url(
+        url,
+        socket_timeout=longest_block + VALKEY_READ_MARGIN_SECONDS,
+        socket_connect_timeout=VALKEY_CONNECT_TIMEOUT_SECONDS,
+    )
+
+
 def build_app(
     config: Config, features: Mapping[str, Feature[Any, Any]] | None = None
 ) -> WorkerApp:
-    backend = ValkeyBackend(Valkey.from_url(config.valkey_url))
+    backend = ValkeyBackend(build_valkey(config.valkey_url))
     internal_api = HttpInternalApi(config.api_internal_url, config.internal_token)
     board_sync = GrpcBoardSync(
         config.sync_grpc_addr, ai_author=internal_api.ai_author_id
