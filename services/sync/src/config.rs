@@ -1,6 +1,7 @@
 //! Validated environment configuration.
 use anyhow::{Context, Result, ensure};
 use regex::Regex;
+use serde::Deserialize;
 use std::{collections::HashMap, net::SocketAddr};
 
 /// Runtime settings shared by listeners and ticket verification.
@@ -27,7 +28,7 @@ impl Config {
     /// # Errors
     /// Fails for missing values, invalid addresses, or an unanchored origin pattern.
     pub fn from_env() -> Result<Self> {
-        Self::from_values(&std::env::vars().collect())
+        Self::validate(envy::prefixed(PREFIX).from_env::<Raw>()?)
     }
 
     /// Validate settings supplied by an embedding process.
@@ -35,35 +36,28 @@ impl Config {
     /// # Errors
     /// Returns the same validation errors as `from_env`.
     pub fn from_values(vars: &HashMap<String, String>) -> Result<Self> {
-        let required = |key: &str| {
-            vars.get(key)
-                .filter(|v| !v.is_empty())
-                .cloned()
-                .with_context(|| format!("missing {key}"))
-        };
-        let addr = |key: &str, default: &str| {
-            vars.get(key)
-                .map_or(default, String::as_str)
-                .parse::<SocketAddr>()
-                .with_context(|| format!("invalid {key}"))
-        };
-        let pattern = vars
-            .get("MIRRO_ALLOWED_ORIGIN_PATTERN")
+        let pairs = vars.iter().map(|(k, v)| (k.clone(), v.clone()));
+        Self::validate(envy::prefixed(PREFIX).from_iter::<_, Raw>(pairs)?)
+    }
+
+    fn validate(raw: Raw) -> Result<Self> {
+        let pattern = raw
+            .allowed_origin_pattern
             .filter(|v| !v.is_empty())
             .map(|v| {
                 ensure!(
                     v.starts_with('^') && v.ends_with('$'),
                     "origin pattern must be anchored"
                 );
-                Ok::<_, anyhow::Error>(Regex::new(v)?)
+                Ok::<_, anyhow::Error>(Regex::new(&v)?)
             })
             .transpose()?;
-        let secret = required("MIRRO_REALTIME_TICKET_SECRET")?;
+        let secret = required(raw.realtime_ticket_secret, "MIRRO_REALTIME_TICKET_SECRET")?;
         ensure!(
             secret.len() >= 32,
             "ticket secret must contain at least 32 bytes"
         );
-        let origins: Vec<_> = required("MIRRO_ALLOWED_ORIGINS")?
+        let origins: Vec<_> = required(raw.allowed_origins, "MIRRO_ALLOWED_ORIGINS")?
             .split(',')
             .map(str::trim)
             .filter(|v| !v.is_empty())
@@ -71,13 +65,13 @@ impl Config {
             .collect();
         ensure!(!origins.is_empty(), "origin allowlist is empty");
         Ok(Self {
-            database_url: required("MIRRO_DATABASE_URL")?,
-            valkey_url: required("MIRRO_VALKEY_URL")?,
-            ws_addr: addr("MIRRO_WS_ADDR", "0.0.0.0:8080")?,
-            grpc_addr: addr("MIRRO_GRPC_ADDR", "0.0.0.0:50051")?,
-            metrics_addr: addr("MIRRO_METRICS_ADDR", "0.0.0.0:9090")?,
+            database_url: required(raw.database_url, "MIRRO_DATABASE_URL")?,
+            valkey_url: required(raw.valkey_url, "MIRRO_VALKEY_URL")?,
+            ws_addr: parse_addr(&raw.ws_addr, "MIRRO_WS_ADDR")?,
+            grpc_addr: parse_addr(&raw.grpc_addr, "MIRRO_GRPC_ADDR")?,
+            metrics_addr: parse_addr(&raw.metrics_addr, "MIRRO_METRICS_ADDR")?,
             secret,
-            instance: required("MIRRO_INSTANCE_ID")?,
+            instance: required(raw.instance_id, "MIRRO_INSTANCE_ID")?,
             origins,
             origin_pattern: pattern,
         })
@@ -89,6 +83,64 @@ impl Config {
                 .as_ref()
                 .is_some_and(|p| p.is_match(origin))
     }
+}
+const PREFIX: &str = "MIRRO_";
+
+/// Raw `MIRRO_*` values. Required values default to empty so `validate` reports `missing MIRRO_X`.
+#[derive(Deserialize)]
+struct Raw {
+    #[serde(default)]
+    database_url: String,
+    #[serde(default)]
+    valkey_url: String,
+    #[serde(default = "default_ws_addr")]
+    ws_addr: String,
+    #[serde(default = "default_grpc_addr")]
+    grpc_addr: String,
+    #[serde(default = "default_metrics_addr")]
+    metrics_addr: String,
+    #[serde(default)]
+    realtime_ticket_secret: String,
+    #[serde(default)]
+    instance_id: String,
+    #[serde(default)]
+    allowed_origins: String,
+    allowed_origin_pattern: Option<String>,
+}
+
+/// Only the WebSocket listener address, for the liveness probe.
+#[derive(Deserialize)]
+struct WsAddr {
+    #[serde(default = "default_ws_addr")]
+    ws_addr: String,
+}
+
+fn default_ws_addr() -> String {
+    "0.0.0.0:8080".into()
+}
+fn default_grpc_addr() -> String {
+    "0.0.0.0:50051".into()
+}
+fn default_metrics_addr() -> String {
+    "0.0.0.0:9090".into()
+}
+
+fn required(value: String, key: &str) -> Result<String> {
+    ensure!(!value.is_empty(), "missing {key}");
+    Ok(value)
+}
+
+fn parse_addr(value: &str, key: &str) -> Result<SocketAddr> {
+    value.parse().with_context(|| format!("invalid {key}"))
+}
+
+/// Read only `MIRRO_WS_ADDR`, so the liveness probe ignores unrelated settings.
+///
+/// # Errors
+/// Fails when the address is not a socket address.
+pub fn ws_addr_from_env() -> Result<SocketAddr> {
+    let raw: WsAddr = envy::prefixed(PREFIX).from_env()?;
+    parse_addr(&raw.ws_addr, "MIRRO_WS_ADDR")
 }
 #[cfg(test)]
 mod tests {
