@@ -44,6 +44,7 @@ Provider failures map to `ai_provider_unavailable`.
 ### Cluster selected notes
 
 The worker embeds the selected sticky text with FastEmbed, normalizes the vectors, and runs agglomerative clustering with cosine distance and average linkage.
+The image bundles the default embedding model, so a cluster job never downloads it. A worker that sets another `MIRRO_EMBEDDING_MODEL` downloads that model into the model cache on its first job.
 For four or more notes it picks k from 2 to 8 by silhouette score. For fewer than four notes it uses one group.
 The LLM gives each group a label of at most 40 characters. If the model fails, the worker uses the top three c-TF-IDF terms.
 It creates one frame per theme in a row 120 px to the right of the selection.

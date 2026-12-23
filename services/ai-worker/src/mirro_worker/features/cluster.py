@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol, cast
 
 import numpy as np
@@ -46,18 +47,44 @@ class Embedder(Protocol):
     def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
 
 
+# The image build downloads the default embedding model here and writes its name to
+# MODEL_NAME_FILE. The model cache at /models starts empty on every worker start. A job
+# that relied on it would download from Hugging Face and fail when the hub rate limits.
+BUNDLED_MODEL_DIR = Path("/opt/models/fastembed")
+MODEL_NAME_FILE = "model-name"
+
+
 class FastembedEmbedder:
-    def __init__(self, model_name: str, cache_dir: str) -> None:
+    def __init__(
+        self,
+        model_name: str,
+        cache_dir: str,
+        bundled_dir: Path = BUNDLED_MODEL_DIR,
+    ) -> None:
         self._model_name = model_name
         self._cache_dir = cache_dir
+        self._bundled_dir = bundled_dir
         self._model: TextEmbedding | None = None
+
+    def _is_bundled(self) -> bool:
+        try:
+            name = (self._bundled_dir / MODEL_NAME_FILE).read_text().strip()
+        except FileNotFoundError:
+            return False
+        return name == self._model_name
+
+    def _load(self) -> TextEmbedding:
+        if self._is_bundled():
+            return TextEmbedding(
+                model_name=self._model_name,
+                cache_dir=str(self._bundled_dir),
+                local_files_only=True,
+            )
+        return TextEmbedding(model_name=self._model_name, cache_dir=self._cache_dir)
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         if self._model is None:
-            self._model = TextEmbedding(
-                model_name=self._model_name,
-                cache_dir=self._cache_dir,
-            )
+            self._model = self._load()
         vectors = self._model.embed(list(texts))
         return [[float(value) for value in vector] for vector in vectors]
 
