@@ -196,7 +196,7 @@ function FailedState({
       </div>
       {detail ? (
         <details className="text-muted text-sm">
-          <summary className="cursor-default">Details for support</summary>
+          <summary>Details for support</summary>
           <p className="mt-2 font-mono break-all select-all">{detail}</p>
         </details>
       ) : null}

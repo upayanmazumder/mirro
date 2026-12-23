@@ -13,6 +13,7 @@ dependencies = [
     "protobuf>=7.37.0",
     "pydantic>=2.14.4",
     "pydantic-ai-slim[google,openai]>=2.82.0",
+    "pydantic-settings>=2.16.4",
     "scikit-learn>=1.8.0",
     "structlog>=26.1.0",
     "valkey>=6.2.0",
@@ -72,6 +73,8 @@ markers = ["integration: requires external tools or services"]
 
 [tool.vulture]
 exclude = ["src/mirro_worker/gen/sync"]
+# Parameters of the pydantic-settings settings_customise_sources override.
+ignore_names = ["env_settings", "dotenv_settings", "file_secret_settings"]
 
 [tool.importlinter]
 root_packages = ["mirro_worker"]

@@ -121,7 +121,7 @@ function TimerPanel({ doc, userId, close }: PanelProps) {
             value={String(preset)}
             className="flex flex-1"
           >
-            <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 cursor-default items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11">
+            <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11">
               {preset} min
             </RadioButton>
           </RadioField>
