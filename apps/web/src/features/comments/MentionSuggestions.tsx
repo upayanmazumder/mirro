@@ -77,7 +77,7 @@ export function MentionList({
           // A press on an option must not take focus from the field.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(member)}
-          className="rounded-control aria-selected:bg-accent-soft cursor-default p-2"
+          className="rounded-control aria-selected:bg-accent-soft p-2"
         >
           {member.user.name}
         </li>

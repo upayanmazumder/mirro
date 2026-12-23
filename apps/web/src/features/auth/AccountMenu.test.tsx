@@ -37,10 +37,10 @@ function ShortcutsProbe() {
   return shortcutsOpen ? <p>Shortcuts are open</p> : null;
 }
 
-function renderMenu() {
+function renderMenu(trigger?: "avatar" | "settings") {
   return renderWithProviders(
     <PaletteProvider>
-      <AccountMenu user={user} />
+      <AccountMenu user={user} trigger={trigger} />
       <ShortcutsProbe />
     </PaletteProvider>,
   );
@@ -95,5 +95,15 @@ describe("AccountMenu", () => {
       screen.getByRole("menuitem", { name: "Keyboard shortcuts" }),
     );
     expect(await screen.findByText("Shortcuts are open")).toBeVisible();
+  });
+
+  it("opens from a gear button named Settings when the header already shows the avatar", async () => {
+    renderMenu("settings");
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    expect(screen.getByText("olive@mirro.test")).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
   });
 });

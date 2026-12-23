@@ -36,8 +36,8 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   await api.sticky(boardId, 0, 0, "Hold me");
   await openBoard(page, boardId);
 
-  // The header keeps only the back button, the name, the people, and the account.
-  await expect(page.getByRole("button", { name: "Account" })).toBeVisible();
+  // The header keeps only the back button, the name, the people, and the settings gear.
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Ask Mo" })).toBeHidden();
 

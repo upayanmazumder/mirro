@@ -46,7 +46,7 @@ export function SelectField<T extends string>({
       <Popover className="min-w-(--trigger-width)">
         <ListBox items={items} className="p-1 outline-none">
           {(item) => (
-            <ListBoxItem className="rounded-control focused:bg-line/60 focus-visible:ring-accent selected:font-bold flex min-h-10 cursor-default items-center px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset">
+            <ListBoxItem className="rounded-control focused:bg-line/60 focus-visible:ring-accent selected:font-bold flex min-h-10 items-center px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset">
               {item.name}
             </ListBoxItem>
           )}

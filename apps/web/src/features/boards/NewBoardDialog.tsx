@@ -119,7 +119,7 @@ function NewBoardForm({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {choices.map((choice) => (
             <RadioField key={choice.id} value={choice.id} className="flex">
-              <RadioButton className="rounded-card border-line bg-raised hovered:border-muted selected:border-accent selected:ring-accent focus-visible:ring-accent selected:ring-1 flex flex-1 cursor-default flex-col gap-2 border p-2 outline-none focus-visible:ring-2">
+              <RadioButton className="rounded-card border-line bg-raised hovered:border-muted selected:border-accent selected:ring-accent focus-visible:ring-accent selected:ring-1 flex flex-1 flex-col gap-2 border p-2 outline-none focus-visible:ring-2">
                 <span className="rounded-control bg-paper grid place-items-center overflow-hidden bg-[radial-gradient(var(--color-dot)_1px,transparent_1.2px)] bg-size-[10px_10px] py-1">
                   <BoardThumbnail
                     objects={choice.objects}
