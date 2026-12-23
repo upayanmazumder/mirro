@@ -192,6 +192,36 @@ export const test = base.extend<{ report: undefined }>({
   ],
 });
 
+/** The access token that the page gets from its next sign-in or refresh. Call it before the step that triggers one. */
+export function nextAccessToken(page: Page): Promise<string> {
+  return page
+    .waitForResponse(
+      (response) =>
+        /^\/api\/auth\/(login|refresh)$/.test(
+          new URL(response.url()).pathname,
+        ) && response.ok(),
+    )
+    .then(async (response) => {
+      const session = (await response.json()) as Session;
+      return session.access_token;
+    });
+}
+
+/** Waits until the API rejects the access token, so the next request of the page has to refresh it. */
+export async function expectTokenExpired(
+  page: Page,
+  token: string,
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      const response = await page.request.get("/api/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return response.status();
+    })
+    .toBe(401);
+}
+
 export const BOARD_READY = "mirro:board-ready";
 
 /** Opens a board and waits for the first paint after it synced. */
@@ -272,10 +302,11 @@ export async function moveRight(page: Page, label: string): Promise<void> {
   // The list renders only the rows in view, so it scrolls until the row exists.
   await grid.evaluate((element) => (element.scrollTop = 0));
   for (let screen = 0; screen < 200 && (await row.count()) === 0; screen += 1) {
+    // The next frame renders the rows that the scroll brought into view.
     await grid.evaluate((element) => {
       element.scrollTop += element.clientHeight * 0.8;
+      return new Promise((resolve) => requestAnimationFrame(resolve));
     });
-    await page.waitForTimeout(30);
   }
   await row.click();
   await page.keyboard.press("Enter");

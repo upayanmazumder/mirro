@@ -31,6 +31,11 @@ test("a follower's view moves with the leader until the follower scrolls", async
   const follower = await person(browser, "Bea");
   const boardId = await leader.api.board(await leader.api.workspace());
   await leader.api.share(boardId, follower.api, "editor");
+  // Counts what the follower's socket receives, so the test can tell when the leader's next view arrived.
+  let received = 0;
+  follower.page.on("websocket", (socket) =>
+    socket.on("framereceived", () => (received += 1)),
+  );
   await openBoard(leader.page, boardId);
   await openBoard(follower.page, boardId);
 
@@ -60,13 +65,17 @@ test("a follower's view moves with the leader until the follower scrolls", async
     .poll(async () => (await camera(follower.page, boardId))?.y)
     .toBeCloseTo(300, 0);
   const stopped = await camera(follower.page, boardId);
+  // From here the follower's glide and its 300 ms camera save run on a clock that the test moves.
+  await follower.page.clock.install();
+  const before = received;
   await scroll(leader.page, 400);
   await expect
     .poll(() => camera(leader.page, boardId))
     .toMatchObject({
       y: 800,
     });
-  // The leader's next view would reach the follower within 100 ms. A second shows that it did not.
-  await follower.page.waitForTimeout(1_000);
+  // The leader's view has reached the follower by now. If it moved the follower, the glide and the save would end within a second.
+  await expect.poll(() => received).toBeGreaterThan(before);
+  await follower.page.clock.runFor(1_000);
   expect(await camera(follower.page, boardId)).toEqual(stopped);
 });
