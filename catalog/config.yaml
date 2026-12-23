@@ -203,6 +203,14 @@ config:
     dev_default: ""
     prod_default: ""
     description: Optional base64-encoded previous Ed25519 public-key PEM on one line.
+  - name: MIRRO_VAPID_PRIVATE_KEY
+    generate: p256_b64
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional base64-encoded P-256 private-key PEM on one line. Web Push stays off without it.
   - name: MIRRO_ACCESS_TOKEN_TTL
     services:
       - api

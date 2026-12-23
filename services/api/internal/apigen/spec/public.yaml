@@ -2108,6 +2108,79 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ReadNotificationsInput"
+  /api/notifications/push:
+    get:
+      operationId: getPushConfig
+      summary: Get the Web Push settings
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
+  /api/notifications/push/subscriptions:
+    post:
+      operationId: subscribePush
+      summary: Send notifications to this device
+      description: Saves the subscription for you. A subscription that another account saved on the same device moves to you.
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscriptionInput"
+  /api/notifications/push/unsubscribe:
+    post:
+      operationId: unsubscribePush
+      summary: Stop notifications on this device
+      description: Removes your subscription with this endpoint. A missing subscription is not an error.
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushUnsubscribeInput"
   /api/boards/{board_id}/ai-jobs:
     get:
       operationId: listAiJobs
@@ -3678,6 +3751,60 @@ components:
           maxItems: 200
       required:
         - ids
+    PushConfig:
+      type: object
+      description: The Web Push settings that a device needs to subscribe.
+      required:
+        - enabled
+        - public_key
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+          description: True when the server can send push notifications.
+        public_key:
+          type:
+            - string
+            - "null"
+          description: The VAPID application server key as base64url, or null when push is off.
+    PushSubscriptionInput:
+      type: object
+      description: A browser push subscription, as PushSubscription.toJSON returns it.
+      required:
+        - endpoint
+        - keys
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: The push-service URL. Only known push services over https are accepted.
+        keys:
+          type: object
+          required:
+            - p256dh
+            - auth
+          properties:
+            p256dh:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: The device's P-256 public key as base64url.
+            auth:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: The device's authentication secret as base64url.
+    PushUnsubscribeInput:
+      type: object
+      required:
+        - endpoint
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: The push-service URL of the subscription to remove.
     AiJobStatus:
       type: string
       enum:

@@ -85,6 +85,9 @@ import type {
   GetMyPreferencesData,
   GetMyPreferencesErrors,
   GetMyPreferencesResponses,
+  GetPushConfigData,
+  GetPushConfigErrors,
+  GetPushConfigResponses,
   GetReadinessData,
   GetReadinessErrors,
   GetReadinessResponses,
@@ -180,6 +183,12 @@ import type {
   SignupResponses,
   StartGithubSignInData,
   StartGithubSignInErrors,
+  SubscribePushData,
+  SubscribePushErrors,
+  SubscribePushResponses,
+  UnsubscribePushData,
+  UnsubscribePushErrors,
+  UnsubscribePushResponses,
   UpdateBoardData,
   UpdateBoardErrors,
   UpdateBoardObjectData,
@@ -258,6 +267,7 @@ import {
   zGetLivenessResponse,
   zGetMeResponse,
   zGetMyPreferencesResponse,
+  zGetPushConfigResponse,
   zGetReadinessResponse,
   zGetVersionObjectsPath,
   zGetVersionObjectsResponse,
@@ -329,6 +339,10 @@ import {
   zSignupBody,
   zSignupHeaders,
   zSignupResponse,
+  zSubscribePushBody,
+  zSubscribePushResponse,
+  zUnsubscribePushBody,
+  zUnsubscribePushResponse,
   zUpdateBoardBody,
   zUpdateBoardObjectBody,
   zUpdateBoardObjectPath,
@@ -2021,6 +2035,100 @@ export const readNotifications = <ThrowOnError extends boolean = false>(
       await zReadNotificationsResponse.parseAsync(data),
     security: [{ scheme: "bearer", type: "http" }],
     url: "/api/notifications/read",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get the Web Push settings
+ */
+export const getPushConfig = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPushConfigData, ThrowOnError>,
+): RequestResult<GetPushConfigResponses, GetPushConfigErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPushConfigResponses,
+    GetPushConfigErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.optional(z.never()),
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zGetPushConfigResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/notifications/push",
+    ...options,
+  });
+
+/**
+ * Send notifications to this device
+ *
+ * Saves the subscription for you. A subscription that another account saved on the same device moves to you.
+ */
+export const subscribePush = <ThrowOnError extends boolean = false>(
+  options: Options<SubscribePushData, ThrowOnError>,
+): RequestResult<SubscribePushResponses, SubscribePushErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SubscribePushResponses,
+    SubscribePushErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: zSubscribePushBody,
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zSubscribePushResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/notifications/push/subscriptions",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Stop notifications on this device
+ *
+ * Removes your subscription with this endpoint. A missing subscription is not an error.
+ */
+export const unsubscribePush = <ThrowOnError extends boolean = false>(
+  options: Options<UnsubscribePushData, ThrowOnError>,
+): RequestResult<
+  UnsubscribePushResponses,
+  UnsubscribePushErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UnsubscribePushResponses,
+    UnsubscribePushErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: zUnsubscribePushBody,
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zUnsubscribePushResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/notifications/push/unsubscribe",
     ...options,
     headers: {
       "Content-Type": "application/json",

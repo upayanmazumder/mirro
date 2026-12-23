@@ -118,6 +118,12 @@ paths:
     $ref: ./paths/notifications.yaml
   /api/notifications/read:
     $ref: ./paths/notifications_read.yaml
+  /api/notifications/push:
+    $ref: ./paths/notifications_push.yaml
+  /api/notifications/push/subscriptions:
+    $ref: ./paths/notifications_push_subscriptions.yaml
+  /api/notifications/push/unsubscribe:
+    $ref: ./paths/notifications_push_unsubscribe.yaml
   /api/boards/{board_id}/ai-jobs:
     $ref: ./paths/boards_{board_id}_ai-jobs.yaml
   /api/ai-jobs/{job_id}:

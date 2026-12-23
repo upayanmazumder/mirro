@@ -19,9 +19,18 @@ type Publisher interface {
 	Enqueue(ctx context.Context, stream, jobID string) error
 }
 
+// Pusher sends a queued Web Push. Its error means a retry can succeed.
+type Pusher interface {
+	Deliver(ctx context.Context, target string, payload []byte) error
+}
+
+// maxPushAttempts stops retries for a push service that stays down, because a late push has little value.
+const maxPushAttempts = 5
+
 type Relay struct {
 	pool      *pgxpool.Pool
 	publisher Publisher
+	pusher    Pusher
 	logger    *slog.Logger
 	interval  time.Duration
 	mu        sync.Mutex
@@ -31,6 +40,12 @@ type Relay struct {
 
 func NewRelay(pool *pgxpool.Pool, publisher Publisher, logger *slog.Logger, metrics *obs.Metrics) *Relay {
 	return &Relay{pool: pool, publisher: publisher, logger: logger, interval: time.Second, retryAt: map[int64]time.Time{}, metrics: metrics}
+}
+
+// WithPusher turns on delivery of webpush rows. Without a pusher the relay drops them.
+func (r *Relay) WithPusher(pusher Pusher) *Relay {
+	r.pusher = pusher
+	return r
 }
 
 func (r *Relay) Run(ctx context.Context) error {
@@ -115,7 +130,12 @@ func (r *Relay) Drain(ctx context.Context) error {
 		if err != nil {
 			r.scheduleRetry(item.id, item.attempts+1)
 			r.logger.ErrorContext(ctx, "outbox publish failed", slog.Int64("id", item.id), slog.Any("error", err))
-			if _, updateErr := tx.Exec(ctx, "UPDATE outbox SET attempts = attempts + 1, last_error = $2 WHERE id = $1", item.id, err.Error()); updateErr != nil {
+			query := "UPDATE outbox SET attempts = attempts + 1, last_error = $2 WHERE id = $1"
+			if item.kind == "webpush" && item.attempts+1 >= maxPushAttempts {
+				r.clearRetry(item.id)
+				query = "UPDATE outbox SET attempts = attempts + 1, last_error = $2, published_at = now() WHERE id = $1"
+			}
+			if _, updateErr := tx.Exec(ctx, query, item.id, err.Error()); updateErr != nil {
 				return updateErr
 			}
 			continue
@@ -145,9 +165,19 @@ func (r *Relay) updatePending(ctx context.Context) {
 }
 
 func (r *Relay) deliver(ctx context.Context, item row) error {
-	callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	timeout := 5 * time.Second
+	if item.kind == "webpush" {
+		// One row can go to several devices, and each push service answers in its own time.
+		timeout = 30 * time.Second
+	}
+	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	switch item.kind {
+	case "webpush":
+		if r.pusher == nil {
+			return nil
+		}
+		return r.pusher.Deliver(callCtx, item.target, item.payload)
 	case "publish":
 		return r.publisher.Publish(callCtx, item.target, item.payload)
 	case "xadd":

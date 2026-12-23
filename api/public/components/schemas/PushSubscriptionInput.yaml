@@ -1,0 +1,23 @@
+type: object
+description: A browser push subscription, as PushSubscription.toJSON returns it.
+required: [endpoint, keys]
+properties:
+  endpoint:
+    type: string
+    format: uri
+    maxLength: 2048
+    description: The push-service URL. Only known push services over https are accepted.
+  keys:
+    type: object
+    required: [p256dh, auth]
+    properties:
+      p256dh:
+        type: string
+        minLength: 1
+        maxLength: 128
+        description: The device's P-256 public key as base64url.
+      auth:
+        type: string
+        minLength: 1
+        maxLength: 64
+        description: The device's authentication secret as base64url.

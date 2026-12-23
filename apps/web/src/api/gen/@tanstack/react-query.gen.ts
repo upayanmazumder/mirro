@@ -34,6 +34,7 @@ import {
   getLiveness,
   getMe,
   getMyPreferences,
+  getPushConfig,
   getReadiness,
   getVersionObjects,
   getWorkspace,
@@ -67,6 +68,8 @@ import {
   setWorkspaceMember,
   signup,
   startGithubSignIn,
+  subscribePush,
+  unsubscribePush,
   updateBoard,
   updateBoardObject,
   updateComment,
@@ -149,6 +152,9 @@ import type {
   GetMyPreferencesData,
   GetMyPreferencesError,
   GetMyPreferencesResponse,
+  GetPushConfigData,
+  GetPushConfigError,
+  GetPushConfigResponse,
   GetReadinessData,
   GetReadinessError,
   GetReadinessResponse,
@@ -244,6 +250,12 @@ import type {
   SignupResponse,
   StartGithubSignInData,
   StartGithubSignInError,
+  SubscribePushData,
+  SubscribePushError,
+  SubscribePushResponse,
+  UnsubscribePushData,
+  UnsubscribePushError,
+  UnsubscribePushResponse,
   UpdateBoardData,
   UpdateBoardError,
   UpdateBoardObjectData,
@@ -2248,6 +2260,89 @@ export const readNotificationsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await readNotifications({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPushConfigQueryKey = (options?: Options<GetPushConfigData>) =>
+  createQueryKey("getPushConfig", options);
+
+/**
+ * Get the Web Push settings
+ */
+export const getPushConfigOptions = (options?: Options<GetPushConfigData>) =>
+  queryOptions<
+    GetPushConfigResponse,
+    GetPushConfigError,
+    GetPushConfigResponse,
+    ReturnType<typeof getPushConfigQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPushConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPushConfigQueryKey(options),
+  });
+
+/**
+ * Send notifications to this device
+ *
+ * Saves the subscription for you. A subscription that another account saved on the same device moves to you.
+ */
+export const subscribePushMutation = (
+  options?: Partial<Options<SubscribePushData>>,
+): UseMutationOptions<
+  SubscribePushResponse,
+  SubscribePushError,
+  Options<SubscribePushData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SubscribePushResponse,
+    SubscribePushError,
+    Options<SubscribePushData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await subscribePush({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop notifications on this device
+ *
+ * Removes your subscription with this endpoint. A missing subscription is not an error.
+ */
+export const unsubscribePushMutation = (
+  options?: Partial<Options<UnsubscribePushData>>,
+): UseMutationOptions<
+  UnsubscribePushResponse,
+  UnsubscribePushError,
+  Options<UnsubscribePushData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UnsubscribePushResponse,
+    UnsubscribePushError,
+    Options<UnsubscribePushData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unsubscribePush({
         ...options,
         ...fnOptions,
         throwOnError: true,

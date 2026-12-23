@@ -86,6 +86,9 @@ See [Configuration](../reference/configuration.md).
 The production Secret holds `MIRRO_DATABASE_URL`, `MIRRO_VALKEY_URL`, `MIRRO_REALTIME_TICKET_SECRET`, `MIRRO_INTERNAL_TOKEN`, `MIRRO_GITHUB_CLIENT_ID`, `MIRRO_GITHUB_CLIENT_SECRET`, `MIRRO_LLM_API_KEY`, `MIRRO_ACCESS_TOKEN_KEY`, `MIRRO_CURSOR_KEY`, `MIRRO_DEMO_PASSWORD`, and `POSTGRES_PASSWORD`.
 `MIRRO_ACCESS_TOKEN_KEY` is a base64-encoded Ed25519 private key PEM on one line.
 Generate it with `openssl genpkey -algorithm ed25519 | base64 | tr -d '\n'`.
+`MIRRO_VAPID_PRIVATE_KEY` is optional and turns on Web Push. It is a base64-encoded P-256 private key PEM on one line.
+Generate it with `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | base64 | tr -d '\n'`.
+The API derives the public key from it and uses `MIRRO_PUBLIC_URL` as the VAPID subject.
 
 ## Rollout and rollback
 

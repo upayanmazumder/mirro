@@ -22,12 +22,18 @@ Only the owner writes its tables.
 
 ### Outbox
 
-| Table    | Columns                                                                                                                              | Constraints and indexes                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `outbox` | `id` bigserial pk, `kind`, `target`, `payload` bytea, `created_at`, `published_at` null, `attempts` int default 0, `last_error` null | `kind` check `('publish','xadd')`. Partial index on `(id) where published_at is null`. |
+| Table    | Columns                                                                                                                              | Constraints and indexes                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `outbox` | `id` bigserial pk, `kind`, `target`, `payload` bytea, `created_at`, `published_at` null, `attempts` int default 0, `last_error` null | `kind` check `('publish','xadd','webpush')`. Partial index on `(id) where published_at is null`. |
 
 The outbox relay claims pending rows with `FOR UPDATE SKIP LOCKED LIMIT 100` and marks `published_at` after delivery.
 Rows wake the relay through `LISTEN/NOTIFY mirro_outbox`, with a one-second poll as a fallback.
+
+### Web Push
+
+| Table                | Columns                                                                                                  | Constraints and indexes                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `push_subscriptions` | `id` uuid pk, `user_id` fk cascade, `endpoint` text unique, `p256dh`, `auth`, `created_at`, `updated_at` | Index on `user_id`. A new subscription with the same endpoint moves the row to the new person. |
 
 ### Workspaces, boards, and sharing
 

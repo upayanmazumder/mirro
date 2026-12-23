@@ -1,7 +1,9 @@
 package config
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
@@ -38,6 +40,8 @@ type Config struct {
 	AccessTokenKey                                       ed25519.PrivateKey
 	AccessTokenPreviousPublicKey                         ed25519.PublicKey
 	AccessTokenTTL, RefreshTokenTTL                      time.Duration
+	// VAPIDKey signs Web Push requests. Nil turns push off.
+	VAPIDKey *ecdsa.PrivateKey
 }
 
 var headerName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)
@@ -64,6 +68,17 @@ func (k *publicKey) UnmarshalText(text []byte) error {
 		return errInvalid
 	}
 	*k = publicKey(key)
+	return nil
+}
+
+type vapidKey struct{ key *ecdsa.PrivateKey }
+
+func (k *vapidKey) UnmarshalText(text []byte) error {
+	key, err := parseVAPIDKey(string(text))
+	if err != nil {
+		return errInvalid
+	}
+	k.key = key
 	return nil
 }
 
@@ -108,6 +123,7 @@ type raw struct {
 	AccessTokenPreviousPublicKey publicKey        `env:"MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY"`
 	AccessTokenTTL               positiveDuration `env:"MIRRO_ACCESS_TOKEN_TTL" envDefault:"10m"`
 	RefreshTokenTTL              positiveDuration `env:"MIRRO_REFRESH_TOKEN_TTL" envDefault:"720h"`
+	VAPIDKey                     vapidKey         `env:"MIRRO_VAPID_PRIVATE_KEY"`
 	ClientIPHeader               string           `env:"MIRRO_CLIENT_IP_HEADER"`
 	EvalHooksEnabled             bool             `env:"MIRRO_EVAL_HOOKS_ENABLED" envDefault:"false"`
 	SeedDemo                     bool             `env:"MIRRO_SEED_DEMO" envDefault:"false"`
@@ -243,6 +259,7 @@ func Load(environ map[string]string) (Config, error) {
 	c.AccessTokenPreviousPublicKey = ed25519.PublicKey(r.AccessTokenPreviousPublicKey)
 	c.AccessTokenTTL = time.Duration(r.AccessTokenTTL)
 	c.RefreshTokenTTL = time.Duration(r.RefreshTokenTTL)
+	c.VAPIDKey = r.VAPIDKey.key
 	c.ClientIPHeader = strings.TrimSpace(r.ClientIPHeader)
 	if !headerName.MatchString(c.ClientIPHeader) {
 		return c, fmt.Errorf("invalid MIRRO_CLIENT_IP_HEADER")
@@ -310,4 +327,24 @@ func parsePublicKey(raw string) (ed25519.PublicKey, error) {
 		return nil, fmt.Errorf("not an Ed25519 public key")
 	}
 	return public, nil
+}
+
+func parseVAPIDKey(raw string) (*ecdsa.PrivateKey, error) {
+	data, err := decodePEM(raw)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, fmt.Errorf("missing PEM block")
+	}
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	private, ok := key.(*ecdsa.PrivateKey)
+	if !ok || private.Curve != elliptic.P256() {
+		return nil, fmt.Errorf("not a P-256 private key")
+	}
+	return private, nil
 }

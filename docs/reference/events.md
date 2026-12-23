@@ -50,12 +50,14 @@ The sync instance prefix is a UUID v5 of `MIRRO_INSTANCE_ID`, so a restarted ins
 Only the API publishes JSON events, and it writes them to the `outbox` table inside the transaction that changes state.
 Only the outbox relay contacts Valkey.
 Writes that need a stream entry, such as AI job creation, add an `xadd` row in the same transaction.
+Each new notification also adds a `webpush` row when the person has a device subscription.
 The relay:
 
 1. Listens for `pg_notify('mirro_outbox', '')` and also wakes every second.
 2. Claims up to 100 pending rows with `FOR UPDATE SKIP LOCKED`.
 3. Calls `PUBLISH` or `XADD` with a five-second timeout.
 4. Sets `published_at` on success. On failure it increments `attempts`, records `last_error`, and retries with backoff from 100 ms up to 5 s.
+5. Sends `webpush` rows to every device of the person with a 30-second timeout. A 404 or 410 deletes the subscription. A `webpush` row stops after five failed attempts.
 
 Every API replica can run the relay safely because of `SKIP LOCKED`.
 Consumers must tolerate duplicates. Events trigger UI refetches, and the worker treats a 409 on `start` as an acknowledgement.

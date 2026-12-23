@@ -32,6 +32,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
+	"github.com/upayanmazumder/mirro/services/api/internal/push"
 	"github.com/upayanmazumder/mirro/services/api/internal/realtime"
 	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
@@ -148,7 +149,11 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	if err != nil {
 		return err
 	}
-	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics)
+	pushSender, err := push.NewSender(pool, telemetry.Logger, cfg.VAPIDKey, cfg.PublicURL, nil)
+	if err != nil {
+		return err
+	}
+	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics, pushSender)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
 		Valkey:       cache,
@@ -163,6 +168,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Eval:         eval.NewHandler(evalService),
 		Comment:      comment.NewHandler(commentService, authorizer),
 		Notification: notification.NewHandler(notificationService),
+		Push:         push.NewHandler(push.NewService(pool, pushSender)),
 		AIJob:        aijob.NewHandler(aiService, authorizer),
 		AIUserID:     aiUserID,
 		Database:     pool,

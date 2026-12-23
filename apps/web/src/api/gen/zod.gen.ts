@@ -535,6 +535,29 @@ export const zReadNotificationsInput = z.object({
   ids: z.array(z.uuid()).check(z.minLength(1), z.maxLength(200)),
 });
 
+/**
+ * The Web Push settings that a device needs to subscribe.
+ */
+export const zPushConfig = z.object({
+  enabled: z.boolean(),
+  public_key: z.nullable(z.string()),
+});
+
+/**
+ * A browser push subscription, as PushSubscription.toJSON returns it.
+ */
+export const zPushSubscriptionInput = z.object({
+  endpoint: z.url().check(z.maxLength(2048)),
+  keys: z.object({
+    p256dh: z.string().check(z.minLength(1), z.maxLength(128)),
+    auth: z.string().check(z.minLength(1), z.maxLength(64)),
+  }),
+});
+
+export const zPushUnsubscribeInput = z.object({
+  endpoint: z.url().check(z.maxLength(2048)),
+});
+
 export const zAiJobStatus = z.enum([
   "queued",
   "running",
@@ -1387,6 +1410,25 @@ export const zReadNotificationsBody = zReadNotificationsInput;
  * No content.
  */
 export const zReadNotificationsResponse = z.void();
+
+/**
+ * Successful response.
+ */
+export const zGetPushConfigResponse = zPushConfig;
+
+export const zSubscribePushBody = zPushSubscriptionInput;
+
+/**
+ * No content.
+ */
+export const zSubscribePushResponse = z.void();
+
+export const zUnsubscribePushBody = zPushUnsubscribeInput;
+
+/**
+ * No content.
+ */
+export const zUnsubscribePushResponse = z.void();
 
 export const zListAiJobsPath = z.object({
   board_id: z.uuid(),

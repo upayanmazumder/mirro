@@ -25,7 +25,7 @@ func generateConfig() error {
 		seen[entry.Name] = true
 		switch entry.Generate {
 		case "":
-		case "random32", "ed25519_b64":
+		case "random32", "ed25519_b64", "p256_b64":
 			if !entry.Secret {
 				return fmt.Errorf("non-secret generator: %s", entry.Name)
 			}
