@@ -183,6 +183,8 @@ test("the keyboard alone can add, select, move, and undo a sticky note", async (
   await openBoard(page, boardId);
 
   await addSticky(page, "Typed");
+  // Yjs reads the real clock when it merges edits, so a fake clock cannot move the merge window.
+  const typedAt = await page.evaluate(() => Date.now());
   const objects = page.getByRole("grid", { name: "Objects" });
   const row = objects.getByRole("row", { name: "Sticky note: Typed" });
   await expect(row).toBeVisible();
@@ -202,8 +204,8 @@ test("the keyboard alone can add, select, move, and undo a sticky note", async (
       )
     ).objects[0]?.x;
   const before = await x();
-  // Edits closer than 400 ms join one undo step. A pause keeps the move apart from the typing.
-  await page.waitForTimeout(500);
+  // Edits closer than 400 ms join one undo step. The move waits until that window has passed.
+  await page.waitForFunction((at) => Date.now() - at > 400, typedAt);
   await page.keyboard.press("ArrowRight");
   await expect.poll(x).toBe((before ?? 0) + 8);
   await page.keyboard.press("Control+z");

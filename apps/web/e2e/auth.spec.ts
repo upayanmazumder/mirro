@@ -1,8 +1,12 @@
 import { expect, type Page } from "@playwright/test";
-import { BOARD_READY, PASSWORD, person, test } from "./support";
-
-/** The e2e stack issues access tokens for 5 s. */
-const PAST_TOKEN_LIFE_MS = 6_000;
+import {
+  BOARD_READY,
+  expectTokenExpired,
+  nextAccessToken,
+  PASSWORD,
+  person,
+  test,
+} from "./support";
 
 const home = (page: Page) =>
   page.getByRole("heading", { name: /^Good to see you/ });
@@ -22,9 +26,10 @@ test("a request after the access token expires refreshes in place", async ({
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Email").fill(api.account.email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  const token = nextAccessToken(page);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(home(page)).toBeVisible();
-  await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
+  await expectTokenExpired(page, await token);
   const refreshed = page.waitForResponse(
     (response) => response.url().endsWith("/api/auth/refresh") && response.ok(),
   );
@@ -41,8 +46,13 @@ test("two tabs refresh at the same time and both stay signed in", async ({
 }) => {
   const { context, page } = await person(browser, "Bea");
   const other = await context.newPage();
+  const pageToken = nextAccessToken(page);
+  const otherToken = nextAccessToken(other);
   await Promise.all([page.goto("/"), other.goto("/")]);
-  await page.waitForTimeout(PAST_TOKEN_LIFE_MS);
+  await Promise.all([
+    expectTokenExpired(page, await pageToken),
+    expectTokenExpired(other, await otherToken),
+  ]);
   await Promise.all([page.reload(), other.reload()]);
   for (const tab of [page, other]) {
     await expect(home(tab)).toBeVisible();
