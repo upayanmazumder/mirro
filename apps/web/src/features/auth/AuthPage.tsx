@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { configQuery } from "../../api/client";
 import { useTitle } from "../../lib/useTitle";
 import { Logo } from "../../ui/brand/Logo";
+import { GitHubMark } from "../../ui/brand/GitHubMark";
 import { Mo } from "../../ui/brand/Mo";
 import { Link } from "../../ui/Link";
 import { PaperBoard, StickyNote } from "../../ui/Paper";
@@ -33,12 +34,20 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
         </h1>
         {children}
         {config.data?.github_enabled ? (
-          <a
-            href={`${config.data.api_url}/api/auth/github/start`}
-            className="rounded-control border-line bg-surface text-ink hover:bg-paper inline-flex min-h-10 items-center justify-center border px-4 font-bold"
-          >
-            Continue with GitHub
-          </a>
+          <div className="mt-2 flex flex-col gap-6">
+            <div className="text-muted flex items-center gap-3">
+              <span aria-hidden="true" className="bg-line h-px flex-1" />
+              or
+              <span aria-hidden="true" className="bg-line h-px flex-1" />
+            </div>
+            <a
+              href={`${config.data.api_url}/api/auth/github/start`}
+              className="rounded-control border-line bg-surface text-ink hover:bg-paper inline-flex min-h-10 items-center justify-center gap-2 border px-4 font-bold"
+            >
+              <GitHubMark />
+              Continue with GitHub
+            </a>
+          </div>
         ) : null}
         <p>{footer}</p>
       </main>

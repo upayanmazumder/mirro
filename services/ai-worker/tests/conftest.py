@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -33,7 +32,7 @@ def make_config(**overrides: Any) -> Config:
         metrics_addr="127.0.0.1:0",
         health_addr="127.0.0.1:0",
     )
-    return replace(base, **overrides)
+    return base.model_copy(update=overrides)
 
 
 def job_payload(**overrides: Any) -> dict[str, Any]:

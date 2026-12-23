@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { session } from "../features/auth/session";
 import { toApiError } from "./errors";
+import { env } from "../env";
 import { client } from "./gen/client.gen";
 import { getConfigOptions } from "./gen/@tanstack/react-query.gen";
 import {
@@ -25,7 +26,7 @@ export async function loadVersionObjects(
   return data.objects;
 }
 
-const validateResponses = import.meta.env.MODE !== "production";
+const validateResponses = env.MODE !== "production";
 
 function isAuthRoute(url: string): boolean {
   return new URL(url, window.location.href).pathname.startsWith("/api/auth/");

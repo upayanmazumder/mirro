@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { env } from "./env.node.ts";
 
 /**
  * The suite runs against `make stack` with MIRRO_LLM_PROVIDER=fixture and MIRRO_ACCESS_TOKEN_TTL=5s.
@@ -10,12 +11,10 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI
-    ? [["list"], ["html", { open: "never" }]]
-    : [["list"]],
+  retries: env.CI ? 1 : 0,
+  reporter: env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173",
+    baseURL: env.E2E_BASE_URL,
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

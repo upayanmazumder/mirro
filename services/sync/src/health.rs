@@ -1,13 +1,15 @@
 use std::{
     io::{Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::{Ipv4Addr, TcpStream},
     time::Duration,
 };
 
 pub fn check() -> anyhow::Result<()> {
-    let addr: SocketAddr = std::env::var("MIRRO_WS_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:8080".into())
-        .parse()?;
+    let mut addr = mirro_sync::config::ws_addr_from_env()?;
+    // A listener bound to every interface is reached through loopback.
+    if addr.ip().is_unspecified() {
+        addr.set_ip(Ipv4Addr::LOCALHOST.into());
+    }
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;

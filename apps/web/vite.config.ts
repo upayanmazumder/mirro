@@ -5,9 +5,10 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { env } from "./env.node.ts";
 
 const apiProxy = {
-  "/api": process.env.VITE_API_PROXY ?? "http://localhost:8080",
+  "/api": env.VITE_API_PROXY,
 };
 
 export default defineConfig(({ isPreview }) => ({
