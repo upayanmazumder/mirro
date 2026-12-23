@@ -4,7 +4,7 @@ images:
     tag: main@sha256:2d3af704eaac4d938e1e9833719a2ee58f9d3cc5ee216f84d048a4f6d882635c
   sync:
     repository: ghcr.io/upayanmazumder/mirro/sync
-    tag: main@sha256:066c7b1d645cc82a56a706a5b9b5061e58a622ed1e01f7043ccb59c1ff1dd956
+    tag: main@sha256:531280ae5decc2b1850116d350d57029422451f4f40a80ad97fa6534bde30418
   worker:
     repository: ghcr.io/upayanmazumder/mirro/ai-worker
     tag: main@sha256:124aec38aac4d11578068c774c5a8a583119be1cfce8ecdf57577f689b5d31ac
