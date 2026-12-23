@@ -8,6 +8,7 @@ const config = JSON.parse(
 ) as {
   headers: HeaderRule[];
   rewrites: { source: string; destination: string }[];
+  git?: { deploymentEnabled?: boolean | Record<string, boolean> };
 };
 
 function headersFor(source: string): Map<string, string> {
@@ -64,5 +65,12 @@ describe("vercel.json security headers", () => {
       },
       { source: "/(.*)", destination: "/index.html" },
     ]);
+  });
+});
+
+describe("vercel.json git deployments", () => {
+  it("deploys main only", () => {
+    // Vercel deploys a branch when any matching rule is true, so "main" wins over "*".
+    expect(config.git?.deploymentEnabled).toEqual({ main: true, "*": false });
   });
 });
