@@ -331,6 +331,10 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: helm kubeconform kube-linter
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/helm/plugins
+          key: helm-plugins-${{ runner.os }}-${{ hashFiles('scripts/helm-plugins.sh', '.mise.toml') }}
       - run: make helm-check
 
   actions:
@@ -405,19 +409,44 @@ jobs:
         with:
           persist-credentials: false
       - name: Free runner disk space
+        # The large deletes run beside the image builds.
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/microsoft/powershell/7 /opt/az /usr/local/lib/node_modules /usr/share/swift
           docker system prune -af --volumes
+          setsid sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/microsoft/powershell/7 /opt/az /usr/local/lib/node_modules /usr/share/swift >/dev/null 2>&1 &
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: k3d kubectl helm
-      - uses: AbsaOSS/k3d-action@4e8b3239042be1dc0aed6c5eb80c13b18200fc79 # v2.4.0
+      - name: Start the k3d cluster
+        # The cluster boots while the images build. The next step waits for it.
+        run: |
+          rm -f /tmp/k3d-cluster.rc
+          setsid bash -c 'make k8s-cluster; echo $? > /tmp/k3d-cluster.rc' >/tmp/k3d-cluster.log 2>&1 &
+          echo $! > /tmp/k3d-cluster.pid
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the service images
+        # Same cache scopes as the images job, so its layers are reused here.
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          cluster-name: mirro
-          args: -p "80:80@loadbalancer" --wait
-          k3d-version: v5.9.0
+          source: .
+          files: deploy/docker-bake.hcl
+          load: true
+          provenance: false
+          sbom: false
+          set: |
+            api.cache-from=type=gha,scope=api
+            sync.cache-from=type=gha,scope=sync
+            ai-worker.cache-from=type=gha,scope=ai-worker
+      - name: Wait for the k3d cluster
+        run: |
+          tail --pid="$(cat /tmp/k3d-cluster.pid)" -f /dev/null
+          cat /tmp/k3d-cluster.log
+          if [ "$(cat /tmp/k3d-cluster.rc)" != 0 ]; then
+            echo "k3d cluster create failed" >&2
+            exit 1
+          fi
+          mise exec k3d kubectl -- kubectl --context k3d-mirro wait node --all --for=condition=Ready --timeout=120s
       - name: Install the local stack
-        run: make k8s-local
+        run: make k8s-deploy
       - name: Resolve the local ingress host
         run: echo "127.0.0.1 api.mirro.localhost" | sudo tee -a /etc/hosts
       - name: Run the evaluator smoke test
@@ -425,10 +454,10 @@ jobs:
       - if: failure()
         name: Show cluster state
         run: |
-          mise exec -- kubectl --context k3d-mirro -n mirro get pods,pvc,events || true
-          mise exec -- kubectl --context k3d-mirro describe nodes || true
+          mise exec kubectl -- kubectl --context k3d-mirro -n mirro get pods,pvc,events || true
+          mise exec kubectl -- kubectl --context k3d-mirro describe nodes || true
       - if: always()
-        run: mise exec -- k3d cluster delete mirro
+        run: mise exec k3d -- k3d cluster delete mirro
 
   e2e:
     needs: [changes, web, api, sync, worker]

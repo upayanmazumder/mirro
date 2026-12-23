@@ -9,3 +9,10 @@
 **/coverage
 **/__pycache__
 api/.bundled
+.github
+.agents
+docs
+deploy
+**/*_test.go
+services/sync/tests
+tools/loadgen/tests

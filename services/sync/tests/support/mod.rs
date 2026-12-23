@@ -7,8 +7,13 @@ use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
 use mirro_sync::{config::Config, server};
 use serde_json::json;
-use sqlx::PgPool;
-use std::{collections::HashMap, net::SocketAddr, time::Duration};
+use sqlx::{Connection, PgConnection, PgPool};
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
 use testcontainers_modules::{
     postgres::Postgres,
     testcontainers::{ContainerAsync, ImageExt, runners::AsyncRunner},
@@ -38,16 +43,56 @@ pub struct Database {
     pub valkey_url: String,
     pub board: Uuid,
     pub user: Uuid,
-    _container: ContainerAsync<Postgres>,
-    _valkey: ContainerAsync<Valkey>,
+    _containers: Option<Containers>,
 }
-impl Database {
-    pub async fn new() -> Result<Self> {
-        let container = Postgres::default().with_tag("18.7-alpine").start().await?;
-        let url = format!(
+
+type Containers = (ContainerAsync<Postgres>, ContainerAsync<Valkey>);
+
+/// Where a test finds Postgres and Valkey.
+struct Infra {
+    /// The `postgres` database, which test databases are created from.
+    admin_url: String,
+    valkey_url: String,
+    containers: Option<Containers>,
+}
+
+const TEMPLATE: &str = "mirro_template";
+// One session lock orders template creation and cloning across test processes.
+const TEMPLATE_LOCK: i64 = 7_204_221;
+static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+impl Infra {
+    /// Uses the pair that `scripts/with-test-infra.sh` shares between test binaries.
+    /// Without it, the test starts containers that stop when it ends.
+    async fn find() -> Result<Self> {
+        if let (Ok(admin_url), Ok(valkey_url)) = (
+            std::env::var("MIRRO_TEST_POSTGRES_URL"),
+            std::env::var("MIRRO_TEST_VALKEY_URL"),
+        ) {
+            return Ok(Self {
+                admin_url,
+                valkey_url,
+                containers: None,
+            });
+        }
+        let postgres = Postgres::default()
+            .with_tag("18.7-alpine")
+            // Test data is disposable, so skip the durability work.
+            .with_cmd([
+                "postgres",
+                "-c",
+                "fsync=off",
+                "-c",
+                "synchronous_commit=off",
+                "-c",
+                "full_page_writes=off",
+            ])
+            .start()
+            .await?;
+        let admin_url = format!(
             "postgres://postgres:postgres@{}:{}/postgres",
-            container.get_host().await?,
-            container.get_host_port_ipv4(5432).await?
+            postgres.get_host().await?,
+            postgres.get_host_port_ipv4(5432).await?
         );
         let valkey = Valkey::default().with_tag("8.1.13-alpine").start().await?;
         let valkey_url = format!(
@@ -55,23 +100,98 @@ impl Database {
             valkey.get_host().await?,
             valkey.get_host_port_ipv4(VALKEY_PORT).await?
         );
-        let pool = PgPool::connect(&url).await?;
-        let dir = std::env::var_os("MIRRO_TEST_MIGRATIONS_DIR").map_or_else(
-            || std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../api/migrations"),
-            std::path::PathBuf::from,
-        );
-        let mut files = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
-        files.sort_by_key(std::fs::DirEntry::file_name);
-        for file in files {
-            if file.path().extension().is_some_and(|v| v == "sql") {
-                let sql = std::fs::read_to_string(file.path())?;
-                sqlx::raw_sql(sqlx::AssertSqlSafe(
-                    sql.split("-- +goose Down").next().context("migration up")?,
-                ))
-                .execute(&pool)
-                .await?;
-            }
+        Ok(Self {
+            admin_url,
+            valkey_url,
+            containers: Some((postgres, valkey)),
+        })
+    }
+}
+
+/// Replaces the database name in a Postgres URL, keeping its query.
+fn with_database(url: &str, name: &str) -> Result<String> {
+    let (head, query) = url
+        .split_once('?')
+        .map_or((url, None), |(h, q)| (h, Some(q)));
+    let (server, _) = head.rsplit_once('/').context("database url has no path")?;
+    Ok(query.map_or_else(
+        || format!("{server}/{name}"),
+        |query| format!("{server}/{name}?{query}"),
+    ))
+}
+
+/// Migrates the template when no process has yet, then clones it. The lock keeps another
+/// process from cloning a template that is half migrated.
+async fn clone_template(admin_url: &str, name: &str) -> Result<()> {
+    let mut admin = PgConnection::connect(admin_url).await?;
+    sqlx::query("SELECT pg_advisory_lock($1)")
+        .bind(TEMPLATE_LOCK)
+        .execute(&mut admin)
+        .await?;
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)")
+            .bind(TEMPLATE)
+            .fetch_one(&mut admin)
+            .await?;
+    if !exists {
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!("CREATE DATABASE {TEMPLATE}")))
+            .execute(&mut admin)
+            .await?;
+        migrate(&with_database(admin_url, TEMPLATE)?).await?;
+        // Postgres refuses to clone a database that still has a session.
+        while sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = $1",
+        )
+        .bind(TEMPLATE)
+        .fetch_one(&mut admin)
+        .await?
+            > 0
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
+    }
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "CREATE DATABASE {name} TEMPLATE {TEMPLATE}"
+    )))
+    .execute(&mut admin)
+    .await?;
+    admin.close().await?;
+    Ok(())
+}
+
+async fn migrate(url: &str) -> Result<()> {
+    let pool = PgPool::connect(url).await?;
+    let dir = std::env::var_os("MIRRO_TEST_MIGRATIONS_DIR").map_or_else(
+        || std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../api/migrations"),
+        std::path::PathBuf::from,
+    );
+    let mut files = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
+    files.sort_by_key(std::fs::DirEntry::file_name);
+    for file in files {
+        if file.path().extension().is_some_and(|v| v == "sql") {
+            let sql = std::fs::read_to_string(file.path())?;
+            sqlx::raw_sql(sqlx::AssertSqlSafe(
+                sql.split("-- +goose Down").next().context("migration up")?,
+            ))
+            .execute(&pool)
+            .await?;
+        }
+    }
+    pool.close().await;
+    Ok(())
+}
+
+impl Database {
+    pub async fn new() -> Result<Self> {
+        let infra = Infra::find().await?;
+        let name = format!(
+            "t_{}_{}",
+            std::process::id(),
+            SERIAL.fetch_add(1, Ordering::Relaxed)
+        );
+        clone_template(&infra.admin_url, &name).await?;
+        let url = with_database(&infra.admin_url, &name)?;
+        let pool = PgPool::connect(&url).await?;
         let user = Uuid::new_v4();
         let workspace = Uuid::new_v4();
         let board = Uuid::new_v4();
@@ -93,11 +213,10 @@ impl Database {
         Ok(Self {
             pool,
             url,
-            valkey_url,
+            valkey_url: infra.valkey_url,
             board,
             user,
-            _container: container,
-            _valkey: valkey,
+            _containers: infra.containers,
         })
     }
 }
