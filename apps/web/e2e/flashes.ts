@@ -12,6 +12,8 @@ export interface Flash {
 interface Watched {
   mounts: string[];
   flashes: Flash[];
+  /** When the last element mounted or went, in performance.now() time. */
+  changed: number;
 }
 
 declare global {
@@ -27,13 +29,18 @@ declare global {
 export async function watchFlashes(context: BrowserContext): Promise<void> {
   await context.addInitScript(
     ([limit]) => {
-      const watched: Watched = { mounts: [], flashes: [] };
+      const watched: Watched = {
+        mounts: [],
+        flashes: [],
+        changed: performance.now(),
+      };
       window.__flashes = watched;
       const born = new WeakMap<Node, number>();
       const textOf = (node: Node) =>
         (node.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
       new MutationObserver((records) => {
         const now = performance.now();
+        watched.changed = now;
         for (const record of records) {
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1) continue;
@@ -67,6 +74,17 @@ export async function mounted(page: Page, pattern: RegExp): Promise<string[]> {
 /** The elements that matched `pattern` and went again within 400 ms of mounting. */
 export async function flashed(page: Page, pattern: RegExp): Promise<Flash[]> {
   return (await read(page)).flashes.filter(({ text }) => pattern.test(text));
+}
+
+/**
+ * Waits until no element has mounted or gone for 400 ms. Any flash that the page has in it
+ * is over by then, so a test that finds none can trust it.
+ */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(
+    (limit) => performance.now() - window.__flashes.changed >= limit,
+    FLASH_MS,
+  );
 }
 
 /** Forgets what the page recorded so far, so a test can start measuring after its setup. */

@@ -28,6 +28,18 @@ async function offerInstall(page: Page): Promise<void> {
   });
 }
 
+/** Waits until the page has rendered everything that the last event queued. */
+async function rendered(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(resolve)),
+        ),
+      ),
+  );
+}
+
 async function workerReady(page: Page): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 }
@@ -100,7 +112,7 @@ test("the install toast shows on signed-in pages, opens the browser dialog and s
   await appReady(signedOut);
   await offerInstall(signedOut);
   // Signed-out pages offer no install toast.
-  await signedOut.waitForTimeout(500);
+  await rendered(signedOut);
   await expect(signedOut.getByText("Install Mirro")).toHaveCount(0);
 
   const { page } = await person(browser, "Uma", { serviceWorkers: "block" });
@@ -122,7 +134,7 @@ test("the install toast shows on signed-in pages, opens the browser dialog and s
   ).toBeVisible();
   await offerInstall(page);
   // The quiet period keeps the toast away, so only the menu entries offer the install.
-  await page.waitForTimeout(500);
+  await rendered(page);
   await expect(page.getByText("Install Mirro")).toHaveCount(0);
 });
 
@@ -158,7 +170,7 @@ test("iPhone and iPad get the Share menu steps on signed-in pages", async ({
   const visitor = await (await browser.newContext(iphone)).newPage();
   await visitor.goto("/welcome");
   await appReady(visitor);
-  await visitor.waitForTimeout(500);
+  await rendered(visitor);
   await expect(
     visitor.getByText("Tap Share, then Add to Home Screen."),
   ).toHaveCount(0);
