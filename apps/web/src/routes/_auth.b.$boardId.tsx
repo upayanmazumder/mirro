@@ -15,6 +15,7 @@ import {
 } from "../features/ai/result";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardMembersQuery, boardQuery } from "../features/boards/queries";
+import { useBoardGone } from "../features/boards/useBoardGone";
 import {
   applyAiJob,
   outsideView,
@@ -70,6 +71,7 @@ function BoardPage() {
   useTitle(board.name);
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
+  useBoardGone(boardId, realtime);
   const everSynced = useEverSynced(realtime);
   const session = useCanvasSession(boardId, realtime?.doc);
   const members = useInfiniteQuery(boardMembersQuery(boardId));

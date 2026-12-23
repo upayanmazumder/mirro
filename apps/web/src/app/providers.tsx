@@ -15,10 +15,15 @@ export function App({ queryClient, router }: AppProps) {
   useEffect(
     () =>
       session.onSignedOut(() => {
-        queryClient.clear();
-        void clearBoardCaches();
         const next = router.state.location.href;
-        void router.navigate({ to: "/login", search: { next } });
+        // The open page keeps its data until the sign-in page replaces it.
+        // A clear before that would make its queries ask again without a session and show the error page.
+        void router
+          .navigate({ to: "/login", search: { next }, replace: true })
+          .finally(() => {
+            queryClient.clear();
+            void clearBoardCaches();
+          });
       }),
     [queryClient, router],
   );
