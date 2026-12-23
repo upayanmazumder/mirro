@@ -83,7 +83,7 @@ func TestParse(t *testing.T) {
 			if tc.key != "" {
 				env[tc.key] = tc.value
 			}
-			cfg, err := Load(func(k string) string { return env[k] })
+			cfg, err := Load(env)
 			if (err != nil) != tc.fail {
 				t.Fatalf("Load error = %v", err)
 			}
@@ -92,6 +92,25 @@ func TestParse(t *testing.T) {
 			}
 			if !tc.fail && tc.name == "valid-ttl" && cfg.AccessTokenTTL.String() != "5s" {
 				t.Fatal(cfg.AccessTokenTTL)
+			}
+		})
+	}
+}
+
+func TestHTTPAddr(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		environ map[string]string
+		want    string
+	}{
+		{"unset", map[string]string{}, ":8080"},
+		{"empty", map[string]string{"MIRRO_HTTP_ADDR": ""}, ":8080"},
+		{"ignores unrelated config", map[string]string{"MIRRO_HTTP_ADDR": "127.0.0.1:9000", "MIRRO_ENV": "staging"}, "127.0.0.1:9000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			addr, err := HTTPAddr(tc.environ)
+			if err != nil || addr != tc.want {
+				t.Fatalf("HTTPAddr = %q, %v", addr, err)
 			}
 		})
 	}
