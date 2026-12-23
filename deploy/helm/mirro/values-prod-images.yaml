@@ -7,4 +7,4 @@ images:
     tag: main@sha256:97acbad83769e8f94e499ab1f13597589eb3c4f4ee35c3dd19ee9bc4d4c08243
   worker:
     repository: ghcr.io/upayanmazumder/mirro/ai-worker
-    tag: main@sha256:48bad89e8304edc6f23863d7c2ec6a1cf36811fc9f4c2c9a7b51552f8c786384
+    tag: main@sha256:0257d9f18bc1440f1f19e7629ed23447b7a8a74bcc1aaf68da434820293e4ac9
