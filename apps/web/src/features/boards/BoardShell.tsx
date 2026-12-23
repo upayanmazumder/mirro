@@ -203,7 +203,7 @@ export function BoardShell({
               Ask Mo
             </Button>
           </div>
-          <AccountMenu user={user} />
+          <AccountMenu user={user} trigger="settings" />
         </div>
       </header>
       <div className="relative flex min-h-0">

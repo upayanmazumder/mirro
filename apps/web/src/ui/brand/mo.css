@@ -353,4 +353,14 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;
+  /* Trims the box to the capital letters, so flex centering lines the letters up with the tile. */
+  text-box: trim-both cap alphabetic;
+}
+
+/* Newsreader's line box puts the capitals about 0.135em above the middle, so browsers without text-box shift the word down. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .logo-word {
+    position: relative;
+    top: 0.135em;
+  }
 }
