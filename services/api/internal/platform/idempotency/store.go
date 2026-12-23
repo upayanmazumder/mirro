@@ -143,6 +143,12 @@ func Complete(ctx context.Context, q Queryer, userID uuid.UUID, key string, stat
 	return err
 }
 
+// Release drops a claim that has no response yet, so a retry can claim the key again.
+func Release(ctx context.Context, q Queryer, userID uuid.UUID, key string) error {
+	_, err := q.Exec(ctx, "DELETE FROM idempotency_keys WHERE user_id = $1 AND key = $2 AND status IS NULL", userID, storedKey(key))
+	return err
+}
+
 func Record(ctx context.Context, q Queryer, userID uuid.UUID, key, method, path string, hash []byte, status int16, response []byte) error {
 	if len(response) == 0 {
 		response = []byte("null")
