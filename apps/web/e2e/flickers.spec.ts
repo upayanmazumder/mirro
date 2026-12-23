@@ -1,5 +1,11 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
-import { flashed, forgetFlashes, mounted, watchFlashes } from "./flashes";
+import {
+  flashed,
+  forgetFlashes,
+  mounted,
+  settled,
+  watchFlashes,
+} from "./flashes";
 import { canvas, openBoard, person, test } from "./support";
 
 /**
@@ -16,6 +22,18 @@ async function stillCamera(context: BrowserContext, id: string) {
       localStorage.setItem(key, JSON.stringify({ x: 0, y: 0, zoom: 1 })),
     `mirro.camera.${id}`,
   );
+}
+
+/** Waits until the clock shows three different times, which takes two ticks. */
+async function ticked(page: Page): Promise<void> {
+  const clock = page.getByRole("timer", { name: "Time left" });
+  const seen = new Set<string | null>();
+  await expect
+    .poll(async () => {
+      seen.add(await clock.textContent());
+      return seen.size;
+    })
+    .toBeGreaterThanOrEqual(3);
 }
 
 async function openPalette(page: Page) {
@@ -50,7 +68,9 @@ test("the timer pill mounts once and stays while the clock runs", async ({
   // Then the owner types a comment, which re-renders the board page around the banners.
   await owner.page.getByRole("tab", { name: "Comments" }).click();
   await owner.page.getByLabel("New comment").pressSequentially("Looks good");
-  await guest.page.waitForTimeout(1_500);
+  await expect(owner.page.getByLabel("New comment")).toHaveValue("Looks good");
+  // The clock keeps ticking while the board re-renders, so the pill has to survive a few ticks.
+  await Promise.all([owner.page, guest.page].map(ticked));
 
   const pill = /^\d:\d\d\s*Stop timer$/;
   for (const { page } of [owner, guest]) {
@@ -76,7 +96,7 @@ test("the palette does not say nothing matches while the boards load", async ({
   await expect(
     owner.page.getByRole("menuitem", { name: /URL shortener design/ }),
   ).toBeVisible();
-  await owner.page.waitForTimeout(500);
+  await settled(owner.page);
   expect(await mounted(owner.page, /Nothing matches/)).toEqual([]);
   expect(await flashed(owner.page, /Nothing matches/)).toEqual([]);
 });
@@ -107,7 +127,7 @@ test("going to another board through the palette does not flash the empty Object
   await expect(
     owner.page.getByRole("row", { name: `Sticky note: Plan of ${second}` }),
   ).toBeVisible();
-  await owner.page.waitForTimeout(500);
+  await settled(owner.page);
   const empty = /Add a note and it shows up here/;
   expect(await mounted(owner.page, empty)).toEqual([]);
   expect(await flashed(owner.page, empty)).toEqual([]);

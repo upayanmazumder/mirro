@@ -8,6 +8,9 @@ const PHONE = {
   reducedMotion: "reduce",
 } as const;
 
+/** The app opens the menu after a finger rests this long. */
+const LONG_PRESS_MS = 500;
+
 interface Touch {
   x: number;
   y: number;
@@ -35,6 +38,9 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   const boardId = await api.board(await api.workspace());
   await api.sticky(boardId, 0, 0, "Hold me");
   await openBoard(page, boardId);
+  // The long press is a timer, so the test moves the clock instead of sleeping.
+  // The clock comes after the board opens, because the open waits on animation frames.
+  await page.clock.install();
 
   // The header keeps only the back button, the name, the people, and the settings gear.
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
@@ -57,11 +63,11 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   // A press that ends early is a tap, so it opens no menu.
   await send("touchStart", [{ ...middle, id: 1 }]);
   await send("touchEnd", []);
-  await page.waitForTimeout(700);
+  await page.clock.runFor(LONG_PRESS_MS + 200);
   await expect(page.getByRole("menu")).toBeHidden();
 
   await send("touchStart", [{ ...middle, id: 1 }]);
-  await page.waitForTimeout(700);
+  await page.clock.runFor(LONG_PRESS_MS + 200);
   await send("touchEnd", []);
   await expect(
     page.getByRole("menu", { name: "Selection actions" }),
