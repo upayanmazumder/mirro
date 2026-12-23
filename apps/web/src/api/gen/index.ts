@@ -332,6 +332,7 @@ export type {
   PatchObjectInput,
   PathPoints,
   Preferences,
+  PreferencesInput,
   ProfilePatch,
   PutBoardPreviewData,
   PutBoardPreviewError,

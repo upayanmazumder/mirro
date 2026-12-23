@@ -733,6 +733,48 @@ func (e PreferencesTheme) Valid() bool {
 	}
 }
 
+// Defines values for PreferencesInputContrast.
+const (
+	PreferencesInputContrastMore   PreferencesInputContrast = "more"
+	PreferencesInputContrastNormal PreferencesInputContrast = "normal"
+	PreferencesInputContrastSystem PreferencesInputContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputContrast enum.
+func (e PreferencesInputContrast) Valid() bool {
+	switch e {
+	case PreferencesInputContrastMore:
+		return true
+	case PreferencesInputContrastNormal:
+		return true
+	case PreferencesInputContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesInputTheme.
+const (
+	PreferencesInputThemeDark   PreferencesInputTheme = "dark"
+	PreferencesInputThemeLight  PreferencesInputTheme = "light"
+	PreferencesInputThemeSystem PreferencesInputTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputTheme enum.
+func (e PreferencesInputTheme) Valid() bool {
+	switch e {
+	case PreferencesInputThemeDark:
+		return true
+	case PreferencesInputThemeLight:
+		return true
+	case PreferencesInputThemeSystem:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Reaction.
 const (
 	Eyes     Reaction = "eyes"
@@ -1823,6 +1865,9 @@ type Preferences struct {
 	// Contrast The contrast level. System follows the device setting.
 	Contrast PreferencesContrast `json:"contrast"`
 
+	// Saved True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+	Saved bool `json:"saved"`
+
 	// Theme The color theme. System follows the device setting.
 	Theme PreferencesTheme `json:"theme"`
 }
@@ -1832,6 +1877,21 @@ type PreferencesContrast string
 
 // PreferencesTheme The color theme. System follows the device setting.
 type PreferencesTheme string
+
+// PreferencesInput The look to save to the account.
+type PreferencesInput struct {
+	// Contrast The contrast level. System follows the device setting.
+	Contrast PreferencesInputContrast `json:"contrast"`
+
+	// Theme The color theme. System follows the device setting.
+	Theme PreferencesInputTheme `json:"theme"`
+}
+
+// PreferencesInputContrast The contrast level. System follows the device setting.
+type PreferencesInputContrast string
+
+// PreferencesInputTheme The color theme. System follows the device setting.
+type PreferencesInputTheme string
 
 // ProfilePatch defines model for ProfilePatch.
 type ProfilePatch struct {
@@ -2496,7 +2556,7 @@ type UpdateCommentJSONRequestBody = CommentInput
 type UpdateMeJSONRequestBody = ProfilePatch
 
 // PutMyPreferencesJSONRequestBody defines body for PutMyPreferences for application/json ContentType.
-type PutMyPreferencesJSONRequestBody = Preferences
+type PutMyPreferencesJSONRequestBody = PreferencesInput
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody = ReadNotificationsInput

@@ -79,8 +79,8 @@ Workspace owners can change the name, icon, and color with `PATCH /api/workspace
 An omitted field stays unchanged. Set `icon` to null to clear it.
 `PATCH /api/me` changes your name and photo link.
 Photo links must use HTTPS. Set `avatar_url` to null to clear the photo.
-`GET /api/me/preferences` returns your theme and contrast. A person who never saved them gets `system` for both.
-`PUT /api/me/preferences` saves both values. The web app loads them at sign-in and saves each new choice.
+`GET /api/me/preferences` returns your theme, contrast, and `saved`. With nothing saved, both values are `system` and `saved` is false.
+`PUT /api/me/preferences` saves both values. At sign-in the web app uses saved values. Otherwise it saves the look of the device.
 
 ## Board previews and deletion
 

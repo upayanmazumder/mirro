@@ -12,10 +12,11 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
 )
 
-// defaultPreferences follow the device until the person saves a choice.
+// defaultPreferences say that nothing is saved, so the device keeps its own look and saves it.
 var defaultPreferences = apigen.Preferences{
 	Theme:    apigen.PreferencesThemeSystem,
 	Contrast: apigen.PreferencesContrastSystem,
+	Saved:    false,
 }
 
 func (h *Handler) GetMyPreferences(ctx context.Context, _ apigen.GetMyPreferencesRequestObject) (apigen.GetMyPreferencesResponseObject, error) {
@@ -56,7 +57,7 @@ func (s *Service) GetPreferences(ctx context.Context, userID uuid.UUID) (apigen.
 	return preferencesResponse(row), nil
 }
 
-func (s *Service) PutPreferences(ctx context.Context, userID uuid.UUID, input apigen.Preferences) (apigen.Preferences, error) {
+func (s *Service) PutPreferences(ctx context.Context, userID uuid.UUID, input apigen.PreferencesInput) (apigen.Preferences, error) {
 	if !input.Theme.Valid() {
 		return apigen.Preferences{}, profileValidation("theme", "invalid_enum")
 	}
@@ -78,5 +79,6 @@ func preferencesResponse(row db.UserPreference) apigen.Preferences {
 	return apigen.Preferences{
 		Theme:    apigen.PreferencesTheme(row.Theme),
 		Contrast: apigen.PreferencesContrast(row.Contrast),
+		Saved:    true,
 	}
 }

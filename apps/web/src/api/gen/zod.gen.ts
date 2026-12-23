@@ -218,6 +218,15 @@ export const zProfilePatch = z.object({
 export const zPreferences = z.object({
   theme: z.enum(["system", "light", "dark"]),
   contrast: z.enum(["system", "normal", "more"]),
+  saved: z.boolean(),
+});
+
+/**
+ * The look to save to the account.
+ */
+export const zPreferencesInput = z.object({
+  theme: z.enum(["system", "light", "dark"]),
+  contrast: z.enum(["system", "normal", "more"]),
 });
 
 export const zRole = z.enum(["owner", "editor", "commenter", "viewer"]);
@@ -868,7 +877,7 @@ export const zUpdateMeResponse = zUser;
  */
 export const zGetMyPreferencesResponse = zPreferences;
 
-export const zPutMyPreferencesBody = zPreferences;
+export const zPutMyPreferencesBody = zPreferencesInput;
 
 /**
  * Saved display preferences.

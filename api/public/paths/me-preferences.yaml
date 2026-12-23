@@ -24,7 +24,7 @@ put:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/Preferences.yaml
+          $ref: ../components/schemas/PreferencesInput.yaml
   responses:
     "200":
       description: Saved display preferences.

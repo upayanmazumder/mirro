@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Preferences } from "../../api/gen";
+import type { Preferences, PreferencesInput } from "../../api/gen";
 import { setContrast, setTheme, themeStore } from "../../lib/theme";
 import { syncPreferences } from "./preferences";
 
@@ -7,8 +7,8 @@ import { syncPreferences } from "./preferences";
 function device(account: { saved: Preferences }) {
   let user: { id: string } | null = null;
   const listeners = new Set<() => void>();
-  const save = vi.fn((preferences: Preferences) => {
-    account.saved = preferences;
+  const save = vi.fn((preferences: PreferencesInput) => {
+    account.saved = { ...preferences, saved: true };
     return Promise.resolve();
   });
   const stop = syncPreferences({
@@ -49,7 +49,11 @@ afterEach(() => {
 describe("syncPreferences", () => {
   it("saves each choice to the account while signed in", async () => {
     const account = {
-      saved: { theme: "system", contrast: "system" } as Preferences,
+      saved: {
+        theme: "system",
+        contrast: "system",
+        saved: false,
+      } as Preferences,
     };
     const laptop = device(account);
     stops.push(laptop.stop);
@@ -60,12 +64,20 @@ describe("syncPreferences", () => {
       theme: "system",
       contrast: "more",
     });
-    expect(account.saved).toEqual({ theme: "system", contrast: "more" });
+    expect(account.saved).toEqual({
+      theme: "system",
+      contrast: "more",
+      saved: true,
+    });
   });
 
   it("keeps the current look after sign-out", async () => {
     const account = {
-      saved: { theme: "system", contrast: "system" } as Preferences,
+      saved: {
+        theme: "system",
+        contrast: "system",
+        saved: false,
+      } as Preferences,
     };
     const laptop = device(account);
     stops.push(laptop.stop);
@@ -81,7 +93,7 @@ describe("syncPreferences", () => {
 
   it("restores the account value on another device at sign-in", async () => {
     const account = {
-      saved: { theme: "dark", contrast: "more" } as Preferences,
+      saved: { theme: "dark", contrast: "more", saved: true } as Preferences,
     };
     setTheme("light");
     const phone = device(account);
@@ -96,9 +108,30 @@ describe("syncPreferences", () => {
     expect(phone.save).not.toHaveBeenCalled();
   });
 
+  it("keeps the device look when the account has nothing saved", async () => {
+    const account = {
+      saved: {
+        theme: "system",
+        contrast: "system",
+        saved: false,
+      } as Preferences,
+    };
+    setContrast("more");
+    const laptop = device(account);
+    stops.push(laptop.stop);
+    laptop.signIn();
+    await settle();
+    expect(themeStore.getState().contrast).toBe("more");
+    expect(laptop.save).toHaveBeenCalledWith({
+      theme: "system",
+      contrast: "more",
+    });
+    expect(account.saved).toMatchObject({ contrast: "more", saved: true });
+  });
+
   it("keeps a choice made while the account value loads", async () => {
     const account = {
-      saved: { theme: "dark", contrast: "more" } as Preferences,
+      saved: { theme: "dark", contrast: "more", saved: true } as Preferences,
     };
     const phone = device(account);
     stops.push(phone.stop);
@@ -110,7 +143,11 @@ describe("syncPreferences", () => {
 
   it("does not save choices made while signed out", () => {
     const account = {
-      saved: { theme: "system", contrast: "system" } as Preferences,
+      saved: {
+        theme: "system",
+        contrast: "system",
+        saved: false,
+      } as Preferences,
     };
     const laptop = device(account);
     stops.push(laptop.stop);

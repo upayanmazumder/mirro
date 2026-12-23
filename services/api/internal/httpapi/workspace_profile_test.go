@@ -129,15 +129,15 @@ func TestPreferenceRoutes(t *testing.T) {
 		}
 		return preferences
 	}
-	if got := read("owner"); got.Theme != "system" || got.Contrast != "system" {
+	if got := read("owner"); got.Theme != "system" || got.Contrast != "system" || got.Saved {
 		t.Fatalf("defaults=%+v", got)
 	}
 	requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "owner", `{"theme":"dark","contrast":"more"}`), 200)
 	requireStatus(t, request(t, f.public, "PUT", "/api/me/preferences", "owner", `{"theme":"light","contrast":"more"}`), 200)
-	if got := read("owner"); got.Theme != "light" || got.Contrast != "more" {
+	if got := read("owner"); got.Theme != "light" || got.Contrast != "more" || !got.Saved {
 		t.Fatalf("saved=%+v", got)
 	}
-	if got := read("viewer"); got.Theme != "system" || got.Contrast != "system" {
+	if got := read("viewer"); got.Theme != "system" || got.Contrast != "system" || got.Saved {
 		t.Fatalf("other person=%+v", got)
 	}
 	for _, body := range []string{`{"theme":"sepia","contrast":"more"}`, `{"theme":"dark","contrast":"less"}`, `{"theme":"dark"}`, `{}`} {

@@ -240,6 +240,24 @@ export type Preferences = {
    * The contrast level. System follows the device setting.
    */
   contrast: "system" | "normal" | "more";
+  /**
+   * True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+   */
+  saved: boolean;
+};
+
+/**
+ * The look to save to the account.
+ */
+export type PreferencesInput = {
+  /**
+   * The color theme. System follows the device setting.
+   */
+  theme: "system" | "light" | "dark";
+  /**
+   * The contrast level. System follows the device setting.
+   */
+  contrast: "system" | "normal" | "more";
 };
 
 export type Role = "owner" | "editor" | "commenter" | "viewer";
@@ -1200,7 +1218,7 @@ export type GetMyPreferencesResponse =
   GetMyPreferencesResponses[keyof GetMyPreferencesResponses];
 
 export type PutMyPreferencesData = {
-  body: Preferences;
+  body: PreferencesInput;
   path?: never;
   query?: never;
   url: "/api/me/preferences";
