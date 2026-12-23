@@ -47,7 +47,9 @@ A reload in a preview asks the user to sign in again.
 A merge to `main` triggers `.github/workflows/images.yml` unless the change only touches docs, Markdown, `.agents`, or `values-prod-images.yaml`.
 A manual run builds only from `main` or a `v*` tag. On any other ref the workflow skips every job.
 The workflow builds `api`, `sync`, and `ai-worker` images for `linux/amd64` from each `runtime` target.
-Each image is pushed to GHCR as `ghcr.io/upayanmazumder/mirro/<service>:main` and `:sha-<7>`, scanned with Trivy at CRITICAL severity, and signed with cosign keyless signing.
+Each image is built once into an OCI layout with its SBOM and provenance attestations.
+Trivy scans that layout at CRITICAL severity, and `crane` pushes the same layout to `ghcr.io/upayanmazumder/mirro/<service>:sha-<7>` only after the scan passes.
+The job checks that the registry digest equals the scanned digest, signs the digest with cosign keyless signing, and only then moves the `main` tag, so Image Updater never sees an unscanned or unsigned digest.
 
 The rest of the chain runs in the cluster repository:
 

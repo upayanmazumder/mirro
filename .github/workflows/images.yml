@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: trivy
+          install_args: trivy crane
           cache: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Set the short commit SHA
@@ -96,56 +96,51 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # The CRITICAL scan gates the push: Argo CD Image Updater deploys a new
-      # digest within seconds of the registry webhook, so nothing is pushed
-      # until the scan of the locally built image has passed.
-      - name: Build the image without pushing
-        id: candidate
+      # One build produces the OCI layout that Trivy scans, that crane pushes and
+      # that cosign signs, so the three cannot differ. The registry sees nothing
+      # until the scan passes. Argo CD Image Updater deploys the digest that the
+      # `main` tag points to, and that tag moves only after the signature exists.
+      - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: services/${{ matrix.service }}/Dockerfile
           target: runtime
           platforms: linux/amd64
-          load: true
-          tags: mirro-scan/${{ matrix.service }}:${{ steps.sha.outputs.short }}
+          outputs: type=oci,dest=${{ runner.temp }}/image,tar=false
+          sbom: true
+          provenance: mode=max
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
       - name: Scan the image
         env:
-          IMAGE: mirro-scan/${{ matrix.service }}:${{ steps.sha.outputs.short }}
+          LAYOUT: ${{ runner.temp }}/image
         run: |
-          echo "Scanned image ID: $(docker image inspect --format '{{.Id}}' "$IMAGE")"
-          trivy image --image-src docker --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+          echo "Scanned digest: $(jq -r '.manifests[0].digest' "$LAYOUT/index.json")"
+          trivy image --input "$LAYOUT" --platform linux/amd64 --severity CRITICAL --ignore-unfixed --exit-code 1
+      # The push uses only the sha tag, which no deploy watches.
       - name: Push the scanned image
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: services/${{ matrix.service }}/Dockerfile
-          target: runtime
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
-            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:sha-${{ steps.sha.outputs.short }}
-          sbom: true
-          provenance: mode=max
-          cache-from: type=gha,scope=${{ matrix.service }}
-      - name: Check the pushed layers are the scanned layers
+        id: push
         env:
-          SCANNED: mirro-scan/${{ matrix.service }}:${{ steps.sha.outputs.short }}
-          PUSHED: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          LAYOUT: ${{ runner.temp }}/image
+          REPO: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}
+          SHORT: ${{ steps.sha.outputs.short }}
         run: |
-          scanned=$(docker image inspect --format '{{json .RootFS.Layers}}' "$SCANNED" | jq -c .)
-          pushed=$(docker buildx imagetools inspect "$PUSHED" --format '{{json .Image.RootFS.DiffIDs}}' | jq -c .)
-          echo "Scanned image ID: $(docker image inspect --format '{{.Id}}' "$SCANNED")"
-          echo "Pushed digest: ${PUSHED##*@}"
-          echo "Scanned layers: $scanned"
-          echo "Pushed layers:  $pushed"
-          test "$scanned" = "$pushed"
+          test "$(jq '.manifests | length' "$LAYOUT/index.json")" = 1
+          scanned=$(jq -r '.manifests[0].digest' "$LAYOUT/index.json")
+          crane push "$LAYOUT" "$REPO:sha-$SHORT"
+          pushed=$(crane digest "$REPO:sha-$SHORT")
+          echo "Scanned digest: $scanned"
+          echo "Pushed digest:  $pushed"
+          test "$pushed" = "$scanned"
+          printf 'digest=%s\n' "$pushed" >> "$GITHUB_OUTPUT"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign the image
         env:
-          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.push.outputs.digest }}
         run: cosign sign --yes "$IMAGE"
+      - name: Tag the signed image for deploy
+        env:
+          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.push.outputs.digest }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
+        run: crane tag "$IMAGE" "$TAG"

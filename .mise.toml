@@ -27,6 +27,7 @@ actionlint = "1.7.12"
 "github:bnjbvr/cargo-machete" = "0.10.1"
 osv-scanner = "2.8.0"
 trivy = "0.77.0"
+crane = "0.22.1"
 
 [tasks."helm-plugins"]
 description = "Install the pinned helm-unittest plugin"
