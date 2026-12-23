@@ -436,8 +436,8 @@ jobs:
           file: services/ai-worker/Dockerfile
           target: runtime
           push: false
-          cache-from: type=gha,scope=worker
-          cache-to: type=gha,mode=max,scope=worker
+          cache-from: type=gha,scope=ai-worker
+          cache-to: type=gha,mode=max,scope=ai-worker
 
   k8s-e2e:
     needs: changes
@@ -494,16 +494,18 @@ jobs:
         with:
           persist-credentials: false
       # The stack builds five images, which fill the default runner disk.
+      # Cleaning runs beside the installs below and the build waits for it.
       - name: Free runner disk space
         shell: bash
         run: |
-          printf '%s\0' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/microsoft/powershell/7 /opt/az /usr/share/swift |
-            sudo xargs -0 -P 8 -n 1 rm -rf &
-          remove=$!
-          docker system prune -af --volumes &
-          prune=$!
-          wait "$remove"
-          wait "$prune"
+          # shellcheck disable=SC2016 # The inner shell expands $1.
+          nohup bash -c '
+            printf "%s\0" /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/microsoft/powershell/7 /opt/az /usr/share/swift |
+              sudo xargs -0 -P 8 -n 1 rm -rf &
+            docker system prune -af --volumes &
+            wait
+            touch "$1/disk-freed"
+          ' _ "$RUNNER_TEMP" > "$RUNNER_TEMP/disk-free.log" 2>&1 &
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: node pnpm
@@ -532,6 +534,10 @@ jobs:
             -e 's/^MIRRO_LLM_PROVIDER=.*/MIRRO_LLM_PROVIDER=fixture/' \
             -e 's/^MIRRO_EVAL_HOOKS_ENABLED=.*/MIRRO_EVAL_HOOKS_ENABLED=true/' \
             -e 's/^MIRRO_ACCESS_TOKEN_TTL=.*/MIRRO_ACCESS_TOKEN_TTL=5s/' .env
+      - name: Wait for the disk cleanup
+        run: |
+          until [ -e "$RUNNER_TEMP/disk-freed" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/disk-free.log"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Compose cannot export to the GitHub cache, so bake builds the five images with the definition that compose prints.
       # The first shard writes the cache and the others only read it.
