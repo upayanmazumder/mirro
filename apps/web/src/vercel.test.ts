@@ -70,7 +70,7 @@ describe("vercel.json security headers", () => {
 
 describe("vercel.json git deployments", () => {
   it("deploys main only", () => {
-    // Vercel deploys a branch when any matching rule is true, so "main" wins over "*".
-    expect(config.git?.deploymentEnabled).toEqual({ main: true, "*": false });
+    // Vercel deploys a branch when any matching rule is true, so "main" wins over "**". A single "*" would not match branch names with a slash.
+    expect(config.git?.deploymentEnabled).toEqual({ main: true, "**": false });
   });
 });
