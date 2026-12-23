@@ -143,14 +143,15 @@ jobs:
       - name: Record the signed digest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
+          SERVICE: ${{ matrix.service }}
           OUT: ${{ runner.temp }}/signed
         run: |
           mkdir -p "$OUT"
-          printf '%s\n' "$DIGEST" > "$OUT/digest"
+          printf '%s\n' "$DIGEST" > "$OUT/$SERVICE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-${{ matrix.service }}
-          path: ${{ runner.temp }}/signed/digest
+          path: ${{ runner.temp }}/signed/${{ matrix.service }}
           retention-days: 1
           if-no-files-found: error
   # Image Updater handles each GHCR webhook event on its own with no shared git
@@ -177,13 +178,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # download-artifact changes its layout when only one artifact matches.
+      # Merging puts every digest file at the same depth.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: signed-*
+          merge-multiple: true
           path: ${{ runner.temp }}/signed
       - name: Move the deploy tags one at a time
         env:
           SIGNED: ${{ runner.temp }}/signed
+          SERVICES: ${{ needs.changes.outputs.services }}
           REGISTRY: ghcr.io/upayanmazumder/mirro
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
           WAIT_FOR_COMMIT: ${{ github.ref_type == 'branch' }}
@@ -193,9 +198,13 @@ jobs:
         run: |
           values=deploy/helm/mirro/values-prod-images.yaml
           for service in api sync ai-worker; do
-            file="$SIGNED/signed-$service/digest"
+            jq -e --arg s "$service" 'index($s)' <<<"$SERVICES" >/dev/null || continue
+            file="$SIGNED/$service"
             # A failed leg uploads nothing. That leg already fails the run.
-            [ -f "$file" ] || continue
+            if [ ! -f "$file" ]; then
+              echo "::warning::No signed digest for $service. Its build leg failed, so its tag stays where it was."
+              continue
+            fi
             digest=$(<"$file")
             crane tag "$REGISTRY/$service@$digest" "$TAG"
             [ "$WAIT_FOR_COMMIT" = true ] || continue
