@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	connectrpc.com/connect v1.21.1
+	github.com/caarlos0/env/v11 v11.4.2
 	github.com/felixge/httpsnoop v1.1.0
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
