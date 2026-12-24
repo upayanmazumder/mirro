@@ -85,7 +85,7 @@ var Messages = map[string]string{
 	"user_not_found":             "The user was not found.",
 	"member_not_found":           "The member was not found.",
 	"member_exists":              "This user is already a member.",
-	"last_owner":                 "Keep at least one owner.",
+	"last_owner":                 "A workspace needs at least one owner. Make another member an owner first.",
 	"link_not_found":             "The share link was not found.",
 	"link_expired":               "This share link expired or was revoked.",
 	"object_not_found":           "We can't find that item.",
