@@ -34,6 +34,7 @@ type Config struct {
 	ClientIPHeader                                       string
 	InternalToken, RealtimeTicketSecret, CursorKey       string
 	GithubClientID, GithubClientSecret                   string
+	GoogleClientID, GoogleClientSecret                   string
 	DemoPassword                                         string
 	EvalHooksEnabled, SeedDemo                           bool
 	OTLPEndpoint                                         string
@@ -118,6 +119,8 @@ type raw struct {
 	CursorKey                    string           `env:"MIRRO_CURSOR_KEY"`
 	GithubClientID               string           `env:"MIRRO_GITHUB_CLIENT_ID"`
 	GithubClientSecret           string           `env:"MIRRO_GITHUB_CLIENT_SECRET"`
+	GoogleClientID               string           `env:"MIRRO_GOOGLE_CLIENT_ID"`
+	GoogleClientSecret           string           `env:"MIRRO_GOOGLE_CLIENT_SECRET"`
 	DemoPassword                 string           `env:"MIRRO_DEMO_PASSWORD"`
 	AccessTokenKey               privateKey       `env:"MIRRO_ACCESS_TOKEN_KEY"`
 	AccessTokenPreviousPublicKey publicKey        `env:"MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY"`
@@ -250,6 +253,10 @@ func Load(environ map[string]string) (Config, error) {
 	c.GithubClientID, c.GithubClientSecret = r.GithubClientID, r.GithubClientSecret
 	if (c.GithubClientID == "") != (c.GithubClientSecret == "") {
 		return c, fmt.Errorf("GitHub credentials must be configured together")
+	}
+	c.GoogleClientID, c.GoogleClientSecret = r.GoogleClientID, r.GoogleClientSecret
+	if (c.GoogleClientID == "") != (c.GoogleClientSecret == "") {
+		return c, fmt.Errorf("Google credentials must be configured together")
 	}
 	c.DemoPassword = r.DemoPassword
 	if len(r.AccessTokenKey) == 0 {

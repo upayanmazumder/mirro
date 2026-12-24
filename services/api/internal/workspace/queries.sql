@@ -42,7 +42,7 @@ RETURNING *;
 INSERT INTO users (email, name, is_system)
 VALUES ($1, $2, true)
 ON CONFLICT (email) DO UPDATE
-SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL
+SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL, google_sub = NULL
 RETURNING *;
 
 -- name: FindWorkspaceByNameAndCreator :one

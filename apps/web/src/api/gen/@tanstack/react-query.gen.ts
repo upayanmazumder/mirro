@@ -14,6 +14,7 @@ import {
   addWorkspaceMember,
   cancelAiJob,
   completeGithubSignIn,
+  completeGoogleSignIn,
   createAiJob,
   createBoard,
   createBoardObject,
@@ -69,6 +70,7 @@ import {
   setWorkspaceMember,
   signup,
   startGithubSignIn,
+  startGoogleSignIn,
   subscribePush,
   unsubscribePush,
   updateBoard,
@@ -93,6 +95,8 @@ import type {
   CancelAiJobResponse,
   CompleteGithubSignInData,
   CompleteGithubSignInError,
+  CompleteGoogleSignInData,
+  CompleteGoogleSignInError,
   CreateAiJobData,
   CreateAiJobError,
   CreateAiJobResponse,
@@ -254,6 +258,8 @@ import type {
   SignupResponse,
   StartGithubSignInData,
   StartGithubSignInError,
+  StartGoogleSignInData,
+  StartGoogleSignInError,
   SubscribePushData,
   SubscribePushError,
   SubscribePushResponse,
@@ -566,6 +572,62 @@ export const completeGithubSignInOptions = (
       return data;
     },
     queryKey: completeGithubSignInQueryKey(options),
+  });
+
+export const startGoogleSignInQueryKey = (
+  options?: Options<StartGoogleSignInData>,
+) => createQueryKey("startGoogleSignIn", options);
+
+/**
+ * Start Google sign-in
+ */
+export const startGoogleSignInOptions = (
+  options?: Options<StartGoogleSignInData>,
+) =>
+  queryOptions<
+    unknown,
+    StartGoogleSignInError,
+    unknown,
+    ReturnType<typeof startGoogleSignInQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await startGoogleSignIn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: startGoogleSignInQueryKey(options),
+  });
+
+export const completeGoogleSignInQueryKey = (
+  options: Options<CompleteGoogleSignInData>,
+) => createQueryKey("completeGoogleSignIn", options);
+
+/**
+ * Complete Google sign-in
+ */
+export const completeGoogleSignInOptions = (
+  options: Options<CompleteGoogleSignInData>,
+) =>
+  queryOptions<
+    unknown,
+    CompleteGoogleSignInError,
+    unknown,
+    ReturnType<typeof completeGoogleSignInQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await completeGoogleSignIn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: completeGoogleSignInQueryKey(options),
   });
 
 export const getMeQueryKey = (options?: Options<GetMeData>) =>

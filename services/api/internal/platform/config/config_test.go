@@ -75,6 +75,7 @@ func TestParse(t *testing.T) {
 		{"sync-grpc", "MIRRO_SYNC_GRPC_ADDR", "sync", true},
 		{"token", "MIRRO_INTERNAL_TOKEN", "", true},
 		{"github", "MIRRO_GITHUB_CLIENT_ID", "client", true},
+		{"google", "MIRRO_GOOGLE_CLIENT_ID", "client", true},
 		{"otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "file:///tmp/traces", true},
 		{"valid-otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318", false},
 		{"missing-access-key", "MIRRO_ACCESS_TOKEN_KEY", "", true},

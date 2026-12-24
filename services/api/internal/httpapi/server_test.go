@@ -64,6 +64,14 @@ func (stubAuth) CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignI
 	return nil, pendingFeature{}
 }
 
+func (stubAuth) StartGoogleSignIn(context.Context, apigen.StartGoogleSignInRequestObject) (apigen.StartGoogleSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) CompleteGoogleSignIn(context.Context, apigen.CompleteGoogleSignInRequestObject) (apigen.CompleteGoogleSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
 func (s stubAuth) Resolve(ctx context.Context, header string) (auth.Identity, error) {
 	if s.resolve != nil {
 		return s.resolve(ctx, header)
@@ -195,11 +203,12 @@ func TestConfig(t *testing.T) {
 		APIURL        string `json:"api_url"`
 		SyncURL       string `json:"sync_url"`
 		GithubEnabled bool   `json:"github_enabled"`
+		GoogleEnabled bool   `json:"google_enabled"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.APIURL != "https://api.mirro.example" || body.SyncURL != "ws://localhost:8090" || body.GithubEnabled {
+	if body.APIURL != "https://api.mirro.example" || body.SyncURL != "ws://localhost:8090" || body.GithubEnabled || body.GoogleEnabled {
 		t.Fatalf("config: %+v", body)
 	}
 }

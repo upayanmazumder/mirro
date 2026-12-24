@@ -138,6 +138,7 @@ export type Config = {
   api_url: string;
   sync_url: string;
   github_enabled: boolean;
+  google_enabled: boolean;
   /**
    * The system user that Mo's objects are credited to.
    */
@@ -1160,6 +1161,69 @@ export type CompleteGithubSignInErrors = {
 
 export type CompleteGithubSignInError =
   CompleteGithubSignInErrors[keyof CompleteGithubSignInErrors];
+
+export type StartGoogleSignInData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/auth/google/start";
+};
+
+export type StartGoogleSignInErrors = {
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type StartGoogleSignInError =
+  StartGoogleSignInErrors[keyof StartGoogleSignInErrors];
+
+export type CompleteGoogleSignInData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Google authorization code.
+     */
+    code: string;
+    /**
+     * OAuth state value.
+     */
+    state: string;
+  };
+  url: "/api/auth/google/callback";
+};
+
+export type CompleteGoogleSignInErrors = {
+  /**
+   * HTTP 400. See the error catalog.
+   */
+  400: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+  /**
+   * HTTP 503. See the error catalog.
+   */
+  503: Error;
+};
+
+export type CompleteGoogleSignInError =
+  CompleteGoogleSignInErrors[keyof CompleteGoogleSignInErrors];
 
 export type GetMeData = {
   body?: never;

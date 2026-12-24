@@ -354,7 +354,7 @@ INSERT INTO users (email, name, password_hash)
 VALUES ($1, $2, $3)
 ON CONFLICT (email) DO UPDATE
 SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpsertDemoUserParams struct {
@@ -375,6 +375,7 @@ func (q *Queries) UpsertDemoUser(ctx context.Context, arg UpsertDemoUserParams) 
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -383,8 +384,8 @@ const upsertSystemUser = `-- name: UpsertSystemUser :one
 INSERT INTO users (email, name, is_system)
 VALUES ($1, $2, true)
 ON CONFLICT (email) DO UPDATE
-SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL, google_sub = NULL
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpsertSystemUserParams struct {
@@ -405,6 +406,7 @@ func (q *Queries) UpsertSystemUser(ctx context.Context, arg UpsertSystemUserPara
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }

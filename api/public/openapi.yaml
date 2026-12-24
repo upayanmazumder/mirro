@@ -60,6 +60,10 @@ paths:
     $ref: ./paths/auth_github_start.yaml
   /api/auth/github/callback:
     $ref: ./paths/auth_github_callback.yaml
+  /api/auth/google/start:
+    $ref: ./paths/auth_google_start.yaml
+  /api/auth/google/callback:
+    $ref: ./paths/auth_google_callback.yaml
   /api/me:
     $ref: ./paths/me.yaml
   /api/me/preferences:

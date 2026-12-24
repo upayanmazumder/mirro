@@ -35,7 +35,7 @@ The generated strict server requires handlers for each operation.
 ## Authentication
 
 Public resource routes accept an access JWT or an `mro_` evaluator token in `Authorization: Bearer`.
-Signup, login, GitHub redirects, health, config, and evaluator session creation do not require a token.
+Signup, login, GitHub and Google redirects, health, config, and evaluator session creation do not require a token.
 The evaluator session route exists only when eval hooks are enabled.
 Refresh and logout use the `mirro_refresh` cookie and require an allowed `Origin`.
 The cookie is HttpOnly, Secure, SameSite Strict, and scoped to `/api/auth`.
@@ -147,7 +147,7 @@ Create and patch ignore unknown fields and validate the supported finite coordin
 Object changes must use the same CRDT as browser changes.
 The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions through the sync service.
 The catalog includes Retrospective, User journey, and Welcome to Mirro.
-Sign-up and the first GitHub sign-in create a personal workspace and a welcome board.
+Sign-up and the first GitHub or Google sign-in create a personal workspace and a welcome board.
 A welcome-board failure does not prevent sign-in.
 
 ## Related

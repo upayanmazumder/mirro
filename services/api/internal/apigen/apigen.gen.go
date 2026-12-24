@@ -1621,6 +1621,7 @@ type Config struct {
 	AiUserId      openapi_types.UUID `json:"ai_user_id"`
 	ApiUrl        string             `json:"api_url"`
 	GithubEnabled bool               `json:"github_enabled"`
+	GoogleEnabled bool               `json:"google_enabled"`
 	SyncUrl       string             `json:"sync_url"`
 }
 
@@ -2292,6 +2293,15 @@ type Unprocessable = Error
 // CompleteGithubSignInParams defines parameters for CompleteGithubSignIn.
 type CompleteGithubSignInParams struct {
 	// Code GitHub authorization code.
+	Code string `form:"code" json:"code"`
+
+	// State OAuth state value.
+	State string `form:"state" json:"state"`
+}
+
+// CompleteGoogleSignInParams defines parameters for CompleteGoogleSignIn.
+type CompleteGoogleSignInParams struct {
+	// Code Google authorization code.
 	Code string `form:"code" json:"code"`
 
 	// State OAuth state value.
@@ -3904,6 +3914,12 @@ type ServerInterface interface {
 	// StartGithubSignIn Start GitHub sign-in
 	// (GET /api/auth/github/start)
 	StartGithubSignIn(w http.ResponseWriter, r *http.Request)
+	// CompleteGoogleSignIn Complete Google sign-in
+	// (GET /api/auth/google/callback)
+	CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request, params CompleteGoogleSignInParams)
+	// StartGoogleSignIn Start Google sign-in
+	// (GET /api/auth/google/start)
+	StartGoogleSignIn(w http.ResponseWriter, r *http.Request)
 	// Login Sign in with a password
 	// (POST /api/auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -4230,6 +4246,66 @@ func (siw *ServerInterfaceWrapper) StartGithubSignIn(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartGithubSignIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteGoogleSignIn operation middleware
+func (siw *ServerInterfaceWrapper) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteGoogleSignInParams
+
+	// ------------- Required query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteGoogleSignIn(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartGoogleSignIn operation middleware
+func (siw *ServerInterfaceWrapper) StartGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartGoogleSignIn(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6614,6 +6690,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/start", wrapper.StartGithubSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/callback", wrapper.CompleteGithubSignIn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/google/start", wrapper.StartGoogleSignIn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/google/callback", wrapper.CompleteGoogleSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me", wrapper.GetMe)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/me", wrapper.UpdateMe)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me/preferences", wrapper.GetMyPreferences)
@@ -7165,6 +7243,163 @@ func (response StartGithubSignIn404JSONResponse) VisitStartGithubSignInResponse(
 type StartGithubSignIn500JSONResponse struct{ InternalJSONResponse }
 
 func (response StartGithubSignIn500JSONResponse) VisitStartGithubSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignInRequestObject struct {
+	Params CompleteGoogleSignInParams
+}
+
+type CompleteGoogleSignInResponseObject interface {
+	VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error
+}
+
+type CompleteGoogleSignIn302ResponseHeaders struct {
+	Location *string
+}
+
+type CompleteGoogleSignIn302Response struct {
+	Headers CompleteGoogleSignIn302ResponseHeaders
+}
+
+func (response CompleteGoogleSignIn302Response) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uri"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type CompleteGoogleSignIn400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CompleteGoogleSignIn400JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CompleteGoogleSignIn404JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CompleteGoogleSignIn422JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn500JSONResponse struct{ InternalJSONResponse }
+
+func (response CompleteGoogleSignIn500JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CompleteGoogleSignIn503JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGoogleSignInRequestObject struct {
+}
+
+type StartGoogleSignInResponseObject interface {
+	VisitStartGoogleSignInResponse(w http.ResponseWriter) error
+}
+
+type StartGoogleSignIn302ResponseHeaders struct {
+	Location *string
+}
+
+type StartGoogleSignIn302Response struct {
+	Headers StartGoogleSignIn302ResponseHeaders
+}
+
+func (response StartGoogleSignIn302Response) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uri"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type StartGoogleSignIn404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartGoogleSignIn404JSONResponse) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGoogleSignIn500JSONResponse struct{ InternalJSONResponse }
+
+func (response StartGoogleSignIn500JSONResponse) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -13080,6 +13315,12 @@ type StrictServerInterface interface {
 	// StartGithubSignIn Start GitHub sign-in
 	// (GET /api/auth/github/start)
 	StartGithubSignIn(ctx context.Context, request StartGithubSignInRequestObject) (StartGithubSignInResponseObject, error)
+	// CompleteGoogleSignIn Complete Google sign-in
+	// (GET /api/auth/google/callback)
+	CompleteGoogleSignIn(ctx context.Context, request CompleteGoogleSignInRequestObject) (CompleteGoogleSignInResponseObject, error)
+	// StartGoogleSignIn Start Google sign-in
+	// (GET /api/auth/google/start)
+	StartGoogleSignIn(ctx context.Context, request StartGoogleSignInRequestObject) (StartGoogleSignInResponseObject, error)
 	// Login Sign in with a password
 	// (POST /api/auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -13431,6 +13672,56 @@ func (sh *strictHandler) StartGithubSignIn(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StartGithubSignInResponseObject); ok {
 		if err := validResponse.VisitStartGithubSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteGoogleSignIn operation middleware
+func (sh *strictHandler) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request, params CompleteGoogleSignInParams) {
+	var request CompleteGoogleSignInRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteGoogleSignIn(ctx, request.(CompleteGoogleSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteGoogleSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteGoogleSignInResponseObject); ok {
+		if err := validResponse.VisitCompleteGoogleSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartGoogleSignIn operation middleware
+func (sh *strictHandler) StartGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+	var request StartGoogleSignInRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartGoogleSignIn(ctx, request.(StartGoogleSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartGoogleSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartGoogleSignInResponseObject); ok {
+		if err := validResponse.VisitStartGoogleSignInResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

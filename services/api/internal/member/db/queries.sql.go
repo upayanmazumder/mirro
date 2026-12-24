@@ -127,7 +127,7 @@ func (q *Queries) GetInheritedBoardRole(ctx context.Context, arg GetInheritedBoa
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE email = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -142,12 +142,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE id = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -162,6 +163,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }

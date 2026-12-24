@@ -100,6 +100,7 @@ export const zConfig = z.object({
   api_url: z.url(),
   sync_url: z.url(),
   github_enabled: z.boolean(),
+  google_enabled: z.boolean(),
   ai_user_id: z.uuid(),
 });
 
@@ -879,6 +880,11 @@ export const zRefreshResponse = zSession;
 export const zLogoutResponse = z.void();
 
 export const zCompleteGithubSignInQuery = z.object({
+  code: z.string(),
+  state: z.string(),
+});
+
+export const zCompleteGoogleSignInQuery = z.object({
   code: z.string(),
   state: z.string(),
 });

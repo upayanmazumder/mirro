@@ -28,6 +28,10 @@ The resolver accepts a bearer JWT with three dot-separated segments, or an `mro_
 It reads the session row on every request, so a revoked or expired session fails at once.
 GitHub sign-in links to an existing account when the verified GitHub email matches.
 Password signup does not verify email, so the link removes the password and revokes every earlier session.
+Google sign-in follows the same rule when the Google `id_token` reports a verified email.
+The API checks the `id_token` signature, issuer, and audience before it reads the email.
+A returning Google user matches by the stable `google_sub` value, so a changed Google email still finds the same account.
+One account can hold both a GitHub link and a Google link.
 Roles never appear in access tokens. `authz.Authorize` reads the membership rows for each board request.
 The web client refreshes when the token has 60 seconds or less left, retries one `token_expired` response, and coordinates refresh across tabs with `navigator.locks` and `BroadcastChannel`.
 A Vercel preview is cross-site to the API, so the Strict refresh cookie does not flow. Previews keep the access token in memory only.
@@ -38,7 +42,7 @@ The per-email limit skips an IP where the account signed up or signed in during 
 Signup is limited to 60 attempts per minute per IP.
 Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
-Signup rejects the reserved `mirro.local` domain and its subdomains. System accounts such as Mirro AI and eval accounts use them. Seeding removes any password or GitHub link from a system account.
+Signup rejects the reserved `mirro.local` domain and its subdomains. System accounts such as Mirro AI and eval accounts use them. Seeding removes any password, GitHub link, or Google link from a system account.
 
 ## Realtime tickets
 

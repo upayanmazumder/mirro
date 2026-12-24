@@ -212,6 +212,7 @@ type User struct {
 	GithubID     pgtype.Int8
 	IsSystem     bool
 	CreatedAt    pgtype.Timestamptz
+	GoogleSub    pgtype.Text
 }
 
 type UserPreference struct {

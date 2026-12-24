@@ -111,6 +111,7 @@ Do not edit job rows by hand unless a documented break-glass step permits it.
 
 - **CSRF origin errors.** Refresh and logout require an allowed `Origin`. Check `MIRRO_ALLOWED_ORIGINS` and `MIRRO_ALLOWED_ORIGIN_PATTERN` in the ConfigMap.
 - **GitHub button missing.** `GET /api/config` returns `github_enabled: false` when `MIRRO_GITHUB_CLIENT_ID` or `MIRRO_GITHUB_CLIENT_SECRET` is empty.
+- **Google button missing.** `GET /api/config` returns `google_enabled: false` when `MIRRO_GOOGLE_CLIENT_ID` or `MIRRO_GOOGLE_CLIENT_SECRET` is empty.
 - **Vercel preview reload signs out.** Previews are cross-site to the API, so the Strict refresh cookie does not flow. This is expected.
 - **All sessions fail after a key change.** `MIRRO_ACCESS_TOKEN_KEY` must be a base64-encoded Ed25519 PEM on one line. Keep the old public key in `MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY` during a rotation.
 
