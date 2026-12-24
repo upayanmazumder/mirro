@@ -37,10 +37,13 @@ function ShortcutsProbe() {
   return shortcutsOpen ? <p>Shortcuts are open</p> : null;
 }
 
-function renderMenu(trigger?: "avatar" | "settings") {
+function renderMenu(
+  trigger?: "avatar" | "settings",
+  rows: { onShare?: () => void; onNotifications?: () => void } = {},
+) {
   return renderWithProviders(
     <PaletteProvider>
-      <AccountMenu user={user} trigger={trigger} />
+      <AccountMenu user={user} trigger={trigger} {...rows} />
       <ShortcutsProbe />
     </PaletteProvider>,
   );
@@ -105,5 +108,32 @@ describe("AccountMenu", () => {
     );
     expect(screen.getByText("olive@mirro.test")).toBeVisible();
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  });
+
+  it("shows Share and Notifications only when the board asks for them", async () => {
+    const onShare = vi.fn();
+    const onNotifications = vi.fn();
+    renderMenu("settings", { onShare, onNotifications });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(onShare).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Notifications" }),
+    );
+    expect(onNotifications).toHaveBeenCalledOnce();
+  });
+
+  it("has no Share or Notifications row by default", async () => {
+    renderMenu("settings");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Notifications" }),
+    ).toBeNull();
   });
 });

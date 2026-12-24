@@ -1,10 +1,12 @@
 import {
   Contrast,
   Download,
+  Bell,
   Keyboard,
   LogOut,
   Palette,
   Settings,
+  Share2,
   UserPen,
 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
@@ -49,10 +51,21 @@ type AccountMenuProps = {
    * so it uses a quiet gear button.
    */
   trigger?: "avatar" | "settings";
+  /**
+   * Adds a Share row. A phone board header has no room for the Share button, so the board passes this there.
+   */
+  onShare?: () => void;
+  /** Adds a Notifications row. A phone board header has no room for the bell, so the board passes this there. */
+  onNotifications?: () => void;
 };
 
 /** The header control for profile, theme, contrast, install, shortcuts, and sign out. */
-export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
+export function AccountMenu({
+  user,
+  trigger = "avatar",
+  onShare,
+  onNotifications,
+}: AccountMenuProps) {
   const { setShortcutsOpen } = usePalette();
   const { theme, more } = useThemeChoices();
   const installable =
@@ -89,7 +102,9 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
           <Menu
             aria-label="Account"
             onAction={(key) => {
-              if (key === "profile") setEditing(true);
+              if (key === "share") onShare?.();
+              else if (key === "notifications") onNotifications?.();
+              else if (key === "profile") setEditing(true);
               else if (key === "shortcuts") setShortcutsOpen(true);
               else if (key === "install") installMirro();
               // The local session ends even when the server call fails, so the failure needs no message.
@@ -97,6 +112,22 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
                 void session.signOut().catch(() => undefined);
             }}
           >
+            {onShare || onNotifications ? (
+              <MenuSection aria-label="Board">
+                {onShare ? (
+                  <MenuItem id="share" textValue="Share">
+                    <Share2 aria-hidden size={16} />
+                    Share
+                  </MenuItem>
+                ) : null}
+                {onNotifications ? (
+                  <MenuItem id="notifications" textValue="Notifications">
+                    <Bell aria-hidden size={16} />
+                    Notifications
+                  </MenuItem>
+                ) : null}
+              </MenuSection>
+            ) : null}
             <MenuSection aria-label="Profile and look">
               <MenuItem id="profile" textValue="Edit profile">
                 <UserPen aria-hidden size={16} />
@@ -139,7 +170,7 @@ export function AccountMenu({ user, trigger = "avatar" }: AccountMenuProps) {
                 )
               }
             >
-              <MenuItem id={CONTRAST} textValue="High contrast">
+              <MenuItem id={CONTRAST} textValue="High contrast" checkAt="end">
                 <Contrast aria-hidden size={16} />
                 High contrast
               </MenuItem>
