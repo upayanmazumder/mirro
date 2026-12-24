@@ -22,6 +22,7 @@ export function ZoomControls({ zoom, onZoom, onFit }: ZoomControlsProps) {
   return (
     <Group
       aria-label="Zoom"
+      data-corner-control
       className="rounded-card border-line bg-surface shadow-float absolute end-3 bottom-3 z-10 flex items-center gap-0.5 border p-1 @max-[63rem]:bottom-[4.5rem]"
     >
       <Tooltip label="Zoom out">
