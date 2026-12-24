@@ -4,6 +4,7 @@ import { configQuery } from "../../api/client";
 import { useTitle } from "../../lib/useTitle";
 import { Logo } from "../../ui/brand/Logo";
 import { GitHubMark } from "../../ui/brand/GitHubMark";
+import { GoogleMark } from "../../ui/brand/GoogleMark";
 import { Mo } from "../../ui/brand/Mo";
 import { Link } from "../../ui/Link";
 import { PaperBoard, StickyNote } from "../../ui/Paper";
@@ -58,6 +59,7 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
                   href={`${config.data.api_url}/api/auth/google/start`}
                   className={providerClass}
                 >
+                  <GoogleMark />
                   Continue with Google
                 </a>
               ) : null}
