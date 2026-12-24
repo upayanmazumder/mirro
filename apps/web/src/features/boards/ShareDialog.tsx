@@ -16,25 +16,59 @@ import { RoleSelect } from "../../ui/RoleSelect";
 import { SkeletonRows } from "../../ui/Skeleton";
 import { boardMembersQuery, shareLinksQuery } from "./queries";
 
+/** The Share button and its dialog. */
 export function ShareDialog({ board }: { board: Board }) {
   return (
     <DialogTrigger>
       <Button variant="primary">Share</Button>
-      <Dialog title={`Share ${board.name}`}>
-        <Suspense
-          fallback={
-            <SkeletonRows
-              label="Loading the sharing settings."
-              count={3}
-              rowClassName="rounded-control h-11"
-            />
-          }
-        >
-          <ShareLinks boardId={board.id} />
-          <BoardMembers board={board} />
-        </Suspense>
-      </Dialog>
+      <ShareBody board={board} />
     </DialogTrigger>
+  );
+}
+
+/** The sharing dialog without a button. A menu item opens it, such as on a phone. */
+export function ShareDialogPanel({
+  board,
+  isOpen,
+  onOpenChange,
+}: {
+  board: Board;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}) {
+  return (
+    <ShareBody board={board} isOpen={isOpen} onOpenChange={onOpenChange} />
+  );
+}
+
+function ShareBody({
+  board,
+  isOpen,
+  onOpenChange,
+}: {
+  board: Board;
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+}) {
+  return (
+    <Dialog
+      title={`Share ${board.name}`}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+    >
+      <Suspense
+        fallback={
+          <SkeletonRows
+            label="Loading the sharing settings."
+            count={3}
+            rowClassName="rounded-control h-11"
+          />
+        }
+      >
+        <ShareLinks boardId={board.id} />
+        <BoardMembers board={board} />
+      </Suspense>
+    </Dialog>
   );
 }
 

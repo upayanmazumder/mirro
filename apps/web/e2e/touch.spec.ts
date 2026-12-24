@@ -45,6 +45,9 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   // The header keeps only the back button, the name, the people, and the settings gear.
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Notifications" }),
+  ).toBeHidden();
   await expect(page.getByRole("button", { name: "Ask Mo" })).toBeHidden();
 
   await page.getByRole("button", { name: "Panels" }).tap();
@@ -98,6 +101,48 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
     .poll(async () => Number.parseInt((await zoom.textContent()) ?? "0", 10))
     .toBeGreaterThan(before);
 });
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} px, the board header does not overflow and the settings menu reaches Share and Notifications`, async ({
+    browser,
+  }) => {
+    const { page, api } = await person(browser, "Phone", {
+      ...PHONE,
+      viewport: { width, height: 740 },
+    });
+    const boardId = await api.board(await api.workspace());
+    await openBoard(page, boardId);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole("button", { name: "Settings" }).tap();
+    await page.getByRole("menuitem", { name: "Share" }).tap();
+    await expect(page.getByRole("dialog", { name: /^Share / })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Settings" }).tap();
+    // The check of a toggle sits at the end of its row, so its icon lines up with the other rows.
+    const iconX = async (role: "menuitem" | "menuitemcheckbox", name: string) =>
+      (
+        await page
+          .getByRole(role, { name })
+          .locator("svg")
+          .first()
+          .boundingBox()
+      )?.x;
+    expect(await iconX("menuitemcheckbox", "High contrast")).toBe(
+      await iconX("menuitem", "Edit profile"),
+    );
+    await page.getByRole("menuitem", { name: "Notifications" }).tap();
+    await expect(page).toHaveURL(/\/notifications$/);
+    await expect(
+      page.getByRole("heading", { name: "Notifications" }).first(),
+    ).toBeVisible();
+  });
+}
 
 test("on a phone, More starts a vote and a timer for editors", async ({
   browser,

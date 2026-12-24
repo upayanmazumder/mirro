@@ -4,6 +4,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { History, PanelBottomOpen, Sparkles } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { toUserMessage } from "../../api/errors";
 import type { User } from "../../api/gen";
@@ -29,7 +30,7 @@ import type { BoardRealtime } from "../realtime/useBoardRealtime";
 import { useConnection } from "../realtime/useBoardRealtime";
 import { BackLink } from "./BackLink";
 import { boardQuery } from "./queries";
-import { ShareDialog } from "./ShareDialog";
+import { ShareDialog, ShareDialogPanel } from "./ShareDialog";
 import { useRenameBoard } from "./useRenameBoard";
 import { SidePanel, type PanelTab } from "./SidePanel";
 
@@ -101,6 +102,8 @@ export function BoardShell({
   );
   const [sheetOpen, setSheetOpen] = useState(() => openThread && isSheet);
   const [tab, setTab] = useState<PanelTab>(openThread ? "comments" : "objects");
+  const [shareOpen, setShareOpen] = useState(false);
+  const navigate = useNavigate();
   const rename = useRenameBoard(board);
   const summarize = useMutation({
     ...mutations.createAiJob(),
@@ -195,7 +198,8 @@ export function BoardShell({
           <div className="flex items-center max-md:hidden">
             <NotificationBell />
           </div>
-          {/* Phones keep the header to the back button, the name, the people, and the account. Share and Ask Mo wait in Panels. */}
+          {/* Phones keep the header to the back button, the name, the people, and the settings gear.
+              Share and Notifications wait in the gear menu. Ask Mo waits in Panels. */}
           <div className="flex items-center gap-2 max-md:hidden">
             {can("share.manage") ? <ShareDialog board={board} /> : null}
             <Button aria-label="Ask Mo" onPress={() => open("ai")}>
@@ -203,9 +207,29 @@ export function BoardShell({
               Ask Mo
             </Button>
           </div>
-          <AccountMenu user={user} trigger="settings" />
+          <AccountMenu
+            user={user}
+            trigger="settings"
+            onShare={
+              isSheet && can("share.manage")
+                ? () => setShareOpen(true)
+                : undefined
+            }
+            onNotifications={
+              isSheet
+                ? () => void navigate({ to: "/notifications" })
+                : undefined
+            }
+          />
         </div>
       </header>
+      {isSheet && can("share.manage") ? (
+        <ShareDialogPanel
+          board={board}
+          isOpen={shareOpen}
+          onOpenChange={setShareOpen}
+        />
+      ) : null}
       <div className="relative flex min-h-0">
         {realtime ? (
           <Stage
