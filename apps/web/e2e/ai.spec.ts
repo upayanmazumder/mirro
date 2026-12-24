@@ -141,3 +141,36 @@ test("the result bar offers Show when Mo changed notes out of view", async ({
   await expect(bar.getByRole("button", { name: "Show" })).toHaveCount(0);
   await expect(bar).toBeVisible();
 });
+
+test("the result bar shows when Mo finishes with the AI tab closed", async ({
+  browser,
+}) => {
+  const { page, api } = await person(browser, "Owner");
+  const boardId = await api.board(await api.workspace());
+  const notes = ["Ship on Friday", "Fix the tests", "Plan the demo", "Book it"];
+  await openBoard(page, boardId);
+  for (const text of notes) await addSticky(page, text);
+
+  await canvas(page).focus();
+  await page.keyboard.press("Escape");
+  const objects = page.getByRole("grid", { name: "Objects" });
+  for (const text of notes)
+    await objects
+      .getByRole("row", { name: `Sticky note: ${text}` })
+      .click({ modifiers: ["ControlOrMeta"] });
+  await page.getByRole("tab", { name: "AI" }).click();
+  await page.getByRole("button", { name: "Cluster selected notes" }).click();
+  // The card proves the job is listed, so this browser has seen it before the panel closes.
+  await expect(
+    page.getByRole("heading", { name: "Cluster notes" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Objects" }).click();
+  await expect(page.getByRole("heading", { name: "Ask Mo" })).toHaveCount(0);
+
+  await expect(
+    page.getByRole("region", { name: "Mo's changes" }),
+  ).toContainText("Mo grouped your notes: 4 notes changed", {
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("heading", { name: "Ask Mo" })).toHaveCount(0);
+});

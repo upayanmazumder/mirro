@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configureClient } from "../../api/client";
 import type { AiJob } from "../../api/gen";
+import { BOARD, job, serve, USER } from "../../test/ai-jobs";
 import {
   axeViolations,
   jsonResponse,
@@ -13,53 +14,7 @@ import { newer, revertMessage } from "./jobs";
 
 configureClient();
 
-const USER = "0b9e7c34-5c1a-4f1e-9a51-3b8d2c7a9e10";
-const BOARD = "5d2f0e7a-1c3b-4a6d-8e9f-0a1b2c3d4e5f";
-
-function job(overrides: Partial<AiJob>): AiJob {
-  return {
-    id: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f",
-    board_id: BOARD,
-    kind: "cluster",
-    status: "running",
-    progress: 40,
-    stage: "Grouping notes",
-    input: {},
-    result: null,
-    changeset: null,
-    error: null,
-    attempts: 1,
-    requested_by: USER,
-    created_at: "2026-12-21T10:00:00Z",
-    started_at: "2026-12-21T10:00:01Z",
-    finished_at: null,
-    ...overrides,
-  };
-}
-
-function serve(running: AiJob, finished: AiJob) {
-  let listed = running;
-  const fetch = vi.fn((request: Request) => {
-    const url = new URL(request.url);
-    if (url.pathname.endsWith("/config"))
-      return Promise.resolve(
-        jsonResponse(200, {
-          api_url: "http://localhost:3000",
-          sync_url: "ws://localhost:3000",
-        }),
-      );
-    if (url.pathname.endsWith("/ai-jobs"))
-      return Promise.resolve(
-        jsonResponse(200, { items: [listed], next_cursor: null }),
-      );
-    listed = finished;
-    return Promise.resolve(jsonResponse(200, finished));
-  });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-
-function panel(onApplied = vi.fn(), selection: string[] = []) {
+function panel(selection: string[] = []) {
   renderWithProviders(
     <AiPanel
       boardId={BOARD}
@@ -68,35 +23,39 @@ function panel(onApplied = vi.fn(), selection: string[] = []) {
       canRevert
       selection={selection}
       origin={() => ({ x: 0, y: 0 })}
-      onApplied={onApplied}
     />,
   );
-  return onApplied;
 }
 
 describe("AiPanel", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows progress, then applies the requester's job once", async () => {
-    const changeset = { created: [], updated: [], deleted: [] };
-    serve(job({}), job({ status: "succeeded", progress: 100, changeset }));
-    const onApplied = panel();
+  it("shows progress, then offers undo once the job succeeds", async () => {
+    serve(
+      job({}),
+      job({
+        status: "succeeded",
+        progress: 100,
+        changeset: { created: [], updated: [], deleted: [] },
+      }),
+    );
+    panel();
     expect(await screen.findByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "40",
     );
-    await waitFor(() => expect(onApplied).toHaveBeenCalledOnce(), {
-      timeout: 3000,
-    });
-    expect(onApplied.mock.calls[0]?.[0]).toMatchObject({ changeset });
     expect(
-      await screen.findByRole("button", { name: "Undo for everyone" }),
+      await screen.findByRole(
+        "button",
+        { name: "Undo for everyone" },
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
   });
 
   it("needs three selected notes to cluster and has no axe violations", async () => {
     serve(job({ status: "failed", error: "ai_job_timeout" }), job({}));
-    panel(vi.fn(), ["a", "b"]);
+    panel(["a", "b"]);
     expect(
       await screen.findByRole("button", { name: "Cluster selected notes" }),
     ).toBeDisabled();
@@ -234,6 +193,85 @@ describe("AiPanel single flight", () => {
     server.finishPost();
     expect(server.sent()).toBe(1);
     expect(await screen.findByText(/Grouping notes\./)).toBeVisible();
+  });
+});
+
+describe("AiPanel diagram prompt", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A diagram request that stays running for one poll, then finishes with the given job. */
+  function serveDiagram(final: AiJob) {
+    const running = job({ kind: "diagram" });
+    let state: "empty" | "running" | "final" = "empty";
+    let polls = 0;
+    function respond(request: Request): Response {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/config"))
+        return jsonResponse(200, {
+          api_url: "http://localhost:3000",
+          sync_url: "ws://localhost:3000",
+        });
+      if (url.pathname.endsWith("/ai-jobs")) {
+        if (request.method === "POST") {
+          state = "running";
+          return jsonResponse(202, running);
+        }
+        const item = state === "final" ? final : running;
+        return jsonResponse(200, {
+          items: state === "empty" ? [] : [item],
+          next_cursor: null,
+        });
+      }
+      polls += 1;
+      if (polls === 1) return jsonResponse(200, running);
+      state = "final";
+      return jsonResponse(200, final);
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: Request) => Promise.resolve(respond(request))),
+    );
+  }
+
+  async function draw() {
+    panel();
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: /Diagram prompt/ }),
+      "a login flow",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Draw a diagram" }),
+    );
+    expect(await screen.findByText(/Mo is drawing your diagram/)).toBeVisible();
+  }
+
+  it("clears the prompt after the diagram succeeds", async () => {
+    serveDiagram(job({ kind: "diagram", status: "succeeded", progress: 100 }));
+    await draw();
+    await waitFor(
+      () =>
+        expect(
+          screen.getByRole("textbox", { name: /Diagram prompt/ }),
+        ).toHaveValue(""),
+      { timeout: 3000 },
+    );
+  });
+
+  it("keeps the prompt after the diagram fails", async () => {
+    serveDiagram(
+      job({ kind: "diagram", status: "failed", error: "ai_job_timeout" }),
+    );
+    await draw();
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByText(/Mo is drawing your diagram/),
+        ).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    );
+    expect(screen.getByRole("textbox", { name: /Diagram prompt/ })).toHaveValue(
+      "a login flow",
+    );
   });
 });
 

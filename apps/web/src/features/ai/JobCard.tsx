@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
 import { Label, ProgressBar } from "react-aria-components";
 import { errors } from "../../api/errors.gen";
 import { toUserMessage } from "../../api/errors";
@@ -24,18 +23,10 @@ import {
 
 interface JobCardProps {
   job: AiJob;
-  userId: string;
   canRevert: boolean;
-  /** Runs once when a job that this user started succeeds while the card shows. */
-  onApplied: (job: AiJob) => void;
 }
 
-export function JobCard({
-  job: listed,
-  userId,
-  canRevert,
-  onApplied,
-}: JobCardProps) {
+export function JobCard({ job: listed, canRevert }: JobCardProps) {
   const queryClient = useQueryClient();
   const path = { job_id: listed.id };
   const { data: polled } = useQuery({
@@ -45,19 +36,10 @@ export function JobCard({
       isActive(query.state.data?.status ?? listed.status) ? POLL_MS : false,
   });
   const job = newer(listed, polled);
-  // Only a job that this card saw run counts as new, so old jobs never enter the undo stack.
-  const [sawRun] = useState(() => isActive(listed.status));
-  const settled = useRef(false);
-  const listKey = listAiJobsQueryKey({ path: { board_id: listed.board_id } });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: listKey });
-
-  useEffect(() => {
-    if (!sawRun || isActive(job.status) || settled.current) return;
-    settled.current = true;
-    void queryClient.invalidateQueries({ queryKey: listKey });
-    if (job.status === "succeeded" && job.requested_by === userId)
-      onApplied(job);
-  }, [job, listKey, onApplied, queryClient, sawRun, userId]);
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: listAiJobsQueryKey({ path: { board_id: listed.board_id } }),
+    });
 
   const cancel = useMutation({
     ...mutations.cancelAiJob(),
