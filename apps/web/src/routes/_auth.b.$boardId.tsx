@@ -9,6 +9,7 @@ import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
 import { AiResultBar } from "../features/ai/AiResultBar";
 import { DiagramStatus } from "../features/ai/DiagramStatus";
+import { useFinishedJobs } from "../features/ai/useFinishedJobs";
 import {
   aiResult,
   createdObjectIds,
@@ -105,6 +106,8 @@ function BoardPage() {
       },
     );
   };
+  // The page applies a finished job, so the result shows with the AI panel closed.
+  useFinishedJobs(boardId, user.id, onApplied);
   const canEdit = board.capabilities.includes("board.edit");
   usePaletteActions([
     {
@@ -223,14 +226,7 @@ function BoardPage() {
       objects={
         <ObjectsPanel session={session} synced={everSynced} votes={votes} />
       }
-      ai={
-        <BoardAi
-          boardId={boardId}
-          userId={user.id}
-          session={session}
-          onApplied={onApplied}
-        />
-      }
+      ai={<BoardAi boardId={boardId} userId={user.id} session={session} />}
     />
   );
 }
@@ -263,10 +259,9 @@ interface BoardAiProps {
   boardId: string;
   userId: string;
   session: CanvasSession;
-  onApplied: (job: AiJob) => void;
 }
 
-function BoardAi({ boardId, userId, session, onApplied }: BoardAiProps) {
+function BoardAi({ boardId, userId, session }: BoardAiProps) {
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const selection = useStore(session.store, (state) => state.selection);
   return (
@@ -277,7 +272,6 @@ function BoardAi({ boardId, userId, session, onApplied }: BoardAiProps) {
       canRevert={board.capabilities.includes("ai.revert")}
       selection={selection}
       origin={() => visibleCenter(session)}
-      onApplied={onApplied}
     />
   );
 }

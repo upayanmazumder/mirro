@@ -1,4 +1,8 @@
-import { useMutationState, useQuery } from "@tanstack/react-query";
+import {
+  useMutationState,
+  useQuery,
+  type QueryClient,
+} from "@tanstack/react-query";
 import type { AiJob } from "../../api/gen";
 import {
   getAiJobOptions,
@@ -26,6 +30,21 @@ function isDiagramRequest(variables: unknown): boolean {
     "kind" in body &&
     body.kind === "diagram"
   );
+}
+
+/** The latest cached state of one job, from the list and the job poll. It is missing when neither is cached. */
+export function cachedJob(
+  queryClient: QueryClient,
+  boardId: string,
+  jobId: string,
+): AiJob | undefined {
+  const listed = queryClient
+    .getQueryData(recentJobsOptions(boardId).queryKey)
+    ?.items.find((item) => item.id === jobId);
+  const polled = queryClient.getQueryData(
+    getAiJobOptions({ path: { job_id: jobId } }).queryKey,
+  );
+  return listed === undefined ? polled : newer(listed, polled);
 }
 
 export interface DiagramJob {

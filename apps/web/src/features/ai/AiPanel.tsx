@@ -13,14 +13,22 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button as AriaButton } from "react-aria-components";
 import {
   issueFieldErrors,
   toUserMessage,
   type FieldErrors,
 } from "../../api/errors";
-import type { AiJob, AiJobInput } from "../../api/gen";
+import type { AiJobInput } from "../../api/gen";
 import { listAiJobsQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { zCreateAiJobBody } from "../../api/gen/zod.gen";
 import { AI_JOB_CREATE, mutations } from "../../api/mutations";
@@ -31,7 +39,7 @@ import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
 import { Skeleton, SkeletonRows } from "../../ui/Skeleton";
 import { JobCard } from "./JobCard";
-import { recentJobsOptions, useDiagramJob } from "./useDiagramJob";
+import { cachedJob, recentJobsOptions, useDiagramJob } from "./useDiagramJob";
 
 // The recorder loads only when the AI tab shows.
 const VoiceRecorder = lazy(() =>
@@ -114,8 +122,6 @@ interface AiPanelProps {
   selection: readonly string[];
   /** Where a new diagram goes: the middle of the visible part of the board. */
   origin: () => Point;
-  /** Runs once when a job that this user started succeeds. */
-  onApplied: (job: AiJob) => void;
 }
 
 export function AiPanel({
@@ -125,7 +131,6 @@ export function AiPanel({
   canRevert,
   selection,
   origin,
-  onApplied,
 }: AiPanelProps) {
   const queryClient = useQueryClient();
   const path = { board_id: boardId };
@@ -160,11 +165,21 @@ export function AiPanel({
     );
   }
 
-  function applied(job: AiJob) {
-    // The prompt stays after a failure, so the user can try again.
-    if (job.kind === "diagram") setPrompt("");
-    onApplied(job);
-  }
+  // The prompt clears when the diagram this panel watched succeeds. It stays after a failure, so the user can try again.
+  const watched = useRef<string | null>(null);
+  const diagramId = diagram.job?.id;
+  const diagramBusy = diagram.busy;
+  useEffect(() => {
+    if (diagramId !== undefined) {
+      watched.current = diagramId;
+      return;
+    }
+    if (diagramBusy || watched.current === null) return;
+    const id = watched.current;
+    watched.current = null;
+    if (cachedJob(queryClient, boardId, id)?.status === "succeeded")
+      setPrompt("");
+  }, [boardId, diagramBusy, diagramId, queryClient]);
 
   const clusterReady = selection.length >= MIN_CLUSTER;
   // The list is empty before the first request shows up, so "Nothing yet" waits until no request is on its way.
@@ -288,13 +303,7 @@ export function AiPanel({
         ) : (
           <ul aria-labelledby="ai-jobs" className="flex flex-col gap-2">
             {jobs.data?.items.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                userId={userId}
-                canRevert={canRevert}
-                onApplied={applied}
-              />
+              <JobCard key={job.id} job={job} canRevert={canRevert} />
             ))}
           </ul>
         )}
