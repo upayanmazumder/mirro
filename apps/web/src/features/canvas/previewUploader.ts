@@ -20,8 +20,17 @@ const FIRST_DELAY_MS = 3_000;
 const INTERVAL_MS = 60_000;
 /** The API refuses larger previews. */
 const MAX_PREVIEW_BYTES = 262_144;
-/** Board cards sit on paper, so the preview uses the light paper color instead of white. */
-const PREVIEW_THEME = { ...EXPORT_THEME, paper: "#f6f3ec" };
+/**
+ * The card paints the theme's paper and dots, so the picture has no paper of its own.
+ * Ink and lines use a mid-tone that reads on both light and dark paper.
+ * A transparent fill leaves the canvas clear, and WebP and PNG both keep that.
+ */
+const PREVIEW_THEME = {
+  ...EXPORT_THEME,
+  paper: "transparent",
+  ink: "#8a8070",
+  line: "#8a8070",
+};
 
 /** The part of OffscreenCanvas that the preview needs. Tests pass a fake. */
 export interface PreviewCanvas {
@@ -56,8 +65,7 @@ function renderPreview(doc: Y.Doc, canvas: PreviewCanvas): Promise<Blob> {
   const resolve = (id: string) => byId.get(id);
   const area = exportArea(objects, resolve);
   if (area === null) {
-    ctx.fillStyle = PREVIEW_THEME.paper;
-    ctx.fillRect(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+    ctx.clearRect(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
   } else {
     const fitted = fitToRatio(area, PREVIEW_WIDTH / PREVIEW_HEIGHT);
     paintBoard(
@@ -73,6 +81,7 @@ function renderPreview(doc: Y.Doc, canvas: PreviewCanvas): Promise<Blob> {
  * Uploads a picture of the board for its card on the workspace page.
  * It waits for a local edit, then uploads at most once a minute, and once more when the page hides or the board closes.
  * Remote edits do not count, so only the people who changed a board upload its preview.
+ * An editor also uploads once after the board loads, so old previews on light paper get replaced.
  * It returns a function that stops it.
  */
 export function previewUploader(
@@ -89,6 +98,7 @@ export function previewUploader(
   const { doc } = session;
   let dirty = false;
   let uploaded = false;
+  let refreshed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const send = (keepalive: boolean) => {
@@ -113,7 +123,12 @@ export function previewUploader(
     _doc: Y.Doc,
     transaction: Y.Transaction,
   ) => {
-    if (!transaction.local) return;
+    if (!transaction.local) {
+      // The first remote update is the board loading. Later ones are other people's edits.
+      if (refreshed) return;
+      refreshed = true;
+      if (readObjects(doc).length === 0) return;
+    }
     dirty = true;
     timer ??= setTimeout(
       () => {
