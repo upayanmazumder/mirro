@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useInstallOffer } from "../app/install";
+import { usePushOffer } from "../app/pushOffer";
 import { session } from "../features/auth/session";
 import { NotificationEventsProvider } from "../features/realtime/useNotificationEvents";
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_auth")({
 
 function SignedInLayout() {
   useInstallOffer();
+  usePushOffer();
   return (
     <NotificationEventsProvider>
       <Outlet />

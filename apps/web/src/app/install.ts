@@ -7,28 +7,9 @@ import {
   showInstallToast,
   subscribeInstall,
 } from "../lib/install";
+import { isQuiet, startQuiet } from "../lib/quietPeriod";
 
-/** After someone closes the install toast, it stays away this long. */
-const QUIET_MS = 14 * 24 * 60 * 60 * 1000;
 const DISMISSED_KEY = "mirro.install-dismissed-at";
-
-function recentlyDismissed(): boolean {
-  try {
-    const at = Number(localStorage.getItem(DISMISSED_KEY));
-    return at > 0 && Date.now() - at < QUIET_MS;
-  } catch {
-    // Blocked storage shows the toast on each visit rather than never.
-    return false;
-  }
-}
-
-function rememberDismissal(): void {
-  try {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now()));
-  } catch {
-    // Blocked storage only means the toast returns on the next visit.
-  }
-}
 
 let key: string | null = null;
 let dismissed = false;
@@ -45,7 +26,7 @@ function offer(): void {
     hide();
     return;
   }
-  if (key !== null || dismissed || recentlyDismissed()) return;
+  if (key !== null || dismissed || isQuiet(DISMISSED_KEY)) return;
   key = showInstallToast({
     title: "Install Mirro",
     description:
@@ -59,7 +40,7 @@ function offer(): void {
             // The dialog ends the install event, and the toast then closes without a dismissal, so the press counts here.
             onAction: () => {
               dismissed = true;
-              rememberDismissal();
+              startQuiet(DISMISSED_KEY);
               void promptInstall();
             },
           },
@@ -70,7 +51,7 @@ function offer(): void {
       if (key === null) return;
       key = null;
       dismissed = true;
-      rememberDismissal();
+      startQuiet(DISMISSED_KEY);
     },
   });
 }

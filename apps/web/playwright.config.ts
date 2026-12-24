@@ -6,6 +6,23 @@ import { env } from "./env.node.ts";
  * The web container serves the app on port 5173 and proxies /api to the API.
  * Every spec makes its own accounts and boards, so `--shard=k/N` can split the files across fresh stacks.
  */
+/**
+ * The stack has a VAPID key, so push is off but available in every fresh browser, and the app offers to turn it on 3 s after a signed-in page loads.
+ * The toast would cover controls, so every context starts inside the offer's quiet period.
+ * The offer's own spec starts from empty storage.
+ */
+const QUIET_PUSH_OFFER = {
+  cookies: [],
+  origins: [
+    {
+      origin: new URL(env.E2E_BASE_URL).origin,
+      localStorage: [
+        { name: "mirro.push-offer-dismissed-at", value: String(Date.now()) },
+      ],
+    },
+  ],
+};
+
 export default defineConfig({
   testDir: "e2e",
   // Specs open many browser contexts on one stack, so they run one at a time.
@@ -21,6 +38,7 @@ export default defineConfig({
   use: {
     baseURL: env.E2E_BASE_URL,
     trace: "retain-on-failure",
+    storageState: QUIET_PUSH_OFFER,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

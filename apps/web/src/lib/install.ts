@@ -17,6 +17,7 @@ export const MANUAL_HINT = "Tap Share, then Add to Home Screen.";
 
 /** Keys of the install toasts on screen, so leaving the signed-in pages can close them all. */
 const openToasts = new Set<string>();
+const toastListeners = new Set<() => void>();
 
 let deferred: InstallPromptEvent | null = null;
 let installed = false;
@@ -78,6 +79,21 @@ export async function promptInstall(): Promise<void> {
   await event.userChoice;
 }
 
+/** True while an install toast is on screen. */
+export function installToastOpen(): boolean {
+  return openToasts.size > 0;
+}
+
+/** Calls `listener` each time an install toast opens or closes. */
+export function subscribeInstallToasts(listener: () => void): () => void {
+  toastListeners.add(listener);
+  return () => toastListeners.delete(listener);
+}
+
+function notifyToasts() {
+  for (const listener of toastListeners) listener();
+}
+
 /** Shows an install toast that `closeInstallToasts` can close. */
 export function showInstallToast(
   message: Parameters<typeof showToast>[0],
@@ -88,9 +104,11 @@ export function showInstallToast(
     onClose: () => {
       openToasts.delete(key);
       onClose?.();
+      notifyToasts();
     },
   });
   openToasts.add(key);
+  notifyToasts();
   return key;
 }
 
