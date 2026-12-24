@@ -28,6 +28,7 @@ import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection, SubmenuTrigger } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
 import { Tooltip } from "../../ui/Tooltip";
+import { useTouchFirst } from "../../lib/keys";
 import { lazyDialog } from "../../lib/lazyDialog";
 import { usePalette } from "../palette/PaletteProvider";
 import { session } from "./session";
@@ -70,6 +71,7 @@ export function AccountMenu({
   const { theme, more } = useThemeChoices();
   const installable =
     useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
+  const touchFirst = useTouchFirst();
   const [editing, setEditing] = useState(false);
 
   return (
@@ -182,10 +184,12 @@ export function AccountMenu({
                   Install Mirro
                 </MenuItem>
               ) : null}
-              <MenuItem id="shortcuts" textValue="Keyboard shortcuts">
-                <Keyboard aria-hidden size={16} />
-                Keyboard shortcuts
-              </MenuItem>
+              {touchFirst ? null : (
+                <MenuItem id="shortcuts" textValue="Keyboard shortcuts">
+                  <Keyboard aria-hidden size={16} />
+                  Keyboard shortcuts
+                </MenuItem>
+              )}
               <MenuItem id="sign-out" textValue="Sign out">
                 <LogOut aria-hidden size={16} />
                 Sign out

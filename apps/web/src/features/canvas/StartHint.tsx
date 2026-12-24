@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTouchFirst } from "../../lib/keys";
 import { Button } from "../../ui/Button";
 import { Mo } from "../../ui/brand/Mo";
 import type { Scene } from "./scene";
@@ -38,6 +39,7 @@ interface StartHintProps {
 /** Shows the first steps on an empty board, once per browser, to people who can edit. */
 export function StartHint({ scene, userId, canEdit, synced }: StartHintProps) {
   const objects = useSyncExternalStore(scene.subscribe, scene.snapshot);
+  const touchFirst = useTouchFirst();
   const [done, setDone] = useState(isDone);
   // The board size counts only when it first syncs. Later notes are the user's own practice.
   const [eligible, setEligible] = useState<boolean | null>(null);
@@ -63,9 +65,20 @@ export function StartHint({ scene, userId, canEdit, synced }: StartHintProps) {
           Your board is ready
         </h2>
         <ul className="text-muted flex flex-col gap-1 text-sm">
-          <li>Press S and click to add a note.</li>
-          <li>Hold Space and drag to move around.</li>
-          <li>Press ? for all shortcuts.</li>
+          {touchFirst ? (
+            <>
+              <li>Tap the sticky note tool, then tap the board.</li>
+              <li>Drag with two fingers to move around.</li>
+              <li>Pinch to zoom.</li>
+              <li>Press and hold for more actions.</li>
+            </>
+          ) : (
+            <>
+              <li>Press S and click to add a note.</li>
+              <li>Hold Space and drag to move around.</li>
+              <li>Press ? for all shortcuts.</li>
+            </>
+          )}
         </ul>
         <Button
           size="sm"

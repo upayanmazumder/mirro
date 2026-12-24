@@ -49,7 +49,7 @@ function VotePanel({ doc, userId, close }: PanelProps) {
       {voting?.active ? (
         <>
           <p className="text-muted text-sm">
-            {`Everyone gets ${voting.perPerson} ${voting.perPerson === 1 ? "vote" : "votes"}. Click a note to vote.`}
+            {`Everyone gets ${voting.perPerson} ${voting.perPerson === 1 ? "vote" : "votes"}. Select a note to vote.`}
           </p>
           <Button
             variant="primary"

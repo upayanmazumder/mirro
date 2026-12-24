@@ -9,6 +9,7 @@ import {
   jsonResponse,
   renderWithProviders,
 } from "../test/render";
+import { stubTouchFirst } from "../test/touch";
 import { PaletteOverlays } from "./PaletteOverlays";
 import { matches } from "../features/palette/filter";
 import {
@@ -57,6 +58,8 @@ describe("matches", () => {
 });
 
 describe("CommandPalette", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it(
     "opens with Ctrl K, filters the actions, and says when nothing matches",
     async () => {
@@ -96,6 +99,26 @@ describe("CommandPalette", () => {
     expect(screen.getByText("Nothing matches “zzz”.")).toBeVisible();
     expect(await axeViolations(dialog)).toEqual([]);
   }, 20_000);
+
+  it("lists the keyboard shortcuts action only without touch", async () => {
+    renderPalette();
+    await openPalette();
+    await userEvent.keyboard("shortcuts");
+    expect(
+      screen.getByRole("menuitem", { name: /Show keyboard shortcuts/ }),
+    ).toBeVisible();
+  });
+
+  it("leaves out the keyboard shortcuts action on a touch device", async () => {
+    stubTouchFirst(true);
+    renderPalette();
+    await openPalette();
+    await userEvent.keyboard("shortcuts");
+    expect(screen.getByText("Nothing matches “shortcuts”.")).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: /Show keyboard shortcuts/ }),
+    ).toBeNull();
+  });
 
   it("closes with Escape and gives focus back to where it was", async () => {
     renderPalette();
