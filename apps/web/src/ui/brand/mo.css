@@ -381,40 +381,129 @@
   gap: 0.75rem;
 }
 
-.mo-transition-label {
-  color: var(--color-muted);
-}
-
-.mo-trip {
+.mo-flight {
+  position: relative;
   display: inline-block;
 }
 
-/* With reduced motion Mo holds the flap pose in the middle of the page. */
+/* Air streaks trail Mo. They stay hidden unless motion is allowed. */
+.mo-flight::before,
+.mo-flight::after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-line);
+  opacity: 0;
+}
+
+.mo-flight::before {
+  top: 42%;
+  width: 28px;
+}
+
+.mo-flight::after {
+  top: 64%;
+  width: 18px;
+}
+
+/* The still frame is a mid-stroke pose, so reduced motion shows Mo flying without moving. */
+.mo-fly .mo-wing-l {
+  transform: rotate(8deg);
+}
+
+.mo-fly .mo-wing-r {
+  transform: rotate(-6deg);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .mo-trip {
-    animation: mo-trip 1.8s ease-in-out infinite;
+  /* The front wing leads the beat. The back wing swings less and lags a little for depth. */
+  .mo-fly .mo-wing-l {
+    animation: mo-beat-front 560ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .mo-fly .mo-wing-r {
+    animation: mo-beat-back 560ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    animation-delay: -40ms;
+  }
+
+  .mo-fly .mo-all {
+    animation: mo-beat-lift 560ms ease-in-out infinite;
+  }
+
+  .mo-flight {
+    animation: mo-glide 2.8s ease-in-out infinite;
+  }
+
+  .mo-flight::before,
+  .mo-flight::after {
+    animation: mo-streak 900ms linear infinite;
+  }
+
+  .mo-flight::after {
+    animation-delay: 450ms;
   }
 }
 
-/* Mo unfolds from a small fold, crosses the page, and folds again as it leaves. */
-@keyframes mo-trip {
+@keyframes mo-beat-front {
+  0%,
+  100% {
+    transform: rotate(30deg);
+  }
+
+  50% {
+    transform: rotate(-44deg);
+  }
+}
+
+@keyframes mo-beat-back {
+  0%,
+  100% {
+    transform: rotate(-22deg);
+  }
+
+  50% {
+    transform: rotate(34deg);
+  }
+}
+
+/* The body rises after each downstroke. */
+@keyframes mo-beat-lift {
+  0%,
+  100% {
+    transform: translateY(4px);
+  }
+
+  55% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Mo drifts forward and back near the center, so it never leaves the screen. */
+@keyframes mo-glide {
+  0%,
+  100% {
+    transform: translate(-18px, 6px) rotate(-3deg);
+  }
+
+  50% {
+    transform: translate(18px, -8px) rotate(3deg);
+  }
+}
+
+@keyframes mo-streak {
   0% {
-    transform: translateX(-30vw) scale(0.5) rotate(-12deg);
+    transform: translateX(16px);
     opacity: 0;
   }
 
-  20% {
-    transform: translateX(-16vw) scale(1) rotate(-4deg);
-    opacity: 1;
-  }
-
-  80% {
-    transform: translateX(16vw) scale(1) rotate(4deg);
-    opacity: 1;
+  30% {
+    opacity: 0.8;
   }
 
   100% {
-    transform: translateX(30vw) scale(0.5) rotate(12deg);
+    transform: translateX(-40px);
     opacity: 0;
   }
 }

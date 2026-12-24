@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/oauth2"
+
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 )
 
@@ -24,9 +26,9 @@ func TestGithubSignInCreatesUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	query := parsed.Query()
-	if parsed.Path != "/login/oauth/authorize" || query.Get("client_id") != "client-id" || query.Get("scope") != githubScope ||
+	if parsed.Path != "/login/oauth/authorize" || query.Get("client_id") != "client-id" || query.Get("scope") != "read:user user:email" ||
 		query.Get("redirect_uri") != "https://api.mirro.example/api/auth/github/callback" ||
-		query.Get("code_challenge_method") != "S256" || query.Get("code_challenge") != pkceChallenge(start.verifier) {
+		query.Get("code_challenge_method") != "S256" || query.Get("code_challenge") != oauth2.S256ChallengeFromVerifier(start.verifier) {
 		t.Fatalf("authorize url=%s", start.location)
 	}
 	if !start.cookie.HttpOnly || !start.cookie.Secure || start.cookie.SameSite != http.SameSiteLaxMode || start.cookie.MaxAge != oauthStateTTL || start.cookie.Path != oauthStateCookiePath {

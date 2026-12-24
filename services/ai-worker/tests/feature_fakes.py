@@ -25,12 +25,20 @@ class FakeEmbedder:
 
 
 class FakeDotRunner:
-    def __init__(self, dot_json: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        dot_json: dict[str, Any],
+        *,
+        top_down: dict[str, Any] | None = None,
+    ) -> None:
         self._dot_json = dot_json
+        self._top_down = top_down
         self.sources: list[str] = []
 
     async def render(self, dot_source: str) -> dict[str, Any]:
         self.sources.append(dot_source)
+        if self._top_down is not None and "rankdir=TB" in dot_source:
+            return self._top_down
         return self._dot_json
 
 

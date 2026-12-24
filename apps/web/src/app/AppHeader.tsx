@@ -35,10 +35,10 @@ export function AppHeader() {
           aria-label="Mirro home"
           className="rounded-control focus-visible:ring-accent flex shrink-0 items-center p-1 outline-none focus-visible:ring-2"
         >
-          <span className="sm:hidden">
+          <span className="flex sm:hidden">
             <Logo size={28} />
           </span>
-          <span className="hidden sm:inline">
+          <span className="hidden sm:flex">
             <Logo size={28} wordmark />
           </span>
         </Link>

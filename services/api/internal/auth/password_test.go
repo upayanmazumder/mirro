@@ -24,6 +24,20 @@ func TestPasswordHashRoundTrip(t *testing.T) {
 	}
 }
 
+// previousCodeHash came from the hand-written HashPassword that the argon2id library replaced.
+const previousCodeHash = "$argon2id$v=19$m=65536,t=3,p=2$2TztzwCM1g8BhTRHVtG27g$d3eeDEu6y7PGj+Dh0e0QK4ZVSDRlQjG0fgfI7LUBc/g"
+
+func TestVerifyPasswordAcceptsHashFromPreviousCode(t *testing.T) {
+	ok, err := VerifyPassword("correct horse battery staple", previousCodeHash)
+	if err != nil || !ok {
+		t.Fatalf("verify ok=%v err=%v", ok, err)
+	}
+	ok, err = VerifyPassword("wrong password", previousCodeHash)
+	if err != nil || ok {
+		t.Fatalf("wrong verify ok=%v err=%v", ok, err)
+	}
+}
+
 func TestVerifyPasswordRejectsMalformedHash(t *testing.T) {
 	for _, encoded := range []string{
 		"",

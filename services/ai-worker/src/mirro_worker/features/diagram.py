@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from mirro_worker.layout.graphviz import (
     layout_diagram,
 )
 from mirro_worker.layout.grid import Box
+from mirro_worker.layout.score import layout_score
 from mirro_worker.llm.agents import DiagramGraph, LlmAgents
 
 
@@ -71,15 +73,24 @@ class DiagramFeature:
 
     async def layout(self, job: AiJob, state: DiagramState) -> DiagramLayout:
         del job
-        dot_json = await self._dot_runner.render(build_dot(state.graph))
-        return layout_diagram(
-            state.graph,
-            dot_json,
-            state.origin_x,
-            state.origin_y,
-            new_object_id,
-            occupied=state.occupied,
+        # Long chains read better top down. Wide fan-outs read better left to right.
+        # Lay out both and keep the cleaner one. A tie keeps left to right.
+        rendered = await asyncio.gather(
+            self._dot_runner.render(build_dot(state.graph, "LR")),
+            self._dot_runner.render(build_dot(state.graph, "TB")),
         )
+        layouts = [
+            layout_diagram(
+                state.graph,
+                dot_json,
+                state.origin_x,
+                state.origin_y,
+                new_object_id,
+                occupied=state.occupied,
+            )
+            for dot_json in rendered
+        ]
+        return min(layouts, key=layout_score)
 
     async def apply(self, job: AiJob, plan: DiagramLayout) -> FeatureOutcome:
         mutations: list[sync_pb2.Mutation] = []
