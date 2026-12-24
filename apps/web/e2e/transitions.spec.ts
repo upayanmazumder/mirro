@@ -156,9 +156,7 @@ test("leaving a workspace from its settings ends on the home page", async ({
   });
   const recorder = await StateRecorder.start(leaver.context);
   await leaver.page.goto(`/w/${workspaceId}/settings`);
-  await leaver.page
-    .getByRole("button", { name: `Remove ${leaver.api.account.name}` })
-    .click();
+  await leaver.page.getByRole("button", { name: "Leave workspace" }).click();
   await expect(home(leaver.page)).toBeVisible();
   await expect(
     leaver.page.getByRole("link", { name: /Shared workspace/ }),
