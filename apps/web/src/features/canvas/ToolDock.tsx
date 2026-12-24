@@ -34,12 +34,20 @@ export const toolIcons: Record<ToolId, LucideIcon> = {
   pan: Hand,
 };
 
-/** Phones keep the tools that work well with one finger. The keys still pick every tool. */
+/**
+ * Phones keep the tools that work well with one finger in the dock.
+ * The other tools wait in the More sheet, and the dock shows the one that is active.
+ */
 const PHONE_TOOLS: Partial<Record<ToolId, true>> = {
   select: true,
   sticky: true,
   pan: true,
 };
+
+/** The tools that phones pick in the More sheet. */
+const SHEET_TOOLS = TOOLS.filter(
+  (entry) => entry.edits && !PHONE_TOOLS[entry.id],
+);
 
 interface ToolDockProps {
   session: Pick<CanvasSession, "scene" | "store" | "undo">;
@@ -103,7 +111,7 @@ export function ToolDock({
                 id={id}
                 aria-label={name}
                 aria-keyshortcuts={key}
-                className={`rounded-control text-ink hovered:bg-paper selected:bg-accent selected:text-on-accent pressed:scale-[.96] size-10 place-items-center transition-[transform,background-color] duration-(--dur-fast) pointer-coarse:size-11 ${PHONE_TOOLS[id] ? "grid" : "hidden md:grid"}`}
+                className={`rounded-control text-ink hovered:bg-paper selected:bg-accent selected:text-on-accent pressed:scale-[.96] size-10 place-items-center transition-[transform,background-color] duration-(--dur-fast) max-md:size-11 pointer-coarse:size-11 ${PHONE_TOOLS[id] || id === tool ? "grid" : "hidden md:grid"}`}
               >
                 <Icon aria-hidden size={20} />
               </ToggleButton>
@@ -162,6 +170,50 @@ export function ToolDock({
           {end}
         </>
       )}
+    </div>
+  );
+}
+
+interface ToolSheetProps {
+  session: Pick<CanvasSession, "store">;
+  /** Runs after a tool is picked, for example to close the sheet. */
+  onPick: () => void;
+}
+
+/** The drawing tools that do not fit in the phone dock, for the More sheet. */
+export function ToolSheet({ session, onPick }: ToolSheetProps) {
+  const tool = useStore(session.store, (state) => state.tool);
+  const setTool = useStore(session.store, (state) => state.setTool);
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-xl">Draw</h2>
+      <ToggleButtonGroup
+        aria-label="Drawing tools"
+        selectionMode="single"
+        selectedKeys={[tool]}
+        onSelectionChange={(keys) => {
+          const [next] = keys;
+          const match = SHEET_TOOLS.find((entry) => entry.id === next);
+          if (match === undefined) return;
+          setTool(match.id);
+          onPick();
+        }}
+        className="grid grid-cols-3 gap-1"
+      >
+        {SHEET_TOOLS.map(({ id, name }) => {
+          const Icon = toolIcons[id];
+          return (
+            <ToggleButton
+              key={id}
+              id={id}
+              className="rounded-control text-ink hovered:bg-paper selected:bg-accent selected:text-on-accent focus-visible:outline-accent flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 p-1 text-xs font-bold outline-offset-2 focus-visible:outline-2"
+            >
+              <Icon aria-hidden size={20} />
+              {name}
+            </ToggleButton>
+          );
+        })}
+      </ToggleButtonGroup>
     </div>
   );
 }
