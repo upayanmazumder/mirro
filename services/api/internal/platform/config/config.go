@@ -256,7 +256,7 @@ func Load(environ map[string]string) (Config, error) {
 	}
 	c.GoogleClientID, c.GoogleClientSecret = r.GoogleClientID, r.GoogleClientSecret
 	if (c.GoogleClientID == "") != (c.GoogleClientSecret == "") {
-		return c, fmt.Errorf("Google credentials must be configured together")
+		return c, fmt.Errorf("MIRRO_GOOGLE_CLIENT_ID and MIRRO_GOOGLE_CLIENT_SECRET must be configured together")
 	}
 	c.DemoPassword = r.DemoPassword
 	if len(r.AccessTokenKey) == 0 {
