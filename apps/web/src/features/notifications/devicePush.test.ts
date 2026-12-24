@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { PushConfig } from "../../api/gen";
 import {
   decodeKey,
   disableDevicePush,
@@ -81,7 +82,21 @@ describe("device push", () => {
     const { deps } = setup({ enabled: false });
     expect(await readDevicePush(deps)).toBe("unavailable");
     expect(await enableDevicePush(deps)).toBe("unavailable");
-    expect(deps.requestPermission).not.toHaveBeenCalled();
+    expect(deps.save).not.toHaveBeenCalled();
+  });
+
+  it("asks for permission before the server config arrives, so the ask stays inside the press", async () => {
+    const { deps } = setup({ permission: "default" });
+    let arrive: (config: PushConfig) => void = () => undefined;
+    const config = vi.fn(
+      () => new Promise<PushConfig>((resolve) => (arrive = resolve)),
+    );
+
+    const result = enableDevicePush({ ...deps, config });
+
+    expect(deps.requestPermission).toHaveBeenCalledTimes(1);
+    arrive({ enabled: true, public_key: KEY });
+    expect(await result).toBe("on");
   });
 
   it("subscribes with the server key and saves the subscription", async () => {

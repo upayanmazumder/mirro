@@ -1,15 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toUserMessage } from "../../api/errors";
-import { showToast } from "../../ui/Toasts";
+import { useQuery } from "@tanstack/react-query";
 import { Switch } from "../../ui/Switch";
-import {
-  disableDevicePush,
-  enableDevicePush,
-  readDevicePush,
-  type DevicePushState,
-} from "./devicePush";
-
-const KEY = ["devicePush"] as const;
+import { type DevicePushState } from "./devicePush";
+import { devicePushQuery, useSetDevicePush } from "./useDevicePush";
 
 const DESCRIPTIONS: Record<DevicePushState, string> = {
   unsupported:
@@ -22,22 +14,8 @@ const DESCRIPTIONS: Record<DevicePushState, string> = {
 };
 
 export function DevicePushCard() {
-  const queryClient = useQueryClient();
-  const state = useQuery({
-    queryKey: KEY,
-    queryFn: () => readDevicePush(),
-    staleTime: Infinity,
-    retry: false,
-  });
-  const toggle = useMutation({
-    mutationFn: (on: boolean) =>
-      on ? enableDevicePush() : disableDevicePush(),
-    onSuccess: (next) => queryClient.setQueryData(KEY, next),
-    onError: (error) => {
-      showToast({ title: toUserMessage(error), tone: "danger" });
-      void queryClient.invalidateQueries({ queryKey: KEY });
-    },
-  });
+  const state = useQuery(devicePushQuery);
+  const toggle = useSetDevicePush();
   const current = state.data;
   const usable = current === "on" || current === "off";
   return (
@@ -59,7 +37,7 @@ export function DevicePushCard() {
         label="Show notifications on this device"
         isSelected={current === "on"}
         isDisabled={!usable || toggle.isPending}
-        onChange={(on) => toggle.mutate(on)}
+        onChange={(on) => toggle.set(on)}
       />
     </section>
   );
