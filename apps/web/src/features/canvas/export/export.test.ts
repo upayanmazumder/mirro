@@ -94,6 +94,19 @@ describe("exportSvg", () => {
     expect(svg).toContain('text-anchor="middle"');
   });
 
+  it("clips shape text to the outline and leaves free text unclipped", () => {
+    const svg = exportSvg(
+      input([
+        shape({ id: "e", type: "ellipse", text: "hi" }),
+        shape({ id: "t", type: "text", text: "hi" }),
+      ]),
+      { measure },
+    );
+    expect(svg).toContain('<clipPath id="text-clip-0"><ellipse');
+    expect(svg).toContain('<g clip-path="url(#text-clip-0)"><text');
+    expect(svg.match(/<clipPath/g)).toHaveLength(1);
+  });
+
   it("rotates shapes around their center and dashes frames", () => {
     const svg = exportSvg(
       input([shape({ type: "frame", rotation: 30, w: 200, h: 100 })]),

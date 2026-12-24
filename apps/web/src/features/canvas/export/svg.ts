@@ -5,6 +5,7 @@ import {
 } from "@mirro/board-model";
 import {
   arrowHead,
+  clipsText,
   FONT_FAMILY,
   FRAME_DASH,
   placeText,
@@ -41,6 +42,15 @@ function num(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
+/** The outline of a shape as a clip path, so its text never leaves the shape. */
+function clipPath(object: ShapeObject, id: string): string {
+  const shape =
+    object.type === "ellipse"
+      ? `<ellipse cx="${num(object.w / 2)}" cy="${num(object.h / 2)}" rx="${num(object.w / 2)}" ry="${num(object.h / 2)}"/>`
+      : `<rect width="${num(object.w)}" height="${num(object.h)}"${object.type === "sticky" ? ` rx="4"` : ""}/>`;
+  return `<clipPath id="${id}">${shape}</clipPath>`;
+}
+
 function outline(object: ShapeObject, paint: ReturnType<typeof shapePaint>) {
   if (paint.fill === null && paint.stroke === null) return "";
   const stroke =
@@ -54,7 +64,12 @@ function outline(object: ShapeObject, paint: ReturnType<typeof shapePaint>) {
   return `<rect width="${num(object.w)}" height="${num(object.h)}"${corner} ${style}/>`;
 }
 
-function text(object: ShapeObject, ink: string, measure: Measure): string {
+function text(
+  object: ShapeObject,
+  ink: string,
+  measure: Measure,
+  clipId: string,
+): string {
   const placed = placeText(object, measure);
   const lines = placed.lines
     .filter((line) => line.text !== "")
@@ -63,13 +78,17 @@ function text(object: ShapeObject, ink: string, measure: Measure): string {
         `<tspan x="${num(placed.x)}" y="${num(line.top + placed.size * BASELINE)}">${escapeXml(line.text)}</tspan>`,
     );
   if (lines.length === 0) return "";
-  return `<text xml:space="preserve" font-family="${escapeXml(FONT_FAMILY)}" font-size="${placed.size}" font-weight="${placed.weight}" text-anchor="${ANCHORS[placed.align]}" fill="${escapeXml(ink)}">${lines.join("")}</text>`;
+  const label = `<text xml:space="preserve" font-family="${escapeXml(FONT_FAMILY)}" font-size="${placed.size}" font-weight="${placed.weight}" text-anchor="${ANCHORS[placed.align]}" fill="${escapeXml(ink)}">${lines.join("")}</text>`;
+  return clipsText(object)
+    ? `${clipPath(object, clipId)}<g clip-path="url(#${clipId})">${label}</g>`
+    : label;
 }
 
 function shape(
   object: ShapeObject | PathObject,
   input: ExportInput,
   measure: Measure,
+  index: number,
 ): string {
   const rotate =
     object.rotation === 0
@@ -79,7 +98,7 @@ function shape(
   if (object.type === "path")
     return `<g transform="${transform}">${pathSvg(object, input.theme.ink)}</g>`;
   const paint = shapePaint(object, input.theme);
-  return `<g transform="${transform}">${outline(object, paint)}${text(object, paint.ink, measure)}</g>`;
+  return `<g transform="${transform}">${outline(object, paint)}${text(object, paint.ink, measure, `text-clip-${index}`)}</g>`;
 }
 
 function pathSvg(object: PathObject, ink: string): string {
@@ -98,9 +117,9 @@ function pathSvg(object: PathObject, ink: string): string {
 export function exportSvg(input: ExportInput, options: SvgOptions): string {
   const { area, theme } = input;
   const ink = escapeXml(theme.ink);
-  const body = input.objects.map((object) => {
+  const body = input.objects.map((object, index) => {
     if (object.type !== "connector")
-      return shape(object, input, options.measure);
+      return shape(object, input, options.measure, index);
     const path = connectorPath(object, input.resolve);
     const [from, to] = path;
     const head = arrowHead(path)

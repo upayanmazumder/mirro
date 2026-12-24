@@ -80,7 +80,25 @@ export function textLayout(object: ShapeObject): TextLayout {
   };
 }
 
-/** Breaks text into lines that fit the width. A word longer than the width keeps its own line. */
+/** Splits a word wider than the width at character boundaries. The last piece stays open for more words. */
+function breakWord(
+  measure: (text: string) => number,
+  word: string,
+  width: number,
+): string[] {
+  const pieces: string[] = [];
+  let piece = "";
+  for (const char of word) {
+    if (piece !== "" && measure(piece + char) > width) {
+      pieces.push(piece);
+      piece = char;
+    } else piece += char;
+  }
+  pieces.push(piece);
+  return pieces;
+}
+
+/** Breaks text into lines that fit the width. A word longer than the width breaks at character boundaries. */
 export function wrapLines(
   measure: (text: string) => number,
   text: string,
@@ -91,10 +109,17 @@ export function wrapLines(
     let line = "";
     for (const word of paragraph.split(" ")) {
       const next = line === "" ? word : `${line} ${word}`;
-      if (line !== "" && measure(next) > width) {
-        lines.push(line);
-        line = word;
-      } else line = next;
+      if (measure(next) <= width) {
+        line = next;
+        continue;
+      }
+      if (line !== "") lines.push(line);
+      if (measure(word) <= width) line = word;
+      else {
+        const pieces = breakWord(measure, word, width);
+        line = pieces.pop() ?? "";
+        lines.push(...pieces);
+      }
     }
     lines.push(line);
   }
@@ -117,6 +142,36 @@ function outline(ctx: CanvasRenderingContext2D, object: ShapeObject): void {
   else ctx.rect(0, 0, object.w, object.h);
 }
 
+/** Space around ellipse text, inside its inscribed rectangle, in canvas units. */
+const ELLIPSE_TEXT_INSET = 6;
+
+/** The box that holds a shape's text. An ellipse uses its inscribed rectangle, so text stays inside the curve. */
+function textArea(
+  object: ShapeObject,
+  padding: number,
+): { x: number; y: number; w: number; h: number } {
+  if (object.type === "ellipse") {
+    const w = Math.max(1, object.w * Math.SQRT1_2 - ELLIPSE_TEXT_INSET * 2);
+    const h = Math.max(1, object.h * Math.SQRT1_2 - ELLIPSE_TEXT_INSET * 2);
+    return { x: (object.w - w) / 2, y: (object.h - h) / 2, w, h };
+  }
+  return {
+    x: padding,
+    y: padding,
+    w: Math.max(1, object.w - padding * 2),
+    h: Math.max(1, object.h - padding * 2),
+  };
+}
+
+/** Shapes whose text must not leave their outline. Free text and frames have no fill to hold it. */
+export function clipsText(object: ShapeObject): boolean {
+  return (
+    object.type === "rect" ||
+    object.type === "ellipse" ||
+    object.type === "sticky"
+  );
+}
+
 interface PlacedText {
   font: string;
   weight: number;
@@ -135,17 +190,17 @@ export function placeText(
   const layout = textLayout(object);
   const weight = object.type === "frame" ? 600 : 400;
   const font = `${weight === 600 ? "600 " : ""}${layout.size}px ${FONT_FAMILY}`;
-  const width = Math.max(1, object.w - layout.padding * 2);
-  const lines = wrapLines((text) => measure(font, text), object.text, width);
+  const area = textArea(object, layout.padding);
+  const lines = wrapLines((text) => measure(font, text), object.text, area.w);
   const lineHeight = layout.size * LINE_HEIGHT;
   const top = layout.middle
-    ? Math.max(layout.padding, (object.h - lines.length * lineHeight) / 2)
-    : layout.padding;
+    ? Math.max(area.y, (object.h - lines.length * lineHeight) / 2)
+    : area.y;
   const x =
     layout.align === "left"
-      ? layout.padding
+      ? area.x
       : layout.align === "right"
-        ? object.w - layout.padding
+        ? area.x + area.w
         : object.w / 2;
   return {
     font,
@@ -169,11 +224,17 @@ function paintText(
     ctx.font = font;
     return ctx.measureText(text).width;
   });
+  ctx.save();
+  if (clipsText(object)) {
+    outline(ctx, object);
+    ctx.clip();
+  }
   ctx.font = placed.font;
   ctx.fillStyle = ink;
   ctx.textBaseline = "top";
   ctx.textAlign = placed.align;
   for (const line of placed.lines) ctx.fillText(line.text, placed.x, line.top);
+  ctx.restore();
 }
 
 export const STROKE_WIDTH = 2;
