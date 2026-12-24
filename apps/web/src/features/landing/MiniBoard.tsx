@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { useTouchFirst } from "../../lib/keys";
 import { prefersReducedMotion } from "../../lib/motion";
 import { themeStore } from "../../lib/theme";
 import { Button } from "../../ui/Button";
@@ -91,6 +92,7 @@ function SampleBoard({
   const drag = useRef<Drag | null>(null);
   const motion = useMotion();
   const hint = useId();
+  const touchFirst = useTouchFirst();
   // The buttons keep one order, so a raised note keeps focus. The z-index follows the paint order.
   const notes = objects
     .map((object, layer) => ({ object, layer }))
@@ -202,7 +204,9 @@ function SampleBoard({
           style={{ width: size.w * scale, height: size.h * scale }}
         />
         <p id={hint} className="sr-only">
-          Drag a note, or use the arrow keys to move it.
+          {touchFirst
+            ? "Drag a note to move it."
+            : "Drag a note, or use the arrow keys to move it."}
         </p>
         {notes.map(({ object, layer }) => (
           <button

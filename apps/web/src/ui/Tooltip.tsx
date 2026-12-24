@@ -32,10 +32,10 @@ export function Tooltip({
       >
         {label}
         {shortcut === undefined ? null : (
-          <>
+          <span className="touch:hidden flex items-center gap-1.5">
             <span aria-hidden>·</span>
             <Kbd>{shortcut}</Kbd>
-          </>
+          </span>
         )}
       </AriaTooltip>
     </TooltipTrigger>

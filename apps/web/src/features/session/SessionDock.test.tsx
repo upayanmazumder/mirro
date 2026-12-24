@@ -23,7 +23,7 @@ describe("SessionDock", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Vote" }));
     expect(
-      screen.getByText("Everyone gets 3 votes. Click a note to vote."),
+      screen.getByText("Everyone gets 3 votes. Select a note to vote."),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "End voting" }));
 
