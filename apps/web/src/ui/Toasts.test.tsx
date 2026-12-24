@@ -47,4 +47,40 @@ describe("Toasts", () => {
       screen.getByRole("button", { name: "Close the message" }),
     ).toBeVisible();
   });
+
+  it("puts the action under the description so the text keeps the full width", () => {
+    render(<Toasts />);
+    act(() => {
+      showToast({
+        title: "A new version is ready.",
+        description: "Reload to use it. Your work is saved.",
+        action: { label: "Reload", onAction: () => undefined },
+      });
+    });
+    const content = screen.getByText("A new version is ready.").parentElement;
+    const description = screen.getByText(
+      "Reload to use it. Your work is saved.",
+    );
+    const reload = screen.getByRole("button", { name: "Reload" });
+    expect(description.parentElement).toBe(content);
+    expect(content).toContainElement(reload);
+    expect(
+      description.compareDocumentPosition(reload) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps the action inline when there is no description", () => {
+    render(<Toasts />);
+    act(() => {
+      showToast({
+        title: "Note deleted",
+        action: { label: "Undo", onAction: () => undefined },
+      });
+    });
+    const content = screen.getByText("Note deleted").parentElement;
+    expect(content).not.toContainElement(
+      screen.getByRole("button", { name: "Undo" }),
+    );
+  });
 });
