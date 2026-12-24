@@ -105,9 +105,11 @@ export async function enableDevicePush(
   deps: DevicePushDeps = browserPushDeps,
 ): Promise<DevicePushState> {
   if (!deps.supported()) return "unsupported";
+  // Safari and the iPhone home-screen app accept the request only inside the press that started it, so it must run before the first await.
+  const answer = deps.requestPermission();
   const config = await deps.config();
   if (!config.enabled || config.public_key === null) return "unavailable";
-  const permission = await deps.requestPermission();
+  const permission = await answer;
   if (permission === "denied") return "blocked";
   if (permission !== "granted") return "off";
   const key = decodeKey(config.public_key);

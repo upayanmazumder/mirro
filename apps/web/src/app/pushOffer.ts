@@ -19,7 +19,7 @@ const DISMISSED_KEY = "mirro.push-offer-dismissed-at";
  */
 export function usePushOffer(): void {
   const queryClient = useQueryClient();
-  const { mutate: setPush } = useSetDevicePush();
+  const { set: setPush } = useSetDevicePush();
 
   useEffect(() => {
     if (isQuiet(DISMISSED_KEY)) return;
@@ -41,20 +41,15 @@ export function usePushOffer(): void {
           label: "Turn on",
           // The browser asks for permission only after this press.
           onAction: () =>
-            setPush(true, {
-              onSuccess: (state) => {
-                if (state === "on")
-                  showToast({
-                    title: "Notifications are on.",
-                    tone: "success",
-                  });
-                else if (state === "blocked")
-                  showToast({
-                    title:
-                      "Notifications are blocked. Allow them in your browser settings.",
-                    tone: "danger",
-                  });
-              },
+            setPush(true, (state) => {
+              if (state === "on")
+                showToast({ title: "Notifications are on.", tone: "success" });
+              else if (state === "blocked")
+                showToast({
+                  title:
+                    "Notifications are blocked. Allow them in your browser settings.",
+                  tone: "danger",
+                });
             }),
         },
         persistent: true,

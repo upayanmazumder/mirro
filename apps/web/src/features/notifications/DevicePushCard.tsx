@@ -37,7 +37,7 @@ export function DevicePushCard() {
         label="Show notifications on this device"
         isSelected={current === "on"}
         isDisabled={!usable || toggle.isPending}
-        onChange={(on) => toggle.mutate(on)}
+        onChange={(on) => toggle.set(on)}
       />
     </section>
   );

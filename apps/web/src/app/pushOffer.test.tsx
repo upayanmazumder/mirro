@@ -148,6 +148,8 @@ describe("push offer", () => {
     await wait(3100);
 
     pressTurnOn();
+    // The browser asks for permission only inside the press, so enabling starts before any timer or microtask runs.
+    expect(push.enable).toHaveBeenCalledTimes(1);
     await wait(10);
 
     expect(push.enable).toHaveBeenCalledTimes(1);
