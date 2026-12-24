@@ -96,6 +96,12 @@ export function LandingPage() {
         >
           Mirro on GitHub
         </a>
+        <Link
+          to="/privacy"
+          className="hover:text-ink rounded-control underline underline-offset-4"
+        >
+          Privacy policy
+        </Link>
         <span>Made with Mo</span>
       </footer>
     </>
