@@ -44,15 +44,9 @@ describe("previewUploader", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("uploads only after a local edit and not again without new edits", async () => {
+  it("uploads after a local edit and not again without new edits", async () => {
     const doc = new Y.Doc();
     const { upload, stop } = start(doc, true);
-
-    const remote = new Y.Doc();
-    createObject(remote, sticky, { createdBy: "someone-else" });
-    Y.applyUpdate(doc, Y.encodeStateAsUpdate(remote));
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(upload).not.toHaveBeenCalled();
 
     createObject(doc, sticky, { createdBy: "me" });
     await vi.advanceTimersByTimeAsync(3_000);
@@ -66,6 +60,37 @@ describe("previewUploader", () => {
     stop();
     await vi.advanceTimersByTimeAsync(0);
     expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads once after the board loads and ignores later remote edits", async () => {
+    const doc = new Y.Doc();
+    const { upload, stop } = start(doc, true);
+    const remote = new Y.Doc();
+
+    createObject(remote, sticky, { createdBy: "someone-else" });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(remote));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    createObject(remote, sticky, { createdBy: "someone-else" });
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(remote));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(upload).toHaveBeenCalledTimes(1);
+    stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not upload when the board loads empty", async () => {
+    const doc = new Y.Doc();
+    const { upload, stop } = start(doc, true);
+    const remote = new Y.Doc();
+    remote.getMap("unrelated").set("key", "value");
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(remote));
+    await vi.advanceTimersByTimeAsync(120_000);
+    stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(upload).not.toHaveBeenCalled();
   });
 
   it("waits a minute between uploads and sends the last edit when the page hides", async () => {
