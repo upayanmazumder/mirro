@@ -84,17 +84,18 @@ function UnreachableState({
 }
 
 /**
- * The one page for a navigation on its way somewhere else: Mo folds and flies across.
+ * The one page for a navigation on its way somewhere else: Mo flaps and flies in place.
  * index.html draws the same Mo without JS, so the first paint matches it.
+ * The word stays for screen readers only.
  */
 export function TransitionPage() {
   return (
     <main className="mo-transition">
       <div role="status" className="mo-transition-status">
-        <span className="mo-trip">
-          <Mo pose="flap" size={120} />
+        <span className="mo-flight">
+          <Mo pose="fly" size={120} />
         </span>
-        <span className="mo-transition-label">Loading</span>
+        <span className="sr-only">Loading</span>
       </div>
     </main>
   );
