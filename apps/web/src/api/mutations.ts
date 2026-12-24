@@ -48,11 +48,30 @@ function normalized<TData, TError, TVariables>(
   return options as unknown as UseMutationOptions<TData, ApiError, TVariables>;
 }
 
+/** A press of the same Mo action with the same input inside this time shares one Idempotency-Key. */
+const AI_REPEAT_MS = 5000;
+
+/** The recent keys of Mo requests by their content. It lives at module level, because each render builds new options. */
+const recentAiKeys = new Map<string, { key: string; at: number }>();
+
+function repeatKey(variables: object, now: number): string {
+  for (const [content, entry] of recentAiKeys)
+    if (now - entry.at > AI_REPEAT_MS) recentAiKeys.delete(content);
+  const content = JSON.stringify(variables);
+  const known = recentAiKeys.get(content);
+  if (known) return known.key;
+  const key = crypto.randomUUID();
+  recentAiKeys.set(content, { key, at: now });
+  return key;
+}
+
 /**
  * Gives each user action one Idempotency-Key. Retries reuse the same variables object, so they reuse the key.
+ * With `repeat`, a rapid second press with the same input also reuses the key, so the server drops the copy.
  */
 function idempotent<TData, TError, TVariables extends Variables>(
   options: UseMutationOptions<TData, TError, TVariables>,
+  repeat = false,
 ): UseMutationOptions<TData, ApiError, TVariables> {
   const keys = new WeakMap<TVariables, string>();
   const run = options.mutationFn;
@@ -62,7 +81,7 @@ function idempotent<TData, TError, TVariables extends Variables>(
     mutationFn: (variables: TVariables, context: MutationFunctionContext) => {
       let key = keys.get(variables);
       if (!key) {
-        key = crypto.randomUUID();
+        key = repeat ? repeatKey(variables, Date.now()) : crypto.randomUUID();
         keys.set(variables, key);
       }
       return run(
@@ -105,7 +124,7 @@ export const mutations = {
   updateComment: () => normalized(updateCommentMutation()),
   deleteComment: () => normalized(deleteCommentMutation()),
   createAiJob: () => ({
-    ...idempotent(createAiJobMutation()),
+    ...idempotent(createAiJobMutation(), true),
     mutationKey: AI_JOB_CREATE,
   }),
   cancelAiJob: () => normalized(cancelAiJobMutation()),

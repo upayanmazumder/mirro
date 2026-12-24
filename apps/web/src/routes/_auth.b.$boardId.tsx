@@ -8,6 +8,7 @@ import { configQuery } from "../api/client";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
 import { AiResultBar } from "../features/ai/AiResultBar";
+import { DiagramStatus } from "../features/ai/DiagramStatus";
 import {
   aiResult,
   createdObjectIds,
@@ -173,6 +174,7 @@ function BoardPage() {
                 onView={onView}
                 onStop={onStop}
               />
+              <DiagramStatus boardId={boardId} userId={user.id} />
               {result === null ? null : (
                 <BoardResultBar
                   key={result.jobId}
