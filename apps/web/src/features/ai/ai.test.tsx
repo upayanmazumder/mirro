@@ -165,6 +165,78 @@ describe("AiPanel empty list", () => {
   });
 });
 
+describe("AiPanel single flight", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function serveCreate(created: AiJob) {
+    let finishPost: () => void = () => undefined;
+    const posted = new Promise<void>((resolve) => {
+      finishPost = resolve;
+    });
+    let sent = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/config"))
+          return jsonResponse(200, {
+            api_url: "http://localhost:3000",
+            sync_url: "ws://localhost:3000",
+          });
+        if (!url.pathname.endsWith("/ai-jobs"))
+          return jsonResponse(200, created);
+        if (request.method === "POST") {
+          sent += 1;
+          await posted;
+          return jsonResponse(202, created);
+        }
+        return jsonResponse(200, {
+          items: sent > 0 ? [created] : [],
+          next_cursor: null,
+        });
+      }),
+    );
+    return { finishPost, sent: () => sent };
+  }
+
+  it("sends one request for a double press while the first is on its way", async () => {
+    const server = serveCreate(job({ kind: "summary" }));
+    panel();
+    await userEvent.dblClick(
+      await screen.findByRole("button", { name: "Summarize board" }),
+    );
+    expect(server.sent()).toBe(1);
+    expect(
+      screen.getByRole("button", { name: "Summarize board" }),
+    ).toHaveAttribute("data-pending");
+    server.finishPost();
+  });
+
+  it("shows the diagram as pending and locks the prompt until the job ends", async () => {
+    const server = serveCreate(job({ kind: "diagram" }));
+    panel();
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: /Diagram prompt/ }),
+      "a login flow",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Draw a diagram" }),
+    );
+    const field = screen.getByRole("textbox", { name: /Diagram prompt/ });
+    expect(field).toHaveAttribute("readonly");
+    expect(field).toHaveValue("a login flow");
+    expect(
+      screen.getByRole("button", { name: "Draw a diagram" }),
+    ).toHaveAttribute("data-pending");
+    expect(await screen.findByText(/Mo is drawing your diagram/)).toBeVisible();
+    // A second submit while the job runs sends nothing.
+    await userEvent.type(field, "{Enter}");
+    server.finishPost();
+    expect(server.sent()).toBe(1);
+    expect(await screen.findByText(/Grouping notes\./)).toBeVisible();
+  });
+});
+
 describe("jobs", () => {
   it("reports skipped conflicts after a revert", () => {
     expect(revertMessage(3, 0)).toBe("Undid 3 changes.");
