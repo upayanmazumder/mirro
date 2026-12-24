@@ -65,6 +65,12 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
           </div>
         ) : null}
         <p className="text-sm">{footer}</p>
+        <Link
+          to="/privacy"
+          className="text-muted rounded-control self-start text-sm underline underline-offset-4"
+        >
+          Privacy policy
+        </Link>
       </main>
       <PaperBoard className="border-line hidden border-l min-[900px]:block">
         <div
