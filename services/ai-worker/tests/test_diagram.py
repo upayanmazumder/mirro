@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import math
 import shutil
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -23,6 +25,8 @@ from mirro_worker.gen.sync.v1 import sync_pb2
 from mirro_worker.layout.graphviz import (
     FRAME_TOP_PADDING,
     NODE_FILLS,
+    NODE_SEPARATION_INCHES,
+    WIDE_NODE_SEPARATION_INCHES,
     DotRunner,
     SubprocessDotRunner,
     build_dot,
@@ -105,6 +109,8 @@ def test_build_dot_sets_rankdir_clusters_and_shapes() -> None:
     source = build_dot(graph)
     assert "rankdir=LR" in source
     assert "rankdir=TB" in build_dot(graph, "TB")
+    assert f"nodesep={NODE_SEPARATION_INCHES}," in source
+    assert "nodesep=1.5," in build_dot(graph, "LR", 1.5)
     assert "fontsize=14" in source
     assert "subgraph cluster_0" in source
     assert 'label="Backend"' in source
@@ -400,8 +406,15 @@ async def test_diagram_fixture_end_to_end_through_fake_board_sync() -> None:
     result, changeset = internal.completed[0]
     assert changeset == {"created": ["diagram-creations"]}
     assert result == {"nodes": 5, "edges": 4, "groups": ["Backend"]}
-    assert sorted("rankdir=LR" in source for source in dot.sources) == [False, True]
+    assert sorted("rankdir=LR" in source for source in dot.sources) == [
+        False,
+        True,
+        True,
+    ]
     assert any("rankdir=TB" in source for source in dot.sources)
+    assert any(
+        f"nodesep={WIDE_NODE_SEPARATION_INCHES}" in source for source in dot.sources
+    )
 
 
 async def test_diagram_feature_keeps_the_layout_without_connector_collisions() -> None:
@@ -439,6 +452,54 @@ async def test_diagram_feature_keeps_the_layout_without_connector_collisions() -
     assert kept.nodes[0].y == pytest.approx(kept.nodes[1].y)
 
 
+async def test_diagram_feature_prefers_the_wide_separation_when_it_is_cleaner() -> None:
+    graph = DiagramGraph(
+        nodes=[
+            DiagramNode(id="a", label="A", kind="service"),
+            DiagramNode(id="b", label="B", kind="service"),
+            DiagramNode(id="c", label="C", kind="service"),
+        ],
+        edges=[
+            DiagramEdge(source="a", target="b"),
+            DiagramEdge(source="b", target="c"),
+            DiagramEdge(source="a", target="c"),
+        ],
+    )
+    # Plain and top down layouts put B in the way of the connector from A to C.
+    blocked = canned_dot(
+        {"n0": (72.0, 144.0), "n1": (288.0, 144.0), "n2": (504.0, 144.0)}
+    )
+    clear = canned_dot({"n0": (72.0, 144.0), "n1": (288.0, 36.0), "n2": (504.0, 144.0)})
+    agents = AgentRunner(build_agent_set(build_model(make_config())))
+    feature = DiagramFeature(
+        agents,
+        as_board(FakeBoardSync()),
+        FakeDotRunner(blocked, top_down=blocked, wide=clear),
+    )
+    state = DiagramState(graph=graph, origin_x=0.0, origin_y=0.0, occupied=())
+    chosen = await feature.layout(make_job(kind="diagram"), state)
+    first, middle, last = chosen.nodes
+    assert middle.y > first.y
+    assert first.y == pytest.approx(last.y)
+
+
+async def test_diagram_feature_keeps_plain_left_to_right_on_a_tie() -> None:
+    graph = simple_graph()
+    plain = canned_dot({"n0": (72.0, 36.0), "n1": (288.0, 36.0)})
+    # A translation changes no score, so only the order can decide.
+    shifted = canned_dot({"n0": (72.0, 336.0), "n1": (288.0, 336.0)})
+    agents = AgentRunner(build_agent_set(build_model(make_config())))
+    feature = DiagramFeature(
+        agents,
+        as_board(FakeBoardSync()),
+        FakeDotRunner(plain, top_down=shifted, wide=shifted),
+    )
+    state = DiagramState(graph=graph, origin_x=0.0, origin_y=0.0, occupied=())
+    kept = await feature.layout(make_job(kind="diagram"), state)
+    expected = layout_diagram(graph, plain, 0.0, 0.0, ids(), occupied=())
+    assert [node.y for node in kept.nodes] == [node.y for node in expected.nodes]
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(shutil.which("dot") is None, reason="graphviz is not installed")
 async def test_real_dot_layout() -> None:
@@ -470,6 +531,24 @@ async def test_real_dot_layout() -> None:
         assert len(layout.frames) == 1
         assert len(layout.edges) == 2
         assert layout_score(layout)[:2] == (0, 0)
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("dot") is None, reason="graphviz is not installed")
+async def test_real_dot_checkout_flow_stays_under_three_to_one() -> None:
+    raw = json.loads(
+        (Path(__file__).parent / "fixtures" / "checkout_graph.json").read_text()
+    )
+    graph = DiagramGraph.model_validate(raw)
+    agents = AgentRunner(build_agent_set(build_model(make_config())))
+    feature = DiagramFeature(agents, as_board(FakeBoardSync()), SubprocessDotRunner())
+    state = DiagramState(graph=graph, origin_x=0.0, origin_y=0.0, occupied=())
+    chosen = await feature.layout(make_job(kind="diagram"), state)
+    shapes = [*chosen.nodes, *chosen.frames]
+    width = max(s.x + s.w for s in shapes) - min(s.x for s in shapes)
+    height = max(s.y + s.h for s in shapes) - min(s.y for s in shapes)
+    assert width / height < 3.0
+    assert layout_score(chosen)[:2] == (0, 1)
 
 
 class FakeProcess:

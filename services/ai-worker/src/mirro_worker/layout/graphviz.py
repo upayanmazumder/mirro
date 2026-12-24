@@ -30,6 +30,9 @@ NODE_FILLS = {
 # Gaps in Graphviz points. The board shows them 1.33 times larger.
 NODE_SEPARATION_INCHES = 0.75
 RANK_SEPARATION_INCHES = 1.2
+# A wider gap makes a left to right layout taller. That keeps a long chain
+# under a wide-screen shape when a top down layout would collide.
+WIDE_NODE_SEPARATION_INCHES = NODE_SEPARATION_INCHES * 1.5
 CLUSTER_MARGIN_POINTS = 24
 # The board draws connector labels at 16 px. That is 12 pt in Graphviz units.
 EDGE_FONT_SIZE = 12
@@ -182,7 +185,11 @@ def node_sizes(graph: DiagramGraphLike) -> dict[str, NodeSize]:
     }
 
 
-def build_dot(graph: DiagramGraphLike, rankdir: RankDir = "LR") -> str:
+def build_dot(
+    graph: DiagramGraphLike,
+    rankdir: RankDir = "LR",
+    node_separation: float = NODE_SEPARATION_INCHES,
+) -> str:
     aliases: dict[str, str] = {}
     group_order: list[str] = []
     side_nodes: list[GraphNode] = []
@@ -200,7 +207,7 @@ def build_dot(graph: DiagramGraphLike, rankdir: RankDir = "LR") -> str:
     sizes = node_sizes(graph)
     lines = [
         "digraph mirro {",
-        f"  graph [rankdir={rankdir}, nodesep={NODE_SEPARATION_INCHES}, "
+        f"  graph [rankdir={rankdir}, nodesep={node_separation}, "
         f"ranksep={RANK_SEPARATION_INCHES}];",
         "  node [fixedsize=true];",
         f'  edge [fontname="Helvetica", fontsize={EDGE_FONT_SIZE}];',
