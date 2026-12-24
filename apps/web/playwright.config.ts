@@ -7,9 +7,9 @@ import { env } from "./env.node.ts";
  * Every spec makes its own accounts and boards, so `--shard=k/N` can split the files across fresh stacks.
  */
 /**
- * The stack has a VAPID key, so push is off but available in every fresh browser, and the app offers to turn it on 3 s after a signed-in page loads.
- * The toast would cover controls, so every context starts inside the offer's quiet period.
- * The offer's own spec starts from empty storage.
+ * The stack has a VAPID key, so the app offers to turn on device notifications 3 s after a signed-in page loads, unless notifications are blocked.
+ * Headless Chromium reports them as blocked, but a headed run or a granted permission would show a toast that covers controls.
+ * So every context starts inside the offer's quiet period. The offer's own spec starts from empty storage.
  */
 const QUIET_PUSH_OFFER = {
   cookies: [],

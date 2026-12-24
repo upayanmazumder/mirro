@@ -5,12 +5,26 @@ import { person, test } from "./support";
 const FRESH = { cookies: [], origins: [] };
 
 /**
- * Headless Chromium has no push service to subscribe to, so this stands in for it.
- * The fake keeps its subscription in session storage, so it survives a reload as a real one does.
+ * Headless Chromium differs from a desktop browser in two ways that matter here, so this stands in for both.
+ * `Notification.permission` reads "denied" even after the context grants the permission, so it follows the Permissions API, which is right.
+ * There is no push service to subscribe to, so the fake keeps its subscription in session storage, where it survives a reload as a real one does.
  * It makes real keys, because the API checks them.
  */
-async function fakePushService(page: Page): Promise<void> {
+async function fakePushBrowser(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    let permission: NotificationPermission = "default";
+    void navigator.permissions
+      .query({ name: "notifications" })
+      .then((status) => {
+        const follow = () => {
+          permission = status.state === "prompt" ? "default" : status.state;
+        };
+        follow();
+        status.onchange = follow;
+      });
+    Object.defineProperty(Notification, "permission", {
+      get: () => permission,
+    });
     const STORE = "mirro.e2e.push";
     interface Saved {
       endpoint: string;
@@ -77,7 +91,7 @@ test("a fresh signed-in person gets the offer, and Turn on flips the switch on t
     storageState: FRESH,
   });
   await context.grantPermissions(["notifications"]);
-  await fakePushService(page);
+  await fakePushBrowser(page);
   await page.goto("/");
 
   const offer = page.getByText("Turn on notifications");
