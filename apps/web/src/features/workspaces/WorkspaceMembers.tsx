@@ -193,14 +193,22 @@ function AddMemberForm({
   return (
     <Form label="Add a member" errors={fieldErrors} onSubmit={submit}>
       <div className="flex flex-wrap items-start gap-3">
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          isRequired
-        />
+        <div className="min-w-56 flex-1">
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            isRequired
+          />
+        </div>
         <RoleSelect label="Role" value={role} onChange={setRole} />
+        {/* The margin equals a field label: one 24px line (text-base, leading 1.5) plus the 6px gap. */}
+        <div className="mt-[1.875rem]">
+          <Button type="submit" variant="primary" isPending={add.isPending}>
+            Add member
+          </Button>
+        </div>
       </div>
       <FormError
         message={
@@ -209,11 +217,6 @@ function AddMemberForm({
             : null
         }
       />
-      <div>
-        <Button type="submit" variant="primary" isPending={add.isPending}>
-          Add member
-        </Button>
-      </div>
     </Form>
   );
 }
