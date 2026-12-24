@@ -5,8 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
+
+// BoardChannel names the realtime channel for one board's events.
+func BoardChannel(boardID uuid.UUID) string {
+	return "mirro:board:" + boardID.String() + ":events"
+}
 
 // Publish records an event in the caller's transaction. Only the outbox relay contacts Valkey.
 func Publish(ctx context.Context, tx pgx.Tx, target string, event any) error {

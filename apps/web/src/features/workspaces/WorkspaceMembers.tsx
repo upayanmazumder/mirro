@@ -4,7 +4,6 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   issueFieldErrors,
@@ -12,7 +11,6 @@ import {
   type FieldErrors,
 } from "../../api/errors";
 import type { Role } from "../../api/gen";
-import { listBoardsInfiniteQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { zAddWorkspaceMemberBody } from "../../api/gen/zod.gen";
 import { mutations } from "../../api/mutations";
 import { Avatar } from "../../ui/Avatar";
@@ -23,32 +21,8 @@ import { RoleSelect } from "../../ui/RoleSelect";
 import { Skeleton } from "../../ui/Skeleton";
 import { TextField } from "../../ui/TextField";
 import { useUser } from "../auth/useUser";
-import {
-  workspaceMembersQuery,
-  workspaceQuery,
-  workspacesQuery,
-} from "./queries";
-
-/**
- * A person who removed themselves can no longer read this workspace, so the page goes home first.
- * Its queries go after that, because a refetch on the open page would fail and show the error page.
- */
-function useLeave(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  return async () => {
-    await queryClient.invalidateQueries({
-      queryKey: workspacesQuery().queryKey,
-    });
-    await navigate({ to: "/", replace: true });
-    for (const queryKey of [
-      workspaceQuery(workspaceId).queryKey,
-      workspaceMembersQuery(workspaceId).queryKey,
-      listBoardsInfiniteQueryKey({ path: { workspace_id: workspaceId } }),
-    ])
-      queryClient.removeQueries({ queryKey });
-  };
-}
+import { workspaceMembersQuery, workspaceQuery } from "./queries";
+import { useLeave } from "./useLeave";
 
 /** Member rows with the size of the loaded ones. */
 export function MembersSkeleton() {

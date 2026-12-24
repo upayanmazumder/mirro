@@ -233,5 +233,5 @@ func response(job db.AiJob) (apigen.AiJob, error) {
 
 func publish(ctx context.Context, tx pgx.Tx, job db.AiJob) error {
 	boardID := uuid.UUID(job.BoardID.Bytes)
-	return events.Publish(ctx, tx, "mirro:board:"+boardID.String()+":events", apigen.AiJobUpdatedEvent{Type: apigen.AiJobUpdated, BoardId: boardID, JobId: uuid.UUID(job.ID.Bytes), Status: apigen.AiJobStatus(job.Status)})
+	return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.AiJobUpdatedEvent{Type: apigen.AiJobUpdated, BoardId: boardID, JobId: uuid.UUID(job.ID.Bytes), Status: apigen.AiJobStatus(job.Status)})
 }

@@ -77,6 +77,8 @@ Unexpected causes remain in server logs with the request id.
 
 Workspace owners can change the name, icon, and color with `PATCH /api/workspaces/{workspace_id}`.
 An omitted field stays unchanged. Set `icon` to null to clear it.
+Workspace owners can delete a workspace with `DELETE /api/workspaces/{workspace_id}`.
+This removes its boards, comments, versions, and members, and closes open boards.
 `PATCH /api/me` changes your name and photo link.
 Photo links must use HTTPS. Set `avatar_url` to null to clear the photo.
 `GET /api/me/preferences` returns your theme, contrast, and `saved`. With nothing saved, both values are `system` and `saved` is false.

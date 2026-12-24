@@ -3,7 +3,6 @@ package comment
 import (
 	"context"
 	"errors"
-	"fmt"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -128,7 +127,7 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 			return db.Comment{}, err
 		}
 	}
-	err = events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentCreatedEvent{
+	err = events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentCreatedEvent{
 		Type:      apigen.CommentCreated,
 		BoardId:   boardID,
 		ThreadId:  threadID,
@@ -184,7 +183,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 		if err = notifyUsers(ctx, tx, notification.KindMention, boardID, threadID, commentID, actorID, added); err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentUpdatedEvent{
 			Type:      apigen.CommentUpdated,
 			BoardId:   boardID,
 			ThreadId:  threadID,
@@ -223,7 +222,7 @@ func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID
 		if _, err = q.SoftDeleteComment(ctx, pgUUID(commentID)); err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentDeletedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentDeletedEvent{
 			Type:      apigen.CommentDeleted,
 			BoardId:   boardID,
 			ThreadId:  uuid.UUID(row.ThreadID.Bytes),
@@ -257,7 +256,7 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID, actorID 
 		if err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.ThreadUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.ThreadUpdatedEvent{
 			Type:     apigen.ThreadUpdated,
 			BoardId:  boardID,
 			ThreadId: threadID,
@@ -331,8 +330,4 @@ func textValue(value *string) pgtype.Text {
 		return pgtype.Text{}
 	}
 	return pgtype.Text{String: *value, Valid: true}
-}
-
-func boardEventsChannel(boardID uuid.UUID) string {
-	return fmt.Sprintf("mirro:board:%s:events", boardID)
 }

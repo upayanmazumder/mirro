@@ -5,6 +5,7 @@ import {
   workspaceMembersQuery,
   workspaceQuery,
 } from "../features/workspaces/queries";
+import { DeleteWorkspace } from "../features/workspaces/DeleteWorkspace";
 import { WorkspaceAppearance } from "../features/workspaces/WorkspaceAppearance";
 import { WorkspaceIcon } from "../features/workspaces/WorkspaceIcon";
 import { WorkspaceMembers } from "../features/workspaces/WorkspaceMembers";
@@ -40,20 +41,23 @@ function SettingsPage() {
       leading={<WorkspaceIcon workspace={workspace} size={48} />}
     >
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <section
-          aria-labelledby="general-heading"
-          className="flex flex-col gap-4"
-        >
-          <h2 id="general-heading" className="text-2xl">
-            General
-          </h2>
-          <div className="flex flex-col gap-6">
-            <WorkspaceName workspaceId={workspaceId} />
-            {workspace.capabilities.includes("member.manage") ? (
-              <WorkspaceAppearance workspaceId={workspaceId} />
-            ) : null}
-          </div>
-        </section>
+        <div className="flex flex-col gap-8">
+          <section
+            aria-labelledby="general-heading"
+            className="flex flex-col gap-4"
+          >
+            <h2 id="general-heading" className="text-2xl">
+              General
+            </h2>
+            <div className="flex flex-col gap-6">
+              <WorkspaceName workspaceId={workspaceId} />
+              {workspace.capabilities.includes("member.manage") ? (
+                <WorkspaceAppearance workspaceId={workspaceId} />
+              ) : null}
+            </div>
+          </section>
+          <DeleteWorkspace workspaceId={workspaceId} />
+        </div>
         <section
           aria-labelledby="members-heading"
           className="flex flex-col gap-4"

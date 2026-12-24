@@ -2,7 +2,6 @@ package member
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,17 +13,13 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
 )
 
-func boardEventsChannel(boardID pgtype.UUID) string {
-	return fmt.Sprintf("mirro:board:%s:events", uuid.UUID(boardID.Bytes))
-}
-
 func PublishMembershipChanged(ctx context.Context, tx pgx.Tx, boardID, userID pgtype.UUID, role *authz.Role) error {
 	var caps *[]apigen.Capability
 	if role != nil {
 		values := authz.APICapabilities(*role)
 		caps = &values
 	}
-	return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.MembershipChangedEvent{
+	return events.Publish(ctx, tx, events.BoardChannel(uuid.UUID(boardID.Bytes)), apigen.MembershipChangedEvent{
 		Type:    apigen.MembershipChanged,
 		BoardId: uuid.UUID(boardID.Bytes),
 		UserId:  uuid.UUID(userID.Bytes),

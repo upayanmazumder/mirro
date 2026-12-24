@@ -71,7 +71,7 @@ func (s *Service) SetReaction(ctx context.Context, commentID, boardID, userID uu
 		if err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentUpdatedEvent{Type: apigen.CommentUpdated, BoardId: boardID, ThreadId: uuid.UUID(row.ThreadID.Bytes), CommentId: commentID})
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentUpdatedEvent{Type: apigen.CommentUpdated, BoardId: boardID, ThreadId: uuid.UUID(row.ThreadID.Bytes), CommentId: commentID})
 	})
 }
 
