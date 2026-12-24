@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import math
 import shutil
 from typing import Any
 
@@ -13,10 +14,23 @@ from mirro_worker.errors import WorkerError
 from mirro_worker.features import build_features
 from mirro_worker.gen.sync.v1 import sync_pb2
 from mirro_worker.layout.graphviz import (
+    FRAME_TOP_PADDING,
+    NODE_FILLS,
     DotRunner,
     SubprocessDotRunner,
     build_dot,
     layout_diagram,
+)
+from mirro_worker.layout.grid import Box
+from mirro_worker.layout.text_metrics import (
+    ELLIPSE_INSET,
+    LINE_HEIGHT,
+    MIN_HEIGHT,
+    MIN_WIDTH,
+    RECT_PADDING,
+    node_size,
+    text_width,
+    wrap_text,
 )
 from mirro_worker.llm.agents import (
     AgentRunner,
@@ -84,7 +98,7 @@ def test_build_dot_sets_rankdir_clusters_and_shapes() -> None:
     assert "rankdir=LR" in source
     assert "subgraph cluster_0" in source
     assert 'label="Backend"' in source
-    assert 'label="Client \\"web\\""' in source
+    assert "fixedsize=true" in source
     assert "shape=box" in source
     assert "shape=ellipse" in source
     assert "n0 -> n1" in source
@@ -92,7 +106,7 @@ def test_build_dot_sets_rankdir_clusters_and_shapes() -> None:
     assert "n1 -> n2;" in source
 
 
-def test_layout_diagram_scales_flips_and_places_at_origin() -> None:
+def test_layout_diagram_uses_label_sizes_and_places_at_origin() -> None:
     graph = simple_graph()
     layout = layout_diagram(
         graph,
@@ -103,24 +117,90 @@ def test_layout_diagram_scales_flips_and_places_at_origin() -> None:
     )
     assert len(layout.frames) == 0
     first, second = layout.nodes
-    width = 72.0 * 1.33
-    height = 36.0 * 1.33
     assert first.x == pytest.approx(10.0)
     assert first.y == pytest.approx(20.0)
-    assert first.w == pytest.approx(width)
-    assert first.h == pytest.approx(height)
+    assert (first.w, first.h) == (MIN_WIDTH + 0.0, MIN_HEIGHT)
     assert first.kind == "rect"
+    assert first.fill == NODE_FILLS["service"]
     assert second.kind == "ellipse"
-    assert second.x == pytest.approx(10.0 + 144.0 * 1.33)
-    assert second.y == pytest.approx(20.0)
+    assert second.fill == NODE_FILLS["datastore"]
+    assert second.y + second.h / 2 == pytest.approx(first.y + first.h / 2)
     edge = layout.edges[0]
     assert edge.source_id == first.id
     assert edge.target_id == second.id
     assert (edge.source_anchor, edge.target_anchor) == ("right", "left")
     assert edge.source_x == pytest.approx(first.x + first.w)
     assert edge.target_x == pytest.approx(second.x)
-    assert edge.x == pytest.approx(first.x + first.w)
-    assert edge.w == pytest.approx(second.x - (first.x + first.w))
+
+
+def test_long_label_gets_a_box_that_holds_the_wrapped_text() -> None:
+    label = "Warehouse Management Notification Service"
+    rect = node_size(label, ellipse=False)
+    lines = wrap_text(label, rect.w - RECT_PADDING)
+    assert len(lines) > 1
+    assert max(text_width(line) for line in lines) <= rect.w - RECT_PADDING
+    assert len(lines) * LINE_HEIGHT <= rect.h - RECT_PADDING
+    ellipse = node_size(label, ellipse=True)
+    inner_w = ellipse.w * math.sqrt(0.5) - ELLIPSE_INSET
+    inner_h = ellipse.h * math.sqrt(0.5) - ELLIPSE_INSET
+    ellipse_lines = wrap_text(label, inner_w)
+    assert max(text_width(line) for line in ellipse_lines) <= inner_w
+    assert len(ellipse_lines) * LINE_HEIGHT <= inner_h
+    assert rect.w % 8 == 0 and rect.h % 8 == 0
+    assert ellipse.w % 8 == 0 and ellipse.h % 8 == 0
+
+
+def test_word_wider_than_a_line_breaks_between_characters() -> None:
+    label = "W" * 40
+    size = node_size(label, ellipse=False)
+    lines = wrap_text(label, size.w - RECT_PADDING)
+    assert len(lines) > 1
+    assert "".join(lines) == label
+    assert len(lines) * LINE_HEIGHT <= size.h - RECT_PADDING
+
+
+def test_short_label_never_shrinks_below_the_minimum() -> None:
+    for ellipse in (False, True):
+        size = node_size("A", ellipse=ellipse)
+        assert size.w >= MIN_WIDTH
+        assert size.h >= MIN_HEIGHT
+
+
+def test_layout_diagram_moves_to_free_space_when_origin_is_taken() -> None:
+    graph = simple_graph()
+    dot = canned_dot({"n0": (72.0, 36.0), "n1": (216.0, 36.0)})
+    occupied = [Box(0.0, 100.0, 300.0, 200.0), Box(400.0, 50.0, 100.0, 100.0)]
+    layout = layout_diagram(
+        graph,
+        dot,
+        origin_x=50.0,
+        origin_y=150.0,
+        id_factory=ids(),
+        occupied=occupied,
+    )
+    assert min(node.x for node in layout.nodes) == pytest.approx(500.0 + 120.0)
+    assert min(node.y for node in layout.nodes) == pytest.approx(50.0)
+    clear = layout_diagram(
+        graph,
+        dot,
+        origin_x=1000.0,
+        origin_y=1000.0,
+        id_factory=ids(),
+        occupied=occupied,
+    )
+    assert min(node.x for node in clear.nodes) == pytest.approx(1000.0)
+    assert min(node.y for node in clear.nodes) == pytest.approx(1000.0)
+
+
+def test_graph_with_nodes_and_groups_over_the_limit_fails_validation() -> None:
+    nodes = [
+        DiagramNode(id=f"n{i}", label=f"N{i}", kind="service", group="G")
+        for i in range(40)
+    ]
+    with pytest.raises(ValueError, match="at most 40"):
+        DiagramGraph(nodes=nodes, edges=[])
+    fits = [node.model_copy(update={"group": None}) for node in nodes]
+    assert len(DiagramGraph(nodes=fits, edges=[]).nodes) == 40
 
 
 def test_layout_diagram_groups_frames_with_padding() -> None:
@@ -152,7 +232,8 @@ def test_layout_diagram_groups_frames_with_padding() -> None:
     assert frame.h == pytest.approx(
         max(node.y + node.h for node in layout.nodes)
         - min(n.y for n in layout.nodes)
-        + 48.0
+        + 24.0
+        + FRAME_TOP_PADDING
     )
 
 

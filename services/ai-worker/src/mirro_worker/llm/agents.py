@@ -42,6 +42,11 @@ class ClusterLabels(StrictModel):
         return cleaned
 
 
+# One job may create 40 objects. The layers rule keeps llm from importing the
+# limit from features, so the value repeats here. Frames and nodes both count.
+MAX_CREATED_OBJECTS = 40
+
+
 class DiagramNode(StrictModel):
     id: str = Field(min_length=1, max_length=40)
     label: str = Field(min_length=1, max_length=80)
@@ -65,8 +70,11 @@ class DiagramGraph(StrictModel):
     def check_references(self) -> DiagramGraph:
         if not self.nodes:
             raise ValueError("diagram must have at least 1 node")
-        if len(self.nodes) > 40:
-            raise ValueError("diagram must have at most 40 nodes")
+        groups = {node.group for node in self.nodes if node.group}
+        if len(self.nodes) + len(groups) > MAX_CREATED_OBJECTS:
+            raise ValueError(
+                f"diagram must have at most {MAX_CREATED_OBJECTS} nodes and groups"
+            )
         if len(self.edges) > 80:
             raise ValueError("diagram must have at most 80 edges")
         ids = {node.id for node in self.nodes}
@@ -168,7 +176,8 @@ def build_agent_set(model: Model, *, native_output: bool = False) -> AgentSet:
             "cluster_labels",
         ),
         diagram_graph=make(
-            "Return a system diagram graph with at most 40 nodes and 80 edges.",
+            "Return a system diagram graph with at most 40 nodes and groups together "
+            "and 80 edges.",
             DiagramGraph,
             "diagram_graph",
         ),
