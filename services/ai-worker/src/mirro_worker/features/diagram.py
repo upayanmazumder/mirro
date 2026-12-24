@@ -22,6 +22,7 @@ from mirro_worker.layout.graphviz import (
     build_dot,
     layout_diagram,
 )
+from mirro_worker.layout.grid import Box
 from mirro_worker.llm.agents import DiagramGraph, LlmAgents
 
 
@@ -30,6 +31,7 @@ class DiagramState:
     graph: DiagramGraph
     origin_x: float
     origin_y: float
+    occupied: tuple[Box, ...]
 
 
 class DiagramFeature:
@@ -48,7 +50,6 @@ class DiagramFeature:
         job: AiJob,
         objects: Sequence[sync_pb2.BoardObject],
     ) -> DiagramState:
-        del objects
         prompt = job.input.get("prompt")
         if not isinstance(prompt, str) or not prompt.strip():
             raise WorkerError("ai_output_invalid")
@@ -58,7 +59,15 @@ class DiagramFeature:
         graph = await self._agents.diagram_graph(
             json.dumps(payload, ensure_ascii=False)
         )
-        return DiagramState(graph=graph, origin_x=origin_x, origin_y=origin_y)
+        # Connectors follow their shapes, so only shapes count as occupied space.
+        occupied = tuple(
+            Box(obj.x, obj.y, obj.w, obj.h)
+            for obj in objects
+            if obj.type != sync_pb2.ObjectType.OBJECT_TYPE_CONNECTOR
+        )
+        return DiagramState(
+            graph=graph, origin_x=origin_x, origin_y=origin_y, occupied=occupied
+        )
 
     async def layout(self, job: AiJob, state: DiagramState) -> DiagramLayout:
         del job
@@ -69,6 +78,7 @@ class DiagramFeature:
             state.origin_x,
             state.origin_y,
             new_object_id,
+            occupied=state.occupied,
         )
 
     async def apply(self, job: AiJob, plan: DiagramLayout) -> FeatureOutcome:
@@ -96,6 +106,7 @@ class DiagramFeature:
                 "w": node.w,
                 "h": node.h,
                 "text": node.text,
+                "style": {"fill": node.fill},
             }
             if node.parent is not None:
                 fields["parent"] = node.parent

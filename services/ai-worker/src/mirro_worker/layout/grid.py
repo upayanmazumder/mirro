@@ -70,6 +70,36 @@ class SummaryLayout:
     actions: tuple[Box, ...]
 
 
+def boxes_overlap(a: Box, b: Box, gap: float = 0.0) -> bool:
+    return (
+        a.x < b.max_x + gap
+        and b.x < a.max_x + gap
+        and a.y < b.max_y + gap
+        and b.y < a.max_y + gap
+    )
+
+
+def free_origin(
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    occupied: Sequence[Box],
+) -> tuple[float, float]:
+    """Keep the requested origin when the area is free.
+
+    Otherwise use the summary rule: start to the right of all existing objects,
+    aligned with their top edge.
+    """
+    wanted = Box(x, y, width, height)
+    if not any(boxes_overlap(wanted, box, GRID_GAP) for box in occupied):
+        return x, y
+    return (
+        max(box.max_x for box in occupied) + FRAME_GAP,
+        min(box.y for box in occupied),
+    )
+
+
 def grid_columns(count: int) -> int:
     return max(1, math.ceil(math.sqrt(count)))
 
