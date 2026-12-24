@@ -33,9 +33,9 @@ func (s *Service) GoogleCallback(ctx context.Context, code, state, cookieValue s
 	if !s.google.enabled() {
 		return SessionResult{}, apperr.NotFound()
 	}
-	cookieState, verifier, ok := parseOAuthStateCookie(cookieValue)
-	if !ok || state == "" || subtle.ConstantTimeCompare([]byte(state), []byte(cookieState)) != 1 {
-		return SessionResult{}, apperr.OauthStateMismatch()
+	verifier, err := checkOAuthState(state, cookieValue)
+	if err != nil {
+		return SessionResult{}, err
 	}
 	identity, err := s.google.fetchIdentity(ctx, s.googleRedirectURI(), code, verifier)
 	if err != nil {
@@ -61,6 +61,24 @@ func (s *Service) GoogleCallback(ctx context.Context, code, state, cookieValue s
 	return result, nil
 }
 
+// GoogleCancel handles a callback where Google returned an error, such as a denied consent.
+// It checks the state, so only the browser that started sign-in gets the redirect.
+func (s *Service) GoogleCancel(state, cookieValue string) error {
+	if !s.google.enabled() {
+		return apperr.NotFound()
+	}
+	_, err := checkOAuthState(state, cookieValue)
+	return err
+}
+
+func checkOAuthState(state, cookieValue string) (string, error) {
+	cookieState, verifier, ok := parseOAuthStateCookie(cookieValue)
+	if !ok || state == "" || subtle.ConstantTimeCompare([]byte(state), []byte(cookieState)) != 1 {
+		return "", apperr.OauthStateMismatch()
+	}
+	return verifier, nil
+}
+
 // upsertGoogleUser finds a returning user by the Google subject first. Google lets people
 // change the email on an account, so the email only matches on the first sign-in.
 func upsertGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity googleIdentity) (db.User, bool, error) {
@@ -77,7 +95,7 @@ func upsertGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity go
 	}
 	user, err = q.GetUserByEmail(ctx, identity.Email)
 	if err == nil {
-		linked, err := linkGoogleUser(ctx, tx, q, user, sub, avatar)
+		linked, err := linkGoogleUser(ctx, tx, q, user, identity, sub, avatar)
 		return linked, false, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -113,7 +131,7 @@ func createGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity go
 		if findErr != nil {
 			return db.User{}, false, findErr
 		}
-		linked, err := linkGoogleUser(ctx, tx, q, user, sub, avatar)
+		linked, err := linkGoogleUser(ctx, tx, q, user, identity, sub, avatar)
 		return linked, false, err
 	}
 	return db.User{}, false, err
@@ -123,7 +141,12 @@ func createGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity go
 // Google verified the email, but password signup did not. The link removes the password
 // and ends every existing session, so only the verified owner keeps access.
 // The link keeps github_id, so either provider signs in to the same account.
-func linkGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User, sub, avatar pgtype.Text) (db.User, error) {
+// It refuses an email that Google does not own, because a former owner of that mailbox
+// could still hold a verified Google account for it.
+func linkGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User, identity googleIdentity, sub, avatar pgtype.Text) (db.User, error) {
+	if !identity.EmailAuthoritative {
+		return db.User{}, apperr.OauthEmailUnverified()
+	}
 	nested, err := tx.Begin(ctx)
 	if err != nil {
 		return db.User{}, err
@@ -135,6 +158,10 @@ func linkGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User,
 		if isUniqueViolation(err, "users_google_sub_key") {
 			return q.GetUserByGoogleSub(ctx, sub)
 		}
+		// The account holds another Google subject.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.User{}, apperr.EmailTaken()
+		}
 		return db.User{}, err
 	}
 	if err = nested.Commit(ctx); err != nil {
@@ -145,6 +172,10 @@ func linkGoogleUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User,
 
 func (s *Service) googleRedirectURI() string {
 	return strings.TrimRight(s.cfg.APIPublicURL, "/") + "/api/auth/google/callback"
+}
+
+func (s *Service) loginRedirectURL() string {
+	return strings.TrimRight(s.cfg.PublicURL, "/") + "/login"
 }
 
 func googleDisplayName(identity googleIdentity) string {

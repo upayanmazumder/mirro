@@ -435,7 +435,7 @@ func (q *Queries) LinkGithubUser(ctx context.Context, arg LinkGithubUserParams) 
 const linkGoogleUser = `-- name: LinkGoogleUser :one
 UPDATE users
 SET google_sub = $2, avatar_url = COALESCE(avatar_url, $3), password_hash = NULL
-WHERE id = $1
+WHERE id = $1 AND (google_sub IS NULL OR google_sub = $2)
 RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
@@ -446,6 +446,8 @@ type LinkGoogleUserParams struct {
 }
 
 // Linking by email drops the password, because signup never proved who owns the email.
+// The update skips an account that holds another Google subject, so a second Google
+// account with the same email cannot take it over.
 func (q *Queries) LinkGoogleUser(ctx context.Context, arg LinkGoogleUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, linkGoogleUser, arg.ID, arg.GoogleSub, arg.AvatarUrl)
 	var i User

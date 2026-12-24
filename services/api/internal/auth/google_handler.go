@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
+	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 )
 
 func (h *Handler) StartGoogleSignIn(context.Context, apigen.StartGoogleSignInRequestObject) (apigen.StartGoogleSignInResponseObject, error) {
@@ -23,7 +24,19 @@ func (h *Handler) CompleteGoogleSignIn(ctx context.Context, request apigen.Compl
 			stateCookie = cookie.Value
 		}
 	}
-	result, err := h.service.GoogleCallback(ctx, request.Params.Code, request.Params.State, stateCookie, metaFromRequest(r))
+	if request.Params.Error != nil && *request.Params.Error != "" {
+		if err := h.service.GoogleCancel(request.Params.State, stateCookie); err != nil {
+			return nil, err
+		}
+		return oauthRedirectResponse{
+			location: h.service.loginRedirectURL(),
+			cookies:  []string{clearOAuthStateCookie(googleStateCookiePath)},
+		}, nil
+	}
+	if request.Params.Code == nil || *request.Params.Code == "" {
+		return nil, apperr.ValidationError()
+	}
+	result, err := h.service.GoogleCallback(ctx, *request.Params.Code, request.Params.State, stateCookie, metaFromRequest(r))
 	if err != nil {
 		return nil, err
 	}

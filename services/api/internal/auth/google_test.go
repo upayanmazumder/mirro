@@ -29,6 +29,7 @@ type googleUser struct {
 	EmailVerified bool
 	Name          string
 	Picture       string
+	HostedDomain  string
 }
 
 // fakeGoogle serves the discovery document, the signing keys, and a token endpoint that
@@ -106,6 +107,7 @@ func (g *fakeGoogle) token(w http.ResponseWriter, r *http.Request) {
 		"email_verified": user.EmailVerified,
 		"name":           user.Name,
 		"picture":        user.Picture,
+		"hd":             user.HostedDomain,
 		"iat":            now.Unix(),
 		"exp":            now.Add(time.Hour).Unix(),
 	})
@@ -182,7 +184,7 @@ func completeGoogle(t *testing.T, f *fixture, code, state string, cookie *http.C
 		r.AddCookie(cookie)
 	}
 	response, err := f.handler.CompleteGoogleSignIn(WithRequest(t.Context(), r), apigen.CompleteGoogleSignInRequestObject{
-		Params: apigen.CompleteGoogleSignInParams{Code: code, State: state},
+		Params: apigen.CompleteGoogleSignInParams{Code: &code, State: state},
 	})
 	if err != nil {
 		return nil, err
@@ -232,7 +234,7 @@ func TestGoogleSignInDisabled(t *testing.T) {
 		t.Fatalf("start err=%v", err)
 	}
 	_, err := f.handler.CompleteGoogleSignIn(t.Context(), apigen.CompleteGoogleSignInRequestObject{
-		Params: apigen.CompleteGoogleSignInParams{Code: "code", State: "state"},
+		Params: apigen.CompleteGoogleSignInParams{Code: new("code"), State: "state"},
 	})
 	if !isCode(err, "not_found") {
 		t.Fatalf("callback err=%v", err)

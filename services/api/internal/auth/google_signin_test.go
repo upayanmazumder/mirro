@@ -64,7 +64,7 @@ func TestGoogleSignInLinksPasswordUser(t *testing.T) {
 	email := uniqueEmail("linked")
 	password := "supersecret-password"
 	signup := f.signup(email, password, "Original Name")
-	fake := &fakeGoogle{user: googleUser{Sub: "linked-sub", Email: strings.ToUpper(email), EmailVerified: true, Name: "Google Name"}}
+	fake := &fakeGoogle{user: googleUser{Sub: "linked-sub", Email: strings.ToUpper(email), EmailVerified: true, Name: "Google Name", HostedDomain: "example.com"}}
 	f.enableGoogle(fake.start(t))
 	start := startGoogle(t, f, fake)
 	recorder, err := completeGoogle(t, f, "code", start.state, start.cookie)
@@ -109,7 +109,7 @@ func TestGoogleSignInLinksGithubUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	githubUserID := oauthSession(t, f, githubRecorder).User.Id
-	fake := &fakeGoogle{user: googleUser{Sub: "both-sub", Email: email, EmailVerified: true, Name: "Google Name", Picture: "https://lh3.googleusercontent.com/a/both"}}
+	fake := &fakeGoogle{user: googleUser{Sub: "both-sub", Email: email, EmailVerified: true, Name: "Google Name", Picture: "https://lh3.googleusercontent.com/a/both", HostedDomain: "example.com"}}
 	f.enableGoogle(fake.start(t))
 	start := startGoogle(t, f, fake)
 	recorder, err := completeGoogle(t, f, "code", start.state, start.cookie)

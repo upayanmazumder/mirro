@@ -92,9 +92,11 @@ RETURNING *;
 
 -- name: LinkGoogleUser :one
 -- Linking by email drops the password, because signup never proved who owns the email.
+-- The update skips an account that holds another Google subject, so a second Google
+-- account with the same email cannot take it over.
 UPDATE users
 SET google_sub = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), password_hash = NULL
-WHERE id = $1
+WHERE id = $1 AND (google_sub IS NULL OR google_sub = $2)
 RETURNING *;
 
 -- name: UpdateGoogleProfile :one

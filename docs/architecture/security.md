@@ -28,7 +28,12 @@ The resolver accepts a bearer JWT with three dot-separated segments, or an `mro_
 It reads the session row on every request, so a revoked or expired session fails at once.
 GitHub sign-in links to an existing account when the verified GitHub email matches.
 Password signup does not verify email, so the link removes the password and revokes every earlier session.
-Google sign-in follows the same rule when the Google `id_token` reports a verified email.
+Google sign-in follows the same rule when the Google `id_token` reports a verified email that Google owns.
+Google owns a Gmail address and an address in a Workspace domain, which the `hd` claim names.
+For any other address, a former owner of the mailbox can still hold a verified Google account, so the API does not link by that email.
+A link never replaces a Google subject that the account already holds.
+A signup replay fails after a link removes the password.
+When a person denies Google consent, the callback clears the state cookie and redirects to the sign-in page.
 The API checks the `id_token` signature, issuer, and audience before it reads the email.
 A returning Google user matches by the stable `google_sub` value, so a changed Google email still finds the same account.
 One account can hold both a GitHub link and a Google link.
