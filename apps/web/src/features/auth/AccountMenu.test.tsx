@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, renderWithProviders } from "../../test/render";
+import { stubTouchFirst } from "../../test/touch";
 import { PaletteProvider, usePalette } from "../palette/PaletteProvider";
 import { AccountMenu } from "./AccountMenu";
 
@@ -98,6 +99,18 @@ describe("AccountMenu", () => {
       screen.getByRole("menuitem", { name: "Keyboard shortcuts" }),
     );
     expect(await screen.findByText("Shortcuts are open")).toBeVisible();
+  });
+
+  it("leaves out the keyboard shortcuts on a touch device", async () => {
+    stubTouchFirst(true);
+    renderMenu();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Account" }),
+    );
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: "Keyboard shortcuts" }),
+    ).toBeNull();
   });
 
   it("opens from a gear button named Settings when the header already shows the avatar", async () => {

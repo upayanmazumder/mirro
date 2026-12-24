@@ -1,4 +1,7 @@
 @import "tailwindcss";
+
+/* Phones and tablets without a trackpad. Laptops with touch screens hover, so they do not match. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
 @plugin "tailwindcss-react-aria-components";
 
 /* Static, so the canvas can read --color-dot and --color-line even when no class uses them. */
