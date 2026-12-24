@@ -1,17 +1,25 @@
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import {
+  useMutationState,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import type { AiJob } from "../../api/gen";
 import {
   getAiJobOptions,
   listAiJobsQueryKey,
 } from "../../api/gen/@tanstack/react-query.gen";
+import { AI_JOB_CREATE } from "../../api/mutations";
 import { isActive, newer, POLL_MS } from "./jobs";
 import { recentJobsOptions } from "./useDiagramJob";
 
 /**
  * Applies this user's AI jobs once, when one that this browser saw run succeeds.
  * The board page mounts it, so a result lands with the AI panel open or closed.
- * A job that was already final the first time it showed never applies.
+ * A job counts as new when this browser saw it run, or created it after the page opened.
+ * A fast job can finish before the list shows it, so its create request is the proof that it is new.
+ * Any other job that is already final the first time it shows never applies.
  */
 export function useFinishedJobs(
   boardId: string,
@@ -35,6 +43,15 @@ export function useFinishedJobs(
     })),
     combine: (results) => results.map((result) => result.data),
   });
+  // Jobs that this browser created while the page was open. Older cached requests are not new.
+  const [openedAt] = useState(() => Date.now());
+  const created = useMutationState({
+    filters: { mutationKey: AI_JOB_CREATE, status: "success" },
+    select: (mutation) =>
+      mutation.state.submittedAt >= openedAt
+        ? (mutation.state.data as AiJob | undefined)?.id
+        : undefined,
+  });
   // Maps a job id to false while it runs and to true once it settled.
   const seen = useRef(new Map<string, boolean>());
 
@@ -43,6 +60,9 @@ export function useFinishedJobs(
     const reads = new Map(
       running.map((item, index) => [item.id, polled[index]] as const),
     );
+    for (const id of created)
+      if (id !== undefined && !seen.current.has(id))
+        seen.current.set(id, false);
     for (const item of mine) {
       const job = newer(item, reads.get(item.id));
       const state = seen.current.get(job.id);

@@ -160,7 +160,7 @@ test("the result bar shows when Mo finishes with the AI tab closed", async ({
       .click({ modifiers: ["ControlOrMeta"] });
   await page.getByRole("tab", { name: "AI" }).click();
   await page.getByRole("button", { name: "Cluster selected notes" }).click();
-  // The card proves the job is listed, so this browser has seen it before the panel closes.
+  // The card shows the job is listed. The page applies it because this browser created it, even if it is already done.
   await expect(
     page.getByRole("heading", { name: "Cluster notes" }),
   ).toBeVisible();
