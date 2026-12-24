@@ -1,7 +1,7 @@
 import "./mo.css";
 
 export type MoPose =
-  "idle" | "flap" | "land" | "think" | "sleep" | "oops" | "cheer";
+  "idle" | "flap" | "fly" | "land" | "think" | "sleep" | "oops" | "cheer";
 
 type MoProps = {
   pose: MoPose;

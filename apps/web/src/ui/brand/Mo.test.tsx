@@ -17,6 +17,11 @@ describe("Mo", () => {
     expect(screen.getByRole("img", { name: "Mo is cheering" })).toBeVisible();
   });
 
+  it("draws the flying pose, which the loader uses", () => {
+    const { container } = render(<Mo pose="fly" />);
+    expect(container.querySelector("svg")).toHaveClass("mo", "mo-fly");
+  });
+
   it("keeps the 4 to 3 shape at any size", () => {
     const { container } = render(<Mo pose="flap" size={120} />);
     const drawing = container.querySelector("svg");

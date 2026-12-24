@@ -66,6 +66,13 @@ describe("PendingPage", () => {
 });
 
 describe("TransitionPage", () => {
+  it("shows Mo flying and keeps the word Loading for screen readers only", () => {
+    const { container } = render(<TransitionPage />);
+    expect(container.querySelector(".mo-flight .mo.mo-fly")).not.toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(screen.getByText("Loading")).toHaveClass("sr-only");
+  });
+
   // Elements with their sorted attributes, without the whitespace between tags.
   function shape(node: Element): string {
     const attributes = [...node.attributes]
