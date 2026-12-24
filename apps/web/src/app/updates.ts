@@ -12,8 +12,8 @@ export function watchForUpdates(): void {
   const update = registerSW({
     onNeedRefresh() {
       showToast({
-        title: "A new version of Mirro is ready.",
-        description: "Your work is saved. Reload to start using it.",
+        title: "A new version is ready.",
+        description: "Reload to use it. Your work is saved.",
         action: { label: "Reload", onAction: () => void update(true) },
         persistent: true,
       });

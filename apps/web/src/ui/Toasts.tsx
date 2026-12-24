@@ -20,7 +20,10 @@ type ToastMessage = {
   title: string;
   description?: string;
   tone?: Tone;
-  /** One button in the toast, such as Undo. Pressing it also closes the toast. */
+  /**
+   * One button in the toast, such as Undo. Pressing it also closes the toast.
+   * It sits under the description when there is one, so the text keeps the full width.
+   */
   action?: { label: string; onAction: () => void };
   /** Stays until the person acts or closes it, for news that does not expire. */
   persistent?: boolean;
@@ -61,10 +64,21 @@ export function Toasts() {
       {({ toast }) => {
         const { title, description, tone = "neutral", action } = toast.content;
         const { icon: Icon, color } = tones[tone];
+        const actionButton = action ? (
+          <Button
+            onPress={() => {
+              action.onAction();
+              toasts.close(toast.key);
+            }}
+            className={`rounded-control text-accent hovered:bg-accent-soft min-h-8 px-2 font-bold pointer-coarse:min-h-11 ${description ? "-ms-2 mt-1 self-start" : ""}`}
+          >
+            {action.label}
+          </Button>
+        ) : null;
         return (
           <Toast
             toast={toast}
-            className="rounded-card border-line bg-surface text-ink shadow-float motion-rise flex w-80 max-w-[calc(100vw-2rem)] items-start gap-3 border p-3"
+            className="rounded-card border-line bg-surface text-ink shadow-float motion-rise flex w-96 max-w-[calc(100vw-2rem)] items-start gap-3 border p-3"
           >
             <Icon
               aria-hidden
@@ -80,18 +94,9 @@ export function Toasts() {
                   {description}
                 </Text>
               ) : null}
+              {description ? actionButton : null}
             </ToastContent>
-            {action ? (
-              <Button
-                onPress={() => {
-                  action.onAction();
-                  toasts.close(toast.key);
-                }}
-                className="rounded-control text-accent hovered:bg-accent-soft min-h-8 px-2 font-bold pointer-coarse:min-h-11"
-              >
-                {action.label}
-              </Button>
-            ) : null}
+            {description ? null : actionButton}
             <Button
               slot="close"
               aria-label="Close the message"
