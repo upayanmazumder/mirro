@@ -72,3 +72,9 @@ RETURNING *;
 INSERT INTO board_members (board_id, user_id, role)
 VALUES ($1, $2, 'owner')
 ON CONFLICT DO NOTHING;
+
+-- name: ListLiveWorkspaceBoardIDs :many
+SELECT id FROM boards WHERE workspace_id = $1 AND deleted_at IS NULL;
+
+-- name: DeleteWorkspace :execrows
+DELETE FROM workspaces WHERE id = $1;

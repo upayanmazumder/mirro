@@ -34,7 +34,7 @@ func (s *Service) DeleteInternalThread(ctx context.Context, threadID uuid.UUID) 
 			return err
 		}
 		boardID := uuid.UUID(thread.BoardID.Bytes)
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.ThreadUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.ThreadUpdatedEvent{
 			Type:     apigen.ThreadUpdated,
 			BoardId:  boardID,
 			ThreadId: threadID,

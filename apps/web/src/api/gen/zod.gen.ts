@@ -929,6 +929,15 @@ export const zCreateWorkspaceHeaders = z.object({
  */
 export const zCreateWorkspaceResponse = zWorkspace;
 
+export const zDeleteWorkspacePath = z.object({
+  workspace_id: z.uuid(),
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteWorkspaceResponse = z.void();
+
 export const zGetWorkspacePath = z.object({
   workspace_id: z.uuid(),
 });

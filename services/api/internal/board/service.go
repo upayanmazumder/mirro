@@ -3,7 +3,6 @@ package board
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -114,12 +113,8 @@ func (s *Service) Delete(ctx context.Context, boardID uuid.UUID) error {
 		if deleted == 0 {
 			return apperr.BoardNotFound()
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.BoardDeletedEvent{Type: apigen.BoardDeleted, BoardId: boardID})
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.BoardDeletedEvent{Type: apigen.BoardDeleted, BoardId: boardID})
 	})
-}
-
-func boardEventsChannel(boardID uuid.UUID) string {
-	return fmt.Sprintf("mirro:board:%s:events", boardID)
 }
 
 func (s *Service) List(ctx context.Context, workspaceID, userID uuid.UUID, params apigen.ListBoardsParams) (apigen.BoardList, error) {

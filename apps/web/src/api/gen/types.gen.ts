@@ -1398,6 +1398,50 @@ export type CreateWorkspaceResponses = {
 export type CreateWorkspaceResponse =
   CreateWorkspaceResponses[keyof CreateWorkspaceResponses];
 
+export type DeleteWorkspaceData = {
+  body?: never;
+  path: {
+    /**
+     * The workspace id.
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: "/api/workspaces/{workspace_id}";
+};
+
+export type DeleteWorkspaceErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type DeleteWorkspaceError =
+  DeleteWorkspaceErrors[keyof DeleteWorkspaceErrors];
+
+export type DeleteWorkspaceResponses = {
+  /**
+   * Deleted.
+   */
+  204: void;
+};
+
+export type DeleteWorkspaceResponse =
+  DeleteWorkspaceResponses[keyof DeleteWorkspaceResponses];
+
 export type GetWorkspaceData = {
   body?: never;
   path: {

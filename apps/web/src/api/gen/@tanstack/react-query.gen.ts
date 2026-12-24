@@ -27,6 +27,7 @@ import {
   deleteBoard,
   deleteBoardObject,
   deleteComment,
+  deleteWorkspace,
   getAiJob,
   getBoard,
   getBoardPreview,
@@ -131,6 +132,9 @@ import type {
   DeleteCommentData,
   DeleteCommentError,
   DeleteCommentResponse,
+  DeleteWorkspaceData,
+  DeleteWorkspaceError,
+  DeleteWorkspaceResponse,
   GetAiJobData,
   GetAiJobError,
   GetAiJobResponse,
@@ -799,6 +803,33 @@ export const createWorkspaceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createWorkspace({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a workspace
+ */
+export const deleteWorkspaceMutation = (
+  options?: Partial<Options<DeleteWorkspaceData>>,
+): UseMutationOptions<
+  DeleteWorkspaceResponse,
+  DeleteWorkspaceError,
+  Options<DeleteWorkspaceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteWorkspaceResponse,
+    DeleteWorkspaceError,
+    Options<DeleteWorkspaceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteWorkspace({
         ...options,
         ...fnOptions,
         throwOnError: true,

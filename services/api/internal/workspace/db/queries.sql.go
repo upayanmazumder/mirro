@@ -86,6 +86,18 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 	return i, err
 }
 
+const deleteWorkspace = `-- name: DeleteWorkspace :execrows
+DELETE FROM workspaces WHERE id = $1
+`
+
+func (q *Queries) DeleteWorkspace(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteWorkspace, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findDemoBoard = `-- name: FindDemoBoard :one
 SELECT id, workspace_id, name, template, created_by, created_at, updated_at, deleted_at FROM boards
 WHERE workspace_id = $1 AND name = $2 AND deleted_at IS NULL
@@ -156,6 +168,30 @@ func (q *Queries) GetWorkspace(ctx context.Context, id pgtype.UUID) (Workspace, 
 		&i.Color,
 	)
 	return i, err
+}
+
+const listLiveWorkspaceBoardIDs = `-- name: ListLiveWorkspaceBoardIDs :many
+SELECT id FROM boards WHERE workspace_id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) ListLiveWorkspaceBoardIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listLiveWorkspaceBoardIDs, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listWorkspacesByName = `-- name: ListWorkspacesByName :many

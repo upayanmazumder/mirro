@@ -88,6 +88,20 @@ func (h *Handler) UpdateWorkspace(ctx context.Context, request apigen.UpdateWork
 	return apigen.UpdateWorkspace200JSONResponse(workspace), nil
 }
 
+func (h *Handler) DeleteWorkspace(ctx context.Context, request apigen.DeleteWorkspaceRequestObject) (apigen.DeleteWorkspaceResponseObject, error) {
+	identity, err := auth.RequireIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = h.authz.AuthorizeWorkspace(ctx, identity.UserID, request.WorkspaceId, authz.MemberManage); err != nil {
+		return nil, err
+	}
+	if err = h.service.Delete(ctx, request.WorkspaceId); err != nil {
+		return nil, err
+	}
+	return apigen.DeleteWorkspace204Response{}, nil
+}
+
 func (h *Handler) ListWorkspaceMembers(ctx context.Context, request apigen.ListWorkspaceMembersRequestObject) (apigen.ListWorkspaceMembersResponseObject, error) {
 	identity, err := auth.RequireIdentity(ctx)
 	if err != nil {

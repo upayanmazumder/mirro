@@ -13,6 +13,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/authz"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/pagination"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/workspace/db"
@@ -130,6 +131,32 @@ func (s *Service) Update(ctx context.Context, workspaceID uuid.UUID, input apige
 		return apigen.Workspace{}, err
 	}
 	return workspaceResponse(workspace.ID, workspace.Name, workspace.CreatedBy, workspace.CreatedAt, workspace.Icon, workspace.Color, role), nil
+}
+
+// Delete removes the workspace and, through ON DELETE CASCADE, everything under it.
+// Open boards learn about it from the board.deleted events, which the outbox relays after the commit.
+func (s *Service) Delete(ctx context.Context, workspaceID uuid.UUID) error {
+	return postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		boardIDs, err := q.ListLiveWorkspaceBoardIDs(ctx, pgUUID(workspaceID))
+		if err != nil {
+			return err
+		}
+		for _, id := range boardIDs {
+			boardID := uuid.UUID(id.Bytes)
+			if err = events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.BoardDeletedEvent{Type: apigen.BoardDeleted, BoardId: boardID}); err != nil {
+				return err
+			}
+		}
+		deleted, err := q.DeleteWorkspace(ctx, pgUUID(workspaceID))
+		if err != nil {
+			return err
+		}
+		if deleted == 0 {
+			return apperr.WorkspaceNotFound()
+		}
+		return nil
+	})
 }
 
 func (s *Service) decodeCursor(raw *string, sort string) (string, pgtype.UUID, error) {

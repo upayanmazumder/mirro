@@ -64,6 +64,9 @@ import type {
   DeleteCommentData,
   DeleteCommentErrors,
   DeleteCommentResponses,
+  DeleteWorkspaceData,
+  DeleteWorkspaceErrors,
+  DeleteWorkspaceResponses,
   GetAiJobData,
   GetAiJobErrors,
   GetAiJobResponses,
@@ -256,6 +259,8 @@ import {
   zDeleteBoardResponse,
   zDeleteCommentPath,
   zDeleteCommentResponse,
+  zDeleteWorkspacePath,
+  zDeleteWorkspaceResponse,
   zGetAiJobPath,
   zGetAiJobResponse,
   zGetBoardPath,
@@ -809,6 +814,36 @@ export const createWorkspace = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Delete a workspace
+ */
+export const deleteWorkspace = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteWorkspaceData, ThrowOnError>,
+): RequestResult<
+  DeleteWorkspaceResponses,
+  DeleteWorkspaceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteWorkspaceResponses,
+    DeleteWorkspaceErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.optional(z.never()),
+          path: zDeleteWorkspacePath,
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    responseValidator: async (data) =>
+      await zDeleteWorkspaceResponse.parseAsync(data),
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/workspaces/{workspace_id}",
+    ...options,
   });
 
 /**

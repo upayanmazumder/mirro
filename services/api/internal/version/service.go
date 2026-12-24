@@ -3,7 +3,6 @@ package version
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -143,7 +142,7 @@ func (s *Service) get(ctx context.Context, boardID, versionID uuid.UUID) (apigen
 }
 
 func (s *Service) publish(ctx context.Context, boardID uuid.UUID, entries ...any) error {
-	target := fmt.Sprintf("mirro:board:%s:events", boardID)
+	target := events.BoardChannel(boardID)
 	return postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		for _, entry := range entries {
 			if err := events.Publish(ctx, tx, target, entry); err != nil {
