@@ -35,7 +35,7 @@ import {
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
-import { toolIcons } from "../features/canvas/ToolDock";
+import { ToolSheet, toolIcons } from "../features/canvas/ToolDock";
 import { TOOLS } from "../features/canvas/tools";
 import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
@@ -143,7 +143,13 @@ function BoardPage() {
           dockEnd={dockEnd}
           votes={votes}
           dockActions={<SessionDock doc={open.doc} userId={user.id} />}
-          dockMore={<SessionMore doc={open.doc} userId={user.id} />}
+          dockMore={
+            <SessionMore
+              doc={open.doc}
+              userId={user.id}
+              tools={(close) => <ToolSheet session={session} onPick={close} />}
+            />
+          }
           reserve={reserve}
           react={(ids) => (
             <ReactButton doc={open.doc} userId={user.id} ids={ids} />

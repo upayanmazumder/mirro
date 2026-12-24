@@ -144,6 +144,80 @@ for (const width of [320, 360, 390]) {
   });
 }
 
+/** The tools that wait in More on a phone, with the type of the object that each one draws. */
+const SHEET_TOOLS = [
+  ["Rectangle", "rect"],
+  ["Ellipse", "ellipse"],
+  ["Text", "text"],
+  ["Connector", "connector"],
+  ["Frame", "frame"],
+  ["Pen", "path"],
+] as const;
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} px, More picks each drawing tool, the dock shows it, and a finger draws with it`, async ({
+    browser,
+  }) => {
+    const { page, api } = await person(browser, "Phone", {
+      ...PHONE,
+      viewport: { width, height: 740 },
+    });
+    // The start hint covers the top of the canvas, and this test draws there.
+    await page.addInitScript(() =>
+      localStorage.setItem("mirro.hint.start", "done"),
+    );
+    const boardId = await api.board(await api.workspace());
+    await openBoard(page, boardId);
+    const box = await canvas(page).boundingBox();
+    if (box === null) throw new Error("The canvas has no box.");
+    const { send } = await touches(page);
+    const dock = page.getByRole("radiogroup", { name: "Tools" });
+
+    for (const [index, [name]] of SHEET_TOOLS.entries()) {
+      await page.getByRole("button", { name: "More" }).tap();
+      const sheet = page.getByRole("dialog", { name: "More" });
+      const pick = sheet.getByRole("radio", { name });
+      const size = await pick.boundingBox();
+      expect(size?.width).toBeGreaterThanOrEqual(44);
+      expect(size?.height).toBeGreaterThanOrEqual(44);
+      await pick.tap();
+      await expect(sheet).toBeHidden();
+      await expect(dock.getByRole("radio", { name })).toBeChecked();
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      const docked = await dock.boundingBox();
+      expect(docked?.x).toBeGreaterThanOrEqual(0);
+      expect((docked?.x ?? 0) + (docked?.width ?? 0)).toBeLessThanOrEqual(
+        width,
+      );
+
+      // Each tool draws on its own row, so no object lands on another.
+      const y = box.y + 120 + index * 70;
+      const x = box.x + box.width / 2 - 60;
+      await send("touchStart", [{ x, y, id: 1 }]);
+      for (let step = 1; step <= 6; step++)
+        await send("touchMove", [{ x: x + step * 20, y: y + step * 6, id: 1 }]);
+      await send("touchEnd", []);
+      if (name === "Text") {
+        await page.keyboard.type("Hello");
+        await page.keyboard.press("Escape");
+      }
+      // A drawn shape hands the dock back to Select. A pen keeps drawing until another tool is picked.
+      if (name !== "Pen")
+        await expect(dock.getByRole("radio", { name: "Select" })).toBeChecked();
+    }
+
+    await expect
+      .poll(async () =>
+        (await api.objects(boardId)).map((object) => object.type).sort(),
+      )
+      .toEqual(SHEET_TOOLS.map(([, type]) => type).sort());
+  });
+}
+
 test("on a phone, More starts a vote and a timer for editors", async ({
   browser,
 }) => {

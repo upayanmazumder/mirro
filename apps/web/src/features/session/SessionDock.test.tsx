@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as Y from "yjs";
 import { describe, expect, it } from "vitest";
@@ -46,12 +46,38 @@ describe("SessionMore", () => {
     render(<SessionMore doc={doc} userId={USER} />);
 
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    const dialog = screen.getByRole("dialog", { name: "Vote and timer" });
+    const dialog = screen.getByRole("dialog", { name: "More" });
     expect(dialog).toContainElement(
       screen.getByRole("button", { name: "Start voting" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Start timer" }));
     expect(readTimer(doc)).not.toBeNull();
+  });
+
+  it("puts the page's tools above Vote and Timer and lets them close the sheet", async () => {
+    const doc = new Y.Doc();
+    render(
+      <SessionMore
+        doc={doc}
+        userId={USER}
+        tools={(close) => (
+          <button type="button" onClick={close}>
+            Rectangle
+          </button>
+        )}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const dialog = screen.getByRole("dialog", { name: "More" });
+    const pick = within(dialog).getByRole("button", { name: "Rectangle" });
+    expect(
+      pick.compareDocumentPosition(
+        within(dialog).getByRole("button", { name: "Start voting" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await userEvent.click(pick);
+    expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
   });
 });
 
