@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/oauth2"
 
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
@@ -35,15 +35,8 @@ func (s *Service) GithubStart() (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	verifier, err := randomURLToken()
-	if err != nil {
-		return "", "", err
-	}
-	location, err := s.github.authorizeURL(s.githubRedirectURI(), state, pkceChallenge(verifier))
-	if err != nil {
-		return "", "", err
-	}
-	return location, state + "." + verifier, nil
+	verifier := oauth2.GenerateVerifier()
+	return s.github.authorizeURL(s.githubRedirectURI(), state, verifier), state + "." + verifier, nil
 }
 
 func (s *Service) GithubCallback(ctx context.Context, code, state, cookieValue string, meta RequestMeta) (SessionResult, error) {
@@ -171,11 +164,6 @@ func randomURLToken() (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(raw), nil
-}
-
-func pkceChallenge(verifier string) string {
-	sum := sha256.Sum256([]byte(verifier))
-	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
 func parseOAuthStateCookie(value string) (string, string, bool) {
