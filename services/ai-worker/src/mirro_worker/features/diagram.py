@@ -17,6 +17,7 @@ from mirro_worker.features.base import (
 from mirro_worker.gen.internal_api import AiJob
 from mirro_worker.gen.sync.v1 import sync_pb2
 from mirro_worker.layout.graphviz import (
+    WIDE_NODE_SEPARATION_INCHES,
     DiagramLayout,
     DotRunner,
     SubprocessDotRunner,
@@ -73,11 +74,15 @@ class DiagramFeature:
 
     async def layout(self, job: AiJob, state: DiagramState) -> DiagramLayout:
         del job
-        # Long chains read better top down. Wide fan-outs read better left to right.
-        # Lay out both and keep the cleaner one. A tie keeps left to right.
+        # Long chains read better top down or in a taller left to right layout.
+        # Wide fan-outs read better left to right. Lay out all three and keep the
+        # cleanest one. A tie keeps plain left to right, the first candidate.
         rendered = await asyncio.gather(
             self._dot_runner.render(build_dot(state.graph, "LR")),
             self._dot_runner.render(build_dot(state.graph, "TB")),
+            self._dot_runner.render(
+                build_dot(state.graph, "LR", WIDE_NODE_SEPARATION_INCHES)
+            ),
         )
         layouts = [
             layout_diagram(
