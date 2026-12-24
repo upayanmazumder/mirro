@@ -82,6 +82,27 @@ SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), 
 WHERE id = $1
 RETURNING *;
 
+-- name: GetUserByGoogleSub :one
+SELECT * FROM users WHERE google_sub = $1;
+
+-- name: CreateGoogleUser :one
+INSERT INTO users (email, name, avatar_url, google_sub)
+VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
+RETURNING *;
+
+-- name: LinkGoogleUser :one
+-- Linking by email drops the password, because signup never proved who owns the email.
+UPDATE users
+SET google_sub = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), password_hash = NULL
+WHERE id = $1
+RETURNING *;
+
+-- name: UpdateGoogleProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
+WHERE id = $1
+RETURNING *;
+
 -- name: RevokeUserSessions :many
 UPDATE sessions
 SET revoked_at = now()

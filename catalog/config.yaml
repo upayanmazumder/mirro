@@ -172,6 +172,20 @@ config:
     dev_default: ""
     prod_default: ""
     description: Optional GitHub OAuth client secret.
+  - name: MIRRO_GOOGLE_CLIENT_ID
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional Google OAuth client identifier.
+  - name: MIRRO_GOOGLE_CLIENT_SECRET
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional Google OAuth client secret.
   - name: MIRRO_DEMO_PASSWORD
     generate: random32
     services:

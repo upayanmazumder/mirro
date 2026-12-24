@@ -31,7 +31,7 @@ func TestGithubSignInCreatesUser(t *testing.T) {
 		query.Get("code_challenge_method") != "S256" || query.Get("code_challenge") != oauth2.S256ChallengeFromVerifier(start.verifier) {
 		t.Fatalf("authorize url=%s", start.location)
 	}
-	if !start.cookie.HttpOnly || !start.cookie.Secure || start.cookie.SameSite != http.SameSiteLaxMode || start.cookie.MaxAge != oauthStateTTL || start.cookie.Path != oauthStateCookiePath {
+	if !start.cookie.HttpOnly || !start.cookie.Secure || start.cookie.SameSite != http.SameSiteLaxMode || start.cookie.MaxAge != oauthStateTTL || start.cookie.Path != githubStateCookiePath {
 		t.Fatalf("state cookie=%+v", start.cookie)
 	}
 	recorder, err := completeGithub(t, f, "code-123", start.state, start.cookie)
@@ -49,7 +49,7 @@ func TestGithubSignInCreatesUser(t *testing.T) {
 		form.Get("redirect_uri") != "https://api.mirro.example/api/auth/github/callback" {
 		t.Fatalf("token form=%v", form)
 	}
-	session := githubSession(t, f, recorder)
+	session := oauthSession(t, f, recorder)
 	if string(session.User.Email) != email {
 		t.Fatalf("session user=%+v", session.User)
 	}
@@ -83,7 +83,7 @@ func TestGithubSignInLinksExistingEmail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	session := githubSession(t, f, recorder)
+	session := oauthSession(t, f, recorder)
 	if session.User.Id != signup.Body.User.Id {
 		t.Fatalf("linked user=%s want %s", session.User.Id, signup.Body.User.Id)
 	}
@@ -112,7 +112,7 @@ func TestGithubSignInLinksExistingEmail(t *testing.T) {
 	}
 }
 
-func githubSession(t *testing.T, f *fixture, recorder *httptest.ResponseRecorder) apigen.Session {
+func oauthSession(t *testing.T, f *fixture, recorder *httptest.ResponseRecorder) apigen.Session {
 	t.Helper()
 	refresh := findSetCookie(t, recorder.Header().Values("Set-Cookie"), refreshCookieName)
 	response, err := f.refreshResult(refresh.Value, testOrigin)

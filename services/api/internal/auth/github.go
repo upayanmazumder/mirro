@@ -21,10 +21,10 @@ import (
 )
 
 const (
-	oauthStateCookieName = "mirro_oauth_state"
-	oauthStateCookiePath = "/api/auth/github"
-	oauthStateTTL        = 10 * 60
-	oauthStateBytes      = 32
+	oauthStateCookieName  = "mirro_oauth_state"
+	githubStateCookiePath = "/api/auth/github"
+	oauthStateTTL         = 10 * 60
+	oauthStateBytes       = 32
 )
 
 func (s *Service) GithubStart() (string, string, error) {
@@ -135,19 +135,24 @@ func linkGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User,
 	if err != nil {
 		return db.User{}, err
 	}
-	revoked, err := q.RevokeUserSessions(ctx, user.ID)
+	return linked, revokeLinkedSessions(ctx, tx, q, user.ID)
+}
+
+// revokeLinkedSessions ends every session of an account that an OAuth link has just taken over.
+func revokeLinkedSessions(ctx context.Context, tx pgx.Tx, q *db.Queries, userID pgtype.UUID) error {
+	revoked, err := q.RevokeUserSessions(ctx, userID)
 	if err != nil {
-		return db.User{}, err
+		return err
 	}
 	for _, sid := range revoked {
 		if err = events.Publish(ctx, tx, sessionRevokedChannel, apigen.SessionRevokedEvent{
 			Sid:  uuidFrom(sid),
 			Type: apigen.SessionRevokedEventTypeSessionRevoked,
 		}); err != nil {
-			return db.User{}, err
+			return err
 		}
 	}
-	return linked, nil
+	return nil
 }
 
 func (s *Service) githubRedirectURI() string {
@@ -174,15 +179,15 @@ func parseOAuthStateCookie(value string) (string, string, bool) {
 	return state, verifier, true
 }
 
-func oauthStateCookieValue(value string) string {
+func oauthStateCookieValue(path, value string) string {
 	return oauthStateCookieName + "=" + value +
-		"; Path=" + oauthStateCookiePath +
+		"; Path=" + path +
 		"; Max-Age=" + strconv.Itoa(oauthStateTTL) +
 		"; HttpOnly; Secure; SameSite=Lax"
 }
 
-func clearOAuthStateCookie() string {
-	return oauthStateCookieName + "=; Path=" + oauthStateCookiePath + "; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+func clearOAuthStateCookie(path string) string {
+	return oauthStateCookieName + "=; Path=" + path + "; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
 }
 
 func githubDisplayName(identity githubIdentity) string {

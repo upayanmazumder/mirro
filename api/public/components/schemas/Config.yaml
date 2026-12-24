@@ -8,6 +8,8 @@ properties:
     format: uri
   github_enabled:
     type: boolean
+  google_enabled:
+    type: boolean
   ai_user_id:
     type: string
     format: uuid
@@ -16,4 +18,5 @@ required:
   - api_url
   - sync_url
   - github_enabled
+  - google_enabled
   - ai_user_id

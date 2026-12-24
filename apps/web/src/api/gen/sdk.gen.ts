@@ -25,6 +25,8 @@ import type {
   CancelAiJobResponses,
   CompleteGithubSignInData,
   CompleteGithubSignInErrors,
+  CompleteGoogleSignInData,
+  CompleteGoogleSignInErrors,
   CreateAiJobData,
   CreateAiJobErrors,
   CreateAiJobResponses,
@@ -186,6 +188,8 @@ import type {
   SignupResponses,
   StartGithubSignInData,
   StartGithubSignInErrors,
+  StartGoogleSignInData,
+  StartGoogleSignInErrors,
   SubscribePushData,
   SubscribePushErrors,
   SubscribePushResponses,
@@ -222,6 +226,7 @@ import {
   zCancelAiJobPath,
   zCancelAiJobResponse,
   zCompleteGithubSignInQuery,
+  zCompleteGoogleSignInQuery,
   zCreateAiJobBody,
   zCreateAiJobHeaders,
   zCreateAiJobPath,
@@ -638,6 +643,52 @@ export const completeGithubSignIn = <ThrowOnError extends boolean = false>(
         })
         .parseAsync(data),
     url: "/api/auth/github/callback",
+    ...options,
+  });
+
+/**
+ * Start Google sign-in
+ */
+export const startGoogleSignIn = <ThrowOnError extends boolean = false>(
+  options?: Options<StartGoogleSignInData, ThrowOnError>,
+): RequestResult<unknown, StartGoogleSignInErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    unknown,
+    StartGoogleSignInErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.optional(z.never()),
+          path: z.optional(z.never()),
+          query: z.optional(z.never()),
+        })
+        .parseAsync(data),
+    url: "/api/auth/google/start",
+    ...options,
+  });
+
+/**
+ * Complete Google sign-in
+ */
+export const completeGoogleSignIn = <ThrowOnError extends boolean = false>(
+  options: Options<CompleteGoogleSignInData, ThrowOnError>,
+): RequestResult<unknown, CompleteGoogleSignInErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    unknown,
+    CompleteGoogleSignInErrors,
+    ThrowOnError
+  >({
+    requestValidator: async (data) =>
+      await z
+        .object({
+          body: z.optional(z.never()),
+          path: z.optional(z.never()),
+          query: zCompleteGoogleSignInQuery,
+        })
+        .parseAsync(data),
+    url: "/api/auth/google/callback",
     ...options,
   });
 

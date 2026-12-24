@@ -34,6 +34,8 @@ type (
 		Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error)
 		StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error)
 		CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error)
+		StartGoogleSignIn(context.Context, apigen.StartGoogleSignInRequestObject) (apigen.StartGoogleSignInResponseObject, error)
+		CompleteGoogleSignIn(context.Context, apigen.CompleteGoogleSignInRequestObject) (apigen.CompleteGoogleSignInResponseObject, error)
 		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
 		UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.UpdateMeResponseObject, error)
 		GetMyPreferences(context.Context, apigen.GetMyPreferencesRequestObject) (apigen.GetMyPreferencesResponseObject, error)
@@ -91,6 +93,8 @@ var publicRoutes = map[string]struct{}{
 	"POST /api/auth/logout":         {},
 	"GET /api/auth/github/start":    {},
 	"GET /api/auth/github/callback": {},
+	"GET /api/auth/google/start":    {},
+	"GET /api/auth/google/callback": {},
 	"POST /api/eval/session":        {},
 }
 
@@ -132,7 +136,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 }
 
 func (s *Server) GetConfig(_ context.Context, _ apigen.GetConfigRequestObject) (apigen.GetConfigResponseObject, error) {
-	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", SyncUrl: s.config.SyncPublicURL, AiUserId: s.dependencies.AIUserID}, nil
+	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", GoogleEnabled: s.config.GoogleClientID != "", SyncUrl: s.config.SyncPublicURL, AiUserId: s.dependencies.AIUserID}, nil
 }
 
 func withRequest(next http.Handler) http.Handler {

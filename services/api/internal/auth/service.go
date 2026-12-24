@@ -52,6 +52,7 @@ type Service struct {
 	tokens  *Tokens
 	limiter *ratelimit.Limiter
 	github  *githubClient
+	google  *googleClient
 	hashing *hashGate
 	now     func() time.Time
 }
@@ -60,7 +61,7 @@ func NewService(cfg config.Config, store *Store, limiter *ratelimit.Limiter) (*S
 	if len(cfg.AccessTokenKey) == 0 {
 		return nil, errors.New("missing access token key")
 	}
-	service := &Service{cfg: cfg, store: store, limiter: limiter, hashing: defaultHashGate(), now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret)}
+	service := &Service{cfg: cfg, store: store, limiter: limiter, hashing: defaultHashGate(), now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret), google: newGoogleClient(cfg.GoogleClientID, cfg.GoogleClientSecret)}
 	service.tokens = NewTokens(cfg.AccessTokenKey, cfg.AccessTokenPreviousPublicKey, cfg.AccessTokenTTL, func() time.Time { return service.now() })
 	return service, nil
 }

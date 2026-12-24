@@ -12,7 +12,7 @@ func (h *Handler) StartGithubSignIn(context.Context, apigen.StartGithubSignInReq
 	if err != nil {
 		return nil, err
 	}
-	return githubRedirectResponse{location: location, cookies: []string{oauthStateCookieValue(stateCookie)}}, nil
+	return oauthRedirectResponse{location: location, cookies: []string{oauthStateCookieValue(githubStateCookiePath, stateCookie)}}, nil
 }
 
 func (h *Handler) CompleteGithubSignIn(ctx context.Context, request apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error) {
@@ -29,18 +29,18 @@ func (h *Handler) CompleteGithubSignIn(ctx context.Context, request apigen.Compl
 	}
 	h.provision(ctx, result)
 	refresh := refreshCookieValue(result.RefreshToken, h.service.cfg.RefreshTokenTTL)
-	return githubRedirectResponse{
+	return oauthRedirectResponse{
 		location: h.service.callbackRedirectURL(),
-		cookies:  []string{clearOAuthStateCookie(), refresh},
+		cookies:  []string{clearOAuthStateCookie(githubStateCookiePath), refresh},
 	}, nil
 }
 
-type githubRedirectResponse struct {
+type oauthRedirectResponse struct {
 	location string
 	cookies  []string
 }
 
-func (response githubRedirectResponse) visit(w http.ResponseWriter) error {
+func (response oauthRedirectResponse) visit(w http.ResponseWriter) error {
 	w.Header().Set("Location", response.location)
 	for _, cookie := range response.cookies {
 		w.Header().Add("Set-Cookie", cookie)
@@ -49,10 +49,10 @@ func (response githubRedirectResponse) visit(w http.ResponseWriter) error {
 	return nil
 }
 
-func (response githubRedirectResponse) VisitStartGithubSignInResponse(w http.ResponseWriter) error {
+func (response oauthRedirectResponse) VisitStartGithubSignInResponse(w http.ResponseWriter) error {
 	return response.visit(w)
 }
 
-func (response githubRedirectResponse) VisitCompleteGithubSignInResponse(w http.ResponseWriter) error {
+func (response oauthRedirectResponse) VisitCompleteGithubSignInResponse(w http.ResponseWriter) error {
 	return response.visit(w)
 }

@@ -16,9 +16,12 @@ type AuthPageProps = {
   footer: ReactNode;
 };
 
+const providerClass =
+  "rounded-control border-line bg-surface text-ink hover:bg-paper inline-flex min-h-10 items-center justify-center gap-2 border px-4 font-bold";
+
 /**
  * Layout for the signed-out pages: the form on the left and a drawing of a board on the right.
- * The drawing hides on narrow screens. GitHub sign-in shows only when the server enables it.
+ * The drawing hides on narrow screens. GitHub and Google sign-in show only when the server enables them.
  */
 export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
   const config = useQuery(configQuery());
@@ -33,20 +36,32 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
           {heading}
         </h1>
         {children}
-        {config.data?.github_enabled ? (
+        {config.data?.github_enabled || config.data?.google_enabled ? (
           <div className="mt-2 flex flex-col gap-6">
             <div className="text-muted flex items-center gap-3">
               <span aria-hidden="true" className="bg-line h-px flex-1" />
               or
               <span aria-hidden="true" className="bg-line h-px flex-1" />
             </div>
-            <a
-              href={`${config.data.api_url}/api/auth/github/start`}
-              className="rounded-control border-line bg-surface text-ink hover:bg-paper inline-flex min-h-10 items-center justify-center gap-2 border px-4 font-bold"
-            >
-              <GitHubMark />
-              Continue with GitHub
-            </a>
+            <div className="flex flex-col gap-3">
+              {config.data.github_enabled ? (
+                <a
+                  href={`${config.data.api_url}/api/auth/github/start`}
+                  className={providerClass}
+                >
+                  <GitHubMark />
+                  Continue with GitHub
+                </a>
+              ) : null}
+              {config.data.google_enabled ? (
+                <a
+                  href={`${config.data.api_url}/api/auth/google/start`}
+                  className={providerClass}
+                >
+                  Continue with Google
+                </a>
+              ) : null}
+            </div>
           </div>
         ) : null}
         <p className="text-sm">{footer}</p>
