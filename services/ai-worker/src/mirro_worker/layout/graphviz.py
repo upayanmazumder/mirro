@@ -4,10 +4,10 @@ import asyncio
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
 
 from mirro_worker.errors import WorkerError
-from mirro_worker.layout.grid import Box, free_origin
+from mirro_worker.layout.grid import Box, view_origin
 from mirro_worker.layout.text_metrics import NodeSize, node_size
 
 DOT_TIMEOUT_SECONDS = 10.0
@@ -28,11 +28,14 @@ NODE_FILLS = {
     "datastore": "#D9C9FF",
 }
 # Gaps in Graphviz points. The board shows them 1.33 times larger.
-NODE_SEPARATION_INCHES = 0.6
-RANK_SEPARATION_INCHES = 1.0
+NODE_SEPARATION_INCHES = 0.75
+RANK_SEPARATION_INCHES = 1.2
 CLUSTER_MARGIN_POINTS = 24
 # The board draws connector labels at 16 px. That is 12 pt in Graphviz units.
 EDGE_FONT_SIZE = 12
+CLUSTER_FONT_SIZE = 14
+
+RankDir = Literal["LR", "TB"]
 
 
 class GraphNode(Protocol):
@@ -179,7 +182,7 @@ def node_sizes(graph: DiagramGraphLike) -> dict[str, NodeSize]:
     }
 
 
-def build_dot(graph: DiagramGraphLike) -> str:
+def build_dot(graph: DiagramGraphLike, rankdir: RankDir = "LR") -> str:
     aliases: dict[str, str] = {}
     group_order: list[str] = []
     side_nodes: list[GraphNode] = []
@@ -197,7 +200,7 @@ def build_dot(graph: DiagramGraphLike) -> str:
     sizes = node_sizes(graph)
     lines = [
         "digraph mirro {",
-        f"  graph [rankdir=LR, nodesep={NODE_SEPARATION_INCHES}, "
+        f"  graph [rankdir={rankdir}, nodesep={NODE_SEPARATION_INCHES}, "
         f"ranksep={RANK_SEPARATION_INCHES}];",
         "  node [fixedsize=true];",
         f'  edge [fontname="Helvetica", fontsize={EDGE_FONT_SIZE}];',
@@ -205,6 +208,7 @@ def build_dot(graph: DiagramGraphLike) -> str:
     for cluster_index, group in enumerate(group_order):
         lines.append(f"  subgraph cluster_{cluster_index} {{")
         lines.append(f"    label={_quote(group)};")
+        lines.append(f"    fontsize={CLUSTER_FONT_SIZE};")
         lines.append(f"    margin={CLUSTER_MARGIN_POINTS};")
         for alias in grouped[group]:
             node = _node_by_alias(graph.nodes, aliases, alias)
@@ -251,6 +255,11 @@ def layout_diagram(
     max_created: int = MAX_CREATED_OBJECTS,
     occupied: Sequence[Box] = (),
 ) -> DiagramLayout:
+    """Turn Graphviz positions into board objects.
+
+    The origin is the centre of the person's view. The diagram is centred there and
+    moves only as far as needed to avoid the occupied boxes.
+    """
     aliases = {node.id: f"n{index}" for index, node in enumerate(graph.nodes)}
     rects = _parse_node_rects(dot_json, node_sizes(graph))
     for node in graph.nodes:
@@ -261,21 +270,24 @@ def layout_diagram(
     for node in graph.nodes:
         if node.group and node.group not in group_order:
             group_order.append(node.group)
+    cluster_rects = _parse_cluster_rects(dot_json)
     group_rects: dict[str, _Rect] = {}
-    for group in group_order:
+    for index, group in enumerate(group_order):
         members = [
             rects[aliases[node.id]] for node in graph.nodes if node.group == group
         ]
-        group_rects[group] = _bounds(members, FRAME_PADDING, FRAME_TOP_PADDING)
+        padded = _bounds(members, FRAME_PADDING, FRAME_TOP_PADDING)
+        cluster = cluster_rects.get(f"cluster_{index}")
+        group_rects[group] = padded if cluster is None else _union(padded, cluster)
 
     all_rects = list(rects.values()) + list(group_rects.values())
     min_x = min(rect.x for rect in all_rects)
     min_y = min(rect.y for rect in all_rects)
     width = max(rect.x + rect.w for rect in all_rects) - min_x
     height = max(rect.y + rect.h for rect in all_rects) - min_y
-    origin_x, origin_y = free_origin(origin_x, origin_y, width, height, occupied)
-    dx = origin_x - min_x
-    dy = origin_y - min_y
+    left, top = view_origin(origin_x, origin_y, width, height, occupied)
+    dx = left - min_x
+    dy = top - min_y
     rects = {key: rect.shifted(dx, dy) for key, rect in rects.items()}
     group_rects = {key: rect.shifted(dx, dy) for key, rect in group_rects.items()}
 
@@ -379,6 +391,36 @@ def _parse_node_rects(
     return rects
 
 
+def _parse_cluster_rects(dot_json: dict[str, Any]) -> dict[str, _Rect]:
+    """Read each frame's box from Graphviz. Skip a cluster without a usable box."""
+    raw_objects = dot_json.get("objects")
+    if not isinstance(raw_objects, list):
+        return {}
+    rects: dict[str, _Rect] = {}
+    for raw in cast(list[Any], raw_objects):
+        if not isinstance(raw, dict):
+            continue
+        item = cast(dict[str, Any], raw)
+        name = item.get("name")
+        bb = item.get("bb")
+        if not isinstance(name, str) or not name.startswith("cluster_"):
+            continue
+        if not isinstance(bb, str):
+            continue
+        try:
+            llx, lly, urx, ury = (float(part) for part in bb.split(","))
+        except ValueError:
+            continue
+        # Graphviz counts y upwards from the bottom. The board counts downwards.
+        rects[name] = _Rect(
+            x=llx * DOT_SCALE,
+            y=-ury * DOT_SCALE,
+            w=(urx - llx) * DOT_SCALE,
+            h=(ury - lly) * DOT_SCALE,
+        )
+    return rects
+
+
 def _parse_pos(value: str) -> tuple[float, float]:
     cleaned = value.removesuffix("!")
     parts = cleaned.split(",")
@@ -395,15 +437,31 @@ def _bounds(rects: Sequence[_Rect], padding: float, top_padding: float) -> _Rect
     return _Rect(min_x, min_y, max_x - min_x, max_y - min_y)
 
 
+def _union(a: _Rect, b: _Rect) -> _Rect:
+    min_x = min(a.x, b.x)
+    min_y = min(a.y, b.y)
+    return _Rect(
+        min_x,
+        min_y,
+        max(a.x + a.w, b.x + b.w) - min_x,
+        max(a.y + a.h, b.y + b.h) - min_y,
+    )
+
+
 def _edge_endpoints(
     source: _Rect, target: _Rect
 ) -> tuple[str, str, tuple[float, float], tuple[float, float]]:
-    if target.cx >= source.cx:
-        source_anchor = "right"
-        target_anchor = "left"
+    """Attach the connector to the two sides that face each other."""
+    dx = target.cx - source.cx
+    dy = target.cy - source.cy
+    if abs(dx) >= abs(dy):
+        source_anchor, target_anchor = (
+            ("right", "left") if dx >= 0 else ("left", "right")
+        )
     else:
-        source_anchor = "left"
-        target_anchor = "right"
+        source_anchor, target_anchor = (
+            ("bottom", "top") if dy >= 0 else ("top", "bottom")
+        )
     return (
         source_anchor,
         target_anchor,
