@@ -100,4 +100,79 @@ describe("outsideView and showObjects", () => {
     expect(outsideView(session, view, ids)).toBe(false);
     vi.useRealTimers();
   });
+
+  describe("with the minimap and the zoom controls", () => {
+    const rect = (left: number, top: number, width: number, height: number) =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+      }) as DOMRect;
+
+    // The canvas is 800 by 600 px. The map and the zoom controls sit in its bottom right corner, as on a wide screen.
+    function withCorners(map = rect(580, 330, 208, 198)) {
+      const live = liveSession();
+      const host = live.session.host.current as HTMLElement;
+      vi.spyOn(host, "getBoundingClientRect").mockReturnValue(
+        rect(0, 0, 800, 600),
+      );
+      const corners = [map, rect(620, 540, 168, 48)];
+      for (const box of corners) {
+        const control = document.createElement("div");
+        control.setAttribute("data-corner-control", "");
+        vi.spyOn(control, "getBoundingClientRect").mockReturnValue(box);
+        host.append(control);
+      }
+      return { ...live, corners };
+    }
+
+    it("counts an object under the minimap as out of view", () => {
+      const { session, add } = withCorners();
+      expect(outsideView(session, camera, [add(600, 400, "under")])).toBe(true);
+      expect(outsideView(session, camera, [add(100, 100, "clear")])).toBe(
+        false,
+      );
+    });
+
+    it("frees the space of a hidden minimap", () => {
+      const { session, add } = withCorners(rect(752, 492, 36, 36));
+      expect(outsideView(session, camera, [add(600, 350, "freed")])).toBe(
+        false,
+      );
+    });
+
+    it("shows a wide result with no object under a corner control", async () => {
+      vi.useFakeTimers();
+      const { session, add, corners } = withCorners();
+      const ids = [
+        add(0, 0, "first"),
+        add(1500, 0, "middle"),
+        add(3000, 300, "last"),
+      ];
+      showObjects(session, ids);
+      await vi.advanceTimersByTimeAsync(2000);
+      const view = session.store.getState().camera;
+      expect(outsideView(session, view, ids)).toBe(false);
+      const last = session.scene.get("last");
+      const screen = {
+        x: ((last?.x ?? 0) - view.x) * view.zoom,
+        y: ((last?.y ?? 0) - view.y) * view.zoom,
+        w: 100 * view.zoom,
+        h: 100 * view.zoom,
+      };
+      for (const box of corners)
+        expect(
+          screen.x < box.right &&
+            box.left < screen.x + screen.w &&
+            screen.y < box.bottom &&
+            box.top < screen.y + screen.h,
+        ).toBe(false);
+      vi.useRealTimers();
+    });
+  });
 });
