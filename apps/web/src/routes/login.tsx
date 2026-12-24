@@ -21,11 +21,11 @@ function LoginPage() {
       heading="Welcome back"
       footer={
         <>
-          You do not have an account?{" "}
+          <span className="block">You do not have an account?</span>
           <Link
             to="/signup"
             search={{ next }}
-            className="text-accent font-bold underline"
+            className="text-accent inline-block font-bold underline"
           >
             Create an account
           </Link>

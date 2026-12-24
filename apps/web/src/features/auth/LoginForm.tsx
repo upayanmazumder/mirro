@@ -4,6 +4,7 @@ import { zLoginBody } from "../../api/gen/zod.gen";
 import { Button } from "../../ui/Button";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
+import { PasswordField } from "../../ui/PasswordField";
 import { TextField } from "../../ui/TextField";
 import { useAuthForm } from "./useAuthForm";
 
@@ -45,10 +46,9 @@ export function LoginForm({ next, demo = false }: LoginFormProps) {
         defaultValue={demo ? DEMO_EDITOR.email : undefined}
         isRequired
       />
-      <TextField
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="current-password"
         defaultValue={demo ? DEMO_EDITOR.password : undefined}
         isRequired
