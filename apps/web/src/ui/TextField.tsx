@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from "react";
 import {
   FieldError,
   Input,
@@ -14,13 +15,34 @@ export const inputClass =
 export type TextFieldProps = AriaTextFieldProps & {
   label: string;
   description?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  /** A control drawn inside the right edge of the input, such as a show button. */
+  trailing?: ReactNode;
 };
 
-export function TextField({ label, description, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  description,
+  inputRef,
+  trailing,
+  ...props
+}: TextFieldProps) {
   return (
     <AriaTextField {...props} className="flex flex-col gap-1.5">
       <Label className="font-bold">{label}</Label>
-      <Input className={`${inputClass} min-h-11`} />
+      {trailing ? (
+        <div className="relative flex">
+          <Input
+            ref={inputRef}
+            className={`${inputClass} min-h-11 w-full pr-12`}
+          />
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1">
+            {trailing}
+          </div>
+        </div>
+      ) : (
+        <Input ref={inputRef} className={`${inputClass} min-h-11`} />
+      )}
       {description ? (
         <Text slot="description" className="text-muted text-sm">
           {description}

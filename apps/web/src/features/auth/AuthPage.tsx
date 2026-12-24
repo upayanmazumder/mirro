@@ -49,7 +49,7 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
             </a>
           </div>
         ) : null}
-        <p>{footer}</p>
+        <p className="text-sm">{footer}</p>
       </main>
       <PaperBoard className="border-line hidden border-l min-[900px]:block">
         <div
