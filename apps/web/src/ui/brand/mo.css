@@ -386,12 +386,16 @@
   display: inline-block;
 }
 
-/* Air streaks trail Mo. They stay hidden unless motion is allowed. */
+/*
+ * Air streaks trail Mo. Mo faces left, so they start just behind the tail
+ * (the tail tip sits at 89% of the width) and drift right, away from Mo.
+ * They stay hidden unless motion is allowed.
+ */
 .mo-flight::before,
 .mo-flight::after {
   content: "";
   position: absolute;
-  right: 100%;
+  left: 94%;
   height: 2px;
   border-radius: 1px;
   background: var(--color-line);
@@ -399,12 +403,12 @@
 }
 
 .mo-flight::before {
-  top: 42%;
+  top: 34%;
   width: 28px;
 }
 
 .mo-flight::after {
-  top: 64%;
+  top: 58%;
   width: 18px;
 }
 
@@ -494,7 +498,7 @@
 
 @keyframes mo-streak {
   0% {
-    transform: translateX(16px);
+    transform: translateX(-16px);
     opacity: 0;
   }
 
@@ -503,7 +507,7 @@
   }
 
   100% {
-    transform: translateX(-40px);
+    transform: translateX(40px);
     opacity: 0;
   }
 }

@@ -1,0 +1,127 @@
+{
+  "nodes": [
+    {
+      "id": "H6XKYF73",
+      "label": "Shopper",
+      "kind": "client",
+      "group": "Client"
+    },
+    {
+      "id": "GTFACNVJ",
+      "label": "Catalog Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "9E7CHRJ0",
+      "label": "Cart Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "XJ35TTFA",
+      "label": "Payment Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "3KVS5036",
+      "label": "External Payment Gateway",
+      "kind": "external",
+      "group": "External"
+    },
+    {
+      "id": "0RW6KACZ",
+      "label": "Order Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "MTHBJB9D",
+      "label": "Orders Database",
+      "kind": "datastore",
+      "group": "Backend"
+    },
+    {
+      "id": "126GQZT1",
+      "label": "Inventory Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "KDGK4ENZ",
+      "label": "Warehouse Management System",
+      "kind": "external",
+      "group": "External"
+    },
+    {
+      "id": "YB3M29QA",
+      "label": "Notification Service",
+      "kind": "service",
+      "group": "Backend"
+    },
+    {
+      "id": "B5ZQF8RT",
+      "label": "Email Provider",
+      "kind": "external",
+      "group": "External"
+    }
+  ],
+  "edges": [
+    {
+      "source": "H6XKYF73",
+      "target": "GTFACNVJ",
+      "label": "browses"
+    },
+    {
+      "source": "H6XKYF73",
+      "target": "9E7CHRJ0",
+      "label": "adds to cart"
+    },
+    {
+      "source": "9E7CHRJ0",
+      "target": "XJ35TTFA",
+      "label": "checkout"
+    },
+    {
+      "source": "XJ35TTFA",
+      "target": "3KVS5036",
+      "label": "authorize"
+    },
+    {
+      "source": "XJ35TTFA",
+      "target": "0RW6KACZ",
+      "label": "create order"
+    },
+    {
+      "source": "0RW6KACZ",
+      "target": "MTHBJB9D",
+      "label": "write"
+    },
+    {
+      "source": "0RW6KACZ",
+      "target": "126GQZT1",
+      "label": "reserve stock"
+    },
+    {
+      "source": "126GQZT1",
+      "target": "KDGK4ENZ",
+      "label": "reserve"
+    },
+    {
+      "source": "0RW6KACZ",
+      "target": "YB3M29QA",
+      "label": "notify"
+    },
+    {
+      "source": "YB3M29QA",
+      "target": "B5ZQF8RT",
+      "label": "send email"
+    },
+    {
+      "source": "B5ZQF8RT",
+      "target": "H6XKYF73",
+      "label": "email"
+    }
+  ]
+}
