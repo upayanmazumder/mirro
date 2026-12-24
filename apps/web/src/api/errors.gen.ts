@@ -95,7 +95,12 @@ export const errors = {
     message: "This user is already a member.",
     wsClose: 0,
   },
-  last_owner: { status: 409, message: "Keep at least one owner.", wsClose: 0 },
+  last_owner: {
+    status: 409,
+    message:
+      "A workspace needs at least one owner. Make another member an owner first.",
+    wsClose: 0,
+  },
   link_not_found: {
     status: 404,
     message: "The share link was not found.",

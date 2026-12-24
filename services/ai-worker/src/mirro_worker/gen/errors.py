@@ -99,7 +99,7 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "last_owner": {
         "status": 409,
-        "message": "Keep at least one owner.",
+        "message": "A workspace needs at least one owner. Make another member an owner first.",
         "ws_close": None,
     },
     "link_not_found": {
