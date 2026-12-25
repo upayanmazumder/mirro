@@ -885,7 +885,8 @@ export const zCompleteGithubSignInQuery = z.object({
 });
 
 export const zCompleteGoogleSignInQuery = z.object({
-  code: z.string(),
+  code: z.optional(z.string()),
+  error: z.optional(z.string()),
   state: z.string(),
 });
 

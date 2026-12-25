@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,6 +37,8 @@ type googleIdentity struct {
 	Name      string
 	Email     string
 	AvatarURL string
+	// EmailAuthoritative is true when Google owns the email address.
+	EmailAuthoritative bool
 }
 
 type googleClaims struct {
@@ -43,6 +46,7 @@ type googleClaims struct {
 	EmailVerified bool   `json:"email_verified"`
 	Name          string `json:"name"`
 	Picture       string `json:"picture"`
+	HostedDomain  string `json:"hd"`
 }
 
 func newGoogleClient(clientID, clientSecret string) *googleClient {
@@ -126,7 +130,20 @@ func (c *googleClient) fetchIdentity(ctx context.Context, redirectURI, code, ver
 	if !claims.EmailVerified || claims.Email == "" {
 		return googleIdentity{}, apperr.OauthEmailUnverified()
 	}
-	return googleIdentity{Subject: idToken.Subject, Name: claims.Name, Email: claims.Email, AvatarURL: claims.Picture}, nil
+	return googleIdentity{
+		Subject:            idToken.Subject,
+		Name:               claims.Name,
+		Email:              claims.Email,
+		AvatarURL:          claims.Picture,
+		EmailAuthoritative: emailAuthoritative(claims),
+	}, nil
+}
+
+// emailAuthoritative follows Google's ID token guide. Google owns a Gmail address and an
+// address in a Workspace domain, which the hd claim names. For any other address, email_verified
+// only says the owner proved it once, and the mailbox may have changed hands since.
+func emailAuthoritative(claims googleClaims) bool {
+	return claims.HostedDomain != "" || strings.HasSuffix(strings.ToLower(claims.Email), "@gmail.com")
 }
 
 func googleProviderError(cause error) *apperr.Error {

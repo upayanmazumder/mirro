@@ -388,8 +388,14 @@ paths:
       parameters:
         - name: code
           in: query
-          required: true
-          description: Google authorization code.
+          required: false
+          description: Google authorization code. Google leaves it out when it returns `error`.
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          description: Google error code, such as `access_denied` when the person denies consent.
           schema:
             type: string
         - name: state

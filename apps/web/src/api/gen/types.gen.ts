@@ -1188,9 +1188,13 @@ export type CompleteGoogleSignInData = {
   path?: never;
   query: {
     /**
-     * Google authorization code.
+     * Google authorization code. Google leaves it out when it returns `error`.
      */
-    code: string;
+    code?: string;
+    /**
+     * Google error code, such as `access_denied` when the person denies consent.
+     */
+    error?: string;
     /**
      * OAuth state value.
      */

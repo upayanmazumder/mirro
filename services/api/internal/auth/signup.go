@@ -85,7 +85,9 @@ func (s *Service) replaySignup(ctx context.Context, tx pgx.Tx, q *db.Queries, em
 	if err != nil {
 		return err
 	}
-	if meta.IdempotencyKey == "" {
+	// An OAuth link removes the password from an account that signup created. A replay
+	// after the link would hand the signup caller a refresh token for the new owner's session.
+	if !user.PasswordHash.Valid || meta.IdempotencyKey == "" {
 		return apperr.EmailTaken()
 	}
 	entry, err := idempotency.Get(ctx, tx, uuidFrom(user.ID), meta.IdempotencyKey)

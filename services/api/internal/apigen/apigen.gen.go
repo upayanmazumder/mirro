@@ -2301,8 +2301,11 @@ type CompleteGithubSignInParams struct {
 
 // CompleteGoogleSignInParams defines parameters for CompleteGoogleSignIn.
 type CompleteGoogleSignInParams struct {
-	// Code Google authorization code.
-	Code string `form:"code" json:"code"`
+	// Code Google authorization code. Google leaves it out when it returns `error`.
+	Code *string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Error Google error code, such as `access_denied` when the person denies consent.
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
 
 	// State OAuth state value.
 	State string `form:"state" json:"state"`
@@ -4264,15 +4267,28 @@ func (siw *ServerInterfaceWrapper) CompleteGoogleSignIn(w http.ResponseWriter, r
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CompleteGoogleSignInParams
 
-	// ------------- Required query parameter "code" -------------
+	// ------------- Optional query parameter "code" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		var requiredError *runtime.RequiredParameterError
 		if errors.As(err, &requiredError) {
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
 		}
 		return
 	}
