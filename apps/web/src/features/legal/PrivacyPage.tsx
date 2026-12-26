@@ -3,7 +3,7 @@ import { useTitle } from "../../lib/useTitle";
 import { Link } from "../../ui/Link";
 
 const CONTACT = "upayanm3@gmail.com";
-const UPDATED = "25 December 2026";
+const UPDATED = "26 December 2026";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -66,7 +66,11 @@ export function PrivacyPage() {
             you closed stay in your browser storage.
           </li>
         </ul>
-        <p>Mirro uses no tracking or advertising cookies.</p>
+        <p>
+          Mirro counts page views with Vercel Web Analytics. It uses no cookies
+          and does not identify you. Mirro uses no tracking or advertising
+          cookies.
+        </p>
       </Part>
 
       <Part title="Mo, the AI helper">
@@ -82,6 +86,7 @@ export function PrivacyPage() {
       <Part title="Who else handles your data">
         <ul className="flex list-disc flex-col gap-2 pl-6">
           <li>Cloudflare carries traffic to Mirro.</li>
+          <li>Vercel hosts the web app and counts page views.</li>
           <li>Groq runs the AI model for Mo requests.</li>
           <li>
             Your browser maker delivers push notifications, if you turn them on.
