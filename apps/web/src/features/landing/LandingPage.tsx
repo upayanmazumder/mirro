@@ -92,15 +92,19 @@ export function LandingPage() {
       <footer className="text-muted mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-8 sm:px-8">
         <a
           href={REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="hover:text-ink rounded-control underline underline-offset-4"
         >
-          Mirro on GitHub
+          Mirro on GitHub <span className="sr-only">(opens in a new tab)</span>
         </a>
         <Link
           to="/privacy"
+          target="_blank"
+          rel="noopener"
           className="hover:text-ink rounded-control underline underline-offset-4"
         >
-          Privacy policy
+          Privacy policy <span className="sr-only">(opens in a new tab)</span>
         </Link>
         <span>Made with Mo</span>
       </footer>

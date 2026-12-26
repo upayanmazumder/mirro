@@ -40,6 +40,21 @@ async function settleConfig() {
 describe("AuthPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("opens the privacy policy in a new tab and keeps sign-in in this one", async () => {
+    stubConfig({ github: true });
+    renderPage();
+    const privacy = await screen.findByRole("link", {
+      name: "Privacy policy (opens in a new tab)",
+    });
+    expect(privacy).toHaveAttribute("href", "/privacy");
+    expect(privacy).toHaveAttribute("target", "_blank");
+    expect(privacy).toHaveAttribute("rel", "noopener");
+    const github = await screen.findByRole("link", {
+      name: "Continue with GitHub",
+    });
+    expect(github).not.toHaveAttribute("target");
+  });
+
   it("shows the or divider and the GitHub mark when GitHub sign-in is on", async () => {
     stubConfig({ github: true });
     const { container } = renderPage();
