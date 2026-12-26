@@ -67,11 +67,14 @@ export function AuthPage({ title, heading, children, footer }: AuthPageProps) {
           </div>
         ) : null}
         <p className="text-sm">{footer}</p>
+        {/* A new tab keeps the half-filled form in this one. */}
         <Link
           to="/privacy"
+          target="_blank"
+          rel="noopener"
           className="text-muted rounded-control self-start text-sm underline underline-offset-4"
         >
-          Privacy policy
+          Privacy policy <span className="sr-only">(opens in a new tab)</span>
         </Link>
       </main>
       <PaperBoard className="border-line hidden border-l min-[900px]:block">
