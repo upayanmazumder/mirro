@@ -4,8 +4,32 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
+import { type ManifestOptions, VitePWA } from "vite-plugin-pwa";
 import { env } from "./env.node.ts";
+import pkg from "./package.json" with { type: "json" };
+
+// Browsers ignore "version", but it records which release the installed app came from.
+// ManifestOptions has no such member, so the type adds it.
+const manifest = {
+  name: "Mirro",
+  short_name: "Mirro",
+  description: "A shared whiteboard with Mo, your AI helper.",
+  version: pkg.version,
+  theme_color: "#F6F3EC",
+  background_color: "#F6F3EC",
+  display: "standalone",
+  start_url: "/",
+  icons: [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    {
+      src: "/icon-maskable-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
+    },
+  ],
+} satisfies Partial<ManifestOptions> & { version: string };
 
 const apiProxy = {
   "/api": env.VITE_API_PROXY,
@@ -25,25 +49,7 @@ export default defineConfig(({ isPreview }) => ({
           // because a waiting worker never took over while a tab stayed open.
           registerType: "prompt",
           injectRegister: false,
-          manifest: {
-            name: "Mirro",
-            short_name: "Mirro",
-            description: "A shared whiteboard with Mo, your AI helper.",
-            theme_color: "#F6F3EC",
-            background_color: "#F6F3EC",
-            display: "standalone",
-            start_url: "/",
-            icons: [
-              { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-              { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-              {
-                src: "/icon-maskable-512.png",
-                sizes: "512x512",
-                type: "image/png",
-                purpose: "maskable",
-              },
-            ],
-          },
+          manifest,
           strategies: "injectManifest",
           srcDir: "src",
           filename: "sw.ts",

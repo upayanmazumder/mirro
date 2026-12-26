@@ -108,6 +108,10 @@ jobs:
               - 'scripts/check-routes.mjs'
               - 'scripts/env*.sh'
               - '.env.example'
+              # make gen writes these files too, so a hand edit must run the generated-file check.
+              - 'docs/reference/configuration.md'
+              - 'docs/reference/errors.md'
+              - 'deploy/helm/mirro/files/*.yaml'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.mise.toml'
