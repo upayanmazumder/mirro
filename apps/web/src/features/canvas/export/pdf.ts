@@ -20,8 +20,12 @@ export async function exportPdf(svg: string, area: Rect): Promise<Blob> {
   const element = new DOMParser().parseFromString(svg, "image/svg+xml")
     .documentElement as unknown as SVGSVGElement;
   // svg2pdf.js reads computed styles, which exist only for elements in the document.
+  // It also skips elements whose computed visibility is hidden, and children inherit that value.
+  // So the SVG stays visible but sits off screen.
   element.style.position = "absolute";
-  element.style.visibility = "hidden";
+  element.style.left = "-100000px";
+  element.style.top = "0";
+  element.setAttribute("aria-hidden", "true");
   document.body.append(element);
   try {
     await svg2pdf(element, pdf, { x: 0, y: 0, width, height });
