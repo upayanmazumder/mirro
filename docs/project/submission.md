@@ -80,7 +80,8 @@ The repository and the three GHCR images are public.
 - A POST without `text` or with an unknown `type` returned 422 `validation_error`. A POST without `Content-Type: application/json` also returned 422.
 - An owner thread that mentioned the editor gave the editor one unread `mention` notification.
 - A new browser profile signed in as `owner@mirro.demo` and opened **Sprint 42 retro**.
-- PNG and SVG exports of **Sprint 42 retro** were correct. The PDF export was a blank page. [PR #316](https://github.com/upayanmazumder/mirro/pull/316) fixes it.
+- PNG and SVG exports of **Sprint 42 retro** were correct. The PDF export was a blank page.
+- After [PR #316](https://github.com/upayanmazumder/mirro/pull/316) deployed, the live PDF export was 14,825 bytes. `pdftotext` read the frame titles and notes.
 - Anonymous GHCR tokens pulled the manifest of each production digest with HTTP 200.
 - `trivy image --scanners secret --image-config-scanners secret` found zero secrets in each production digest.
 
