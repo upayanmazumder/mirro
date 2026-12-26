@@ -2,6 +2,7 @@
 use super::{document, validate};
 use crate::persist::store::StoreError;
 use std::collections::BTreeMap;
+use uuid::Uuid;
 use yrs::{
     Doc, Map, MapRef, Out, ReadTxn, Transact, TransactionMut, Update, WriteTxn,
     updates::decoder::Decode,
@@ -10,6 +11,8 @@ use yrs::{
 /// Outcome of restoring a version.
 pub(crate) struct Outcome {
     pub update: Option<Vec<u8>>,
+    /// Version objects that were malformed and so left out of the restore.
+    pub skipped: usize,
 }
 
 fn get_object(txn: &impl ReadTxn, objects: &MapRef, id: &str) -> Option<MapRef> {
@@ -19,25 +22,46 @@ fn get_object(txn: &impl ReadTxn, objects: &MapRef, id: &str) -> Option<MapRef> 
     }
 }
 
-fn target_objects(state: &[u8]) -> Result<BTreeMap<String, document::DocumentObject>, StoreError> {
+/// Objects of a saved version that pass validation, and how many were left out.
+/// A malformed object is logged and skipped so it cannot block the restore of the others.
+fn target_objects(
+    board: Uuid,
+    state: &[u8],
+) -> Result<(BTreeMap<String, document::DocumentObject>, usize), StoreError> {
     let doc = Doc::new();
     doc.transact_mut()
         .apply_update(Update::decode_v1(state).map_err(anyhow::Error::from)?)
         .map_err(anyhow::Error::from)?;
     let txn = doc.transact();
     let Some(objects) = txn.get_map("objects") else {
-        return Ok(BTreeMap::new());
+        return Ok((BTreeMap::new(), 0));
     };
     let mut targets = BTreeMap::new();
-    for (_, value) in objects.iter(&txn) {
-        let Out::YMap(map) = value else {
-            return Err(StoreError::VersionConflict);
+    let mut skipped = 0;
+    for (key, value) in objects.iter(&txn) {
+        let object = match value {
+            Out::YMap(map) => document::object_json(&map, &txn)
+                .and_then(|json| validate::parse_deleted(&json))
+                .and_then(|object| {
+                    if object.id == key {
+                        Ok(object)
+                    } else {
+                        Err(StoreError::Validation)
+                    }
+                }),
+            _ => Err(StoreError::Validation),
         };
-        let json = document::object_json(&map, &txn)?;
-        let object = validate::parse_deleted(&json)?;
-        targets.insert(object.id.clone(), object);
+        match object {
+            Ok(object) => {
+                targets.insert(object.id.clone(), object);
+            }
+            Err(error) => {
+                skipped += 1;
+                tracing::warn!(%board, object = key, %error, "skipped a malformed object in a saved version");
+            }
+        }
     }
-    Ok(targets)
+    Ok((targets, skipped))
 }
 
 fn wipe_removed(
@@ -74,8 +98,13 @@ fn replace_objects(
 }
 
 /// Replace every board object with the contents of a saved version state.
-pub(crate) fn apply(doc: &Doc, origin: &str, state: &[u8]) -> Result<Outcome, StoreError> {
-    let targets = target_objects(state)?;
+pub(crate) fn apply(
+    doc: &Doc,
+    board: Uuid,
+    origin: &str,
+    state: &[u8],
+) -> Result<Outcome, StoreError> {
+    let (targets, skipped) = target_objects(board, state)?;
     let update = {
         let mut txn = doc.transact_mut_with(origin);
         let objects = txn.get_or_insert_map("objects");
@@ -83,5 +112,5 @@ pub(crate) fn apply(doc: &Doc, origin: &str, state: &[u8]) -> Result<Outcome, St
         let replaced = replace_objects(&mut txn, &objects, &targets);
         (removed || replaced).then(|| txn.encode_update_v1())
     };
-    Ok(Outcome { update })
+    Ok(Outcome { update, skipped })
 }

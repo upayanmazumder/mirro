@@ -38,10 +38,11 @@ SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash
 RETURNING *;
 
 -- name: UpsertSystemUser :one
+-- A system account never signs in, so any credentials on a matching row are removed.
 INSERT INTO users (email, name, is_system)
 VALUES ($1, $2, true)
 ON CONFLICT (email) DO UPDATE
-SET name = EXCLUDED.name, is_system = true
+SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL, google_sub = NULL
 RETURNING *;
 
 -- name: FindWorkspaceByNameAndCreator :one
@@ -71,3 +72,9 @@ RETURNING *;
 INSERT INTO board_members (board_id, user_id, role)
 VALUES ($1, $2, 'owner')
 ON CONFLICT DO NOTHING;
+
+-- name: ListLiveWorkspaceBoardIDs :many
+SELECT id FROM boards WHERE workspace_id = $1 AND deleted_at IS NULL;
+
+-- name: DeleteWorkspace :execrows
+DELETE FROM workspaces WHERE id = $1;

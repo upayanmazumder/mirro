@@ -20,7 +20,9 @@ import { FormError } from "../../ui/FormError";
 import { RoleSelect } from "../../ui/RoleSelect";
 import { Skeleton } from "../../ui/Skeleton";
 import { TextField } from "../../ui/TextField";
+import { useUser } from "../auth/useUser";
 import { workspaceMembersQuery, workspaceQuery } from "./queries";
+import { useLeave } from "./useLeave";
 
 /** Member rows with the size of the loaded ones. */
 export function MembersSkeleton() {
@@ -38,6 +40,12 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const { data: workspace } = useSuspenseQuery(workspaceQuery(workspaceId));
   const members = useSuspenseInfiniteQuery(workspaceMembersQuery(workspaceId));
   const canManage = workspace.capabilities.includes("member.manage");
+  const userId = useUser()?.id;
+  const loaded = members.data.pages.flatMap((page) => page.items);
+  // The server enforces the rule across all pages. The page can only see the loaded ones.
+  const soleOwner =
+    !members.hasNextPage &&
+    loaded.filter((member) => member.role === "owner").length === 1;
   const [error, setError] = useState<string | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({
@@ -50,9 +58,11 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
     onSuccess: refresh,
     onError,
   });
+  const leave = useLeave(workspaceId);
   const remove = useMutation({
     ...mutations.removeWorkspaceMember(),
-    onSuccess: refresh,
+    onSuccess: (_data, { path }) =>
+      path.user_id === userId ? leave() : refresh(),
     onError,
   });
   const path = (userId: string) => ({
@@ -67,9 +77,10 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
       ) : null}
       <FormError message={error} />
       <ul aria-label="Members" className="flex flex-col gap-2">
-        {members.data.pages
-          .flatMap((page) => page.items)
-          .map((member) => (
+        {loaded.map((member) => {
+          const isYou = member.user.id === userId;
+          const lastOwner = isYou && member.role === "owner" && soleOwner;
+          return (
             <li
               key={member.user.id}
               className="rounded-card border-line bg-surface shadow-paper flex flex-wrap items-center gap-3 border p-3"
@@ -77,19 +88,21 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               <Avatar user={member.user} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-bold">{member.user.name}</span>
-                <span className="text-sm">{member.user.email}</span>
+                {member.user.email && (
+                  <span className="text-sm">{member.user.email}</span>
+                )}
               </div>
               <RoleSelect
                 hideLabel
                 className="w-40"
                 label={`Role for ${member.user.name}`}
                 value={member.role}
-                isDisabled={!canManage || setRole.isPending}
+                isDisabled={!canManage || lastOwner || setRole.isPending}
                 onChange={(role) =>
                   setRole.mutate({ path: path(member.user.id), body: { role } })
                 }
               />
-              {canManage ? (
+              {canManage && !lastOwner ? (
                 <Button
                   variant="quiet"
                   isPending={
@@ -98,11 +111,18 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
                   }
                   onPress={() => remove.mutate({ path: path(member.user.id) })}
                 >
-                  Remove {member.user.name}
+                  {isYou ? "Leave workspace" : `Remove ${member.user.name}`}
                 </Button>
               ) : null}
+              {lastOwner ? (
+                <p className="text-muted basis-full text-sm">
+                  You are the only owner. To change your role or leave, make
+                  another member an owner first.
+                </p>
+              ) : null}
             </li>
-          ))}
+          );
+        })}
       </ul>
       {members.hasNextPage ? (
         <Button
@@ -147,14 +167,22 @@ function AddMemberForm({
   return (
     <Form label="Add a member" errors={fieldErrors} onSubmit={submit}>
       <div className="flex flex-wrap items-start gap-3">
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          isRequired
-        />
+        <div className="min-w-56 flex-1">
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            isRequired
+          />
+        </div>
         <RoleSelect label="Role" value={role} onChange={setRole} />
+        {/* The margin equals a field label: one 24px line (text-base, leading 1.5) plus the 6px gap. */}
+        <div className="mt-[1.875rem]">
+          <Button type="submit" variant="primary" isPending={add.isPending}>
+            Add member
+          </Button>
+        </div>
       </div>
       <FormError
         message={
@@ -163,11 +191,6 @@ function AddMemberForm({
             : null
         }
       />
-      <div>
-        <Button type="submit" variant="primary" isPending={add.isPending}>
-          Add member
-        </Button>
-      </div>
     </Form>
   );
 }

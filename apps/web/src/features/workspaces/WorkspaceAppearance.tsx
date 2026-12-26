@@ -57,24 +57,28 @@ export function WorkspaceAppearance({ workspaceId }: { workspaceId: string }) {
 
   return (
     <Form label="Workspace look" errors={errors} onSubmit={submit}>
-      <div className="flex items-center gap-3">
-        <WorkspaceIcon
-          workspace={{ name: workspace.name, icon: icon.trim() || null, color }}
-          size={48}
-        />
-        <p className="text-muted text-sm">
-          This is how the workspace shows in lists and menus.
-        </p>
-      </div>
-      <div className="max-w-sm">
-        <TextField
-          label="Icon (optional)"
-          name="icon"
-          description="One emoji, or leave empty to show initials."
-          autoComplete="off"
-          value={icon}
-          onChange={setIcon}
-        />
+      <div className="flex items-start gap-3">
+        <div className="w-32">
+          <TextField
+            label="Icon (optional)"
+            name="icon"
+            description="One emoji, or empty for initials."
+            autoComplete="off"
+            value={icon}
+            onChange={setIcon}
+          />
+        </div>
+        {/* The margin skips the 30px label and centers the 40px preview on the 44px input. */}
+        <div className="mt-8">
+          <WorkspaceIcon
+            workspace={{
+              name: workspace.name,
+              icon: icon.trim() || null,
+              color,
+            }}
+            size={40}
+          />
+        </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="font-bold">Color</span>

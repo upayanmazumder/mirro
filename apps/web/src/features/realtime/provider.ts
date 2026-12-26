@@ -31,6 +31,9 @@ export type ProviderOptions = {
 /** Close codes after which a new ticket cannot help: no access, or too many read-only writes. */
 const FINAL_CLOSE_CODES = new Set([4403, 4404]);
 
+/** The server ends every socket after a fixed time, so the next ticket checks the session and role again. */
+const RENEW_CLOSE_CODE = 4410;
+
 /**
  * Syncs one board doc and its awareness over y-protocols.
  * It does not use y-websocket, because each connection needs a new ticket in its URL.
@@ -51,6 +54,7 @@ export class MirroProvider {
   private readonly stopNetwork: () => void;
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<(event: RealtimeEvent) => void>();
+  private readonly finalCloseListeners = new Set<() => void>();
 
   constructor(options: ProviderOptions) {
     this.options = options;
@@ -74,6 +78,12 @@ export class MirroProvider {
   onEvent(listener: (event: RealtimeEvent) => void): () => void {
     this.eventListeners.add(listener);
     return () => this.eventListeners.delete(listener);
+  }
+
+  /** Notifies when the server closes with a code that a new ticket cannot fix. */
+  onFinalClose(listener: () => void): () => void {
+    this.finalCloseListeners.add(listener);
+    return () => this.finalCloseListeners.delete(listener);
   }
 
   /** Closes the connection for good, for example after `board.deleted` or on unmount. */
@@ -166,6 +176,13 @@ export class MirroProvider {
     if (this.stopped) return;
     if (FINAL_CLOSE_CODES.has(code)) {
       this.destroy();
+      for (const listener of this.finalCloseListeners) listener();
+      return;
+    }
+    if (code === RENEW_CLOSE_CODE) {
+      // This is routine, not a failure, so it skips the backoff wait.
+      this.attempt = 0;
+      void this.connect();
       return;
     }
     this.scheduleRetry();

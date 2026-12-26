@@ -68,3 +68,29 @@ patch:
       schema:
         type: string
         format: uuid
+delete:
+  operationId: deleteWorkspace
+  summary: Delete a workspace
+  tags:
+    - workspace
+  x-consumers:
+    - web
+  responses:
+    "204":
+      description: Deleted.
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "403":
+      $ref: ../components/responses/Forbidden.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  parameters:
+    - name: workspace_id
+      in: path
+      required: true
+      description: The workspace id.
+      schema:
+        type: string
+        format: uuid

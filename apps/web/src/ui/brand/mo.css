@@ -353,4 +353,161 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;
+  /* Trims the box to the capital letters, so flex centering lines the letters up with the tile. */
+  text-box: trim-both cap alphabetic;
+}
+
+/* Newsreader's line box puts the capitals about 0.135em above the middle, so browsers without text-box shift the word down. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .logo-word {
+    position: relative;
+    top: 0.135em;
+  }
+}
+
+/* The page for a navigation on its way somewhere else. index.html draws it too, so it uses plain classes. */
+.mo-transition {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  padding: 1.5rem;
+}
+
+.mo-transition-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mo-flight {
+  position: relative;
+  display: inline-block;
+}
+
+/*
+ * Air streaks trail Mo. Mo faces left, so they start just behind the tail
+ * (the tail tip sits at 89% of the width) and drift right, away from Mo.
+ * They stay hidden unless motion is allowed.
+ */
+.mo-flight::before,
+.mo-flight::after {
+  content: "";
+  position: absolute;
+  left: 94%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-line);
+  opacity: 0;
+}
+
+.mo-flight::before {
+  top: 34%;
+  width: 28px;
+}
+
+.mo-flight::after {
+  top: 58%;
+  width: 18px;
+}
+
+/* The still frame is a mid-stroke pose, so reduced motion shows Mo flying without moving. */
+.mo-fly .mo-wing-l {
+  transform: rotate(8deg);
+}
+
+.mo-fly .mo-wing-r {
+  transform: rotate(-6deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The front wing leads the beat. The back wing swings less and lags a little for depth. */
+  .mo-fly .mo-wing-l {
+    animation: mo-beat-front 560ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .mo-fly .mo-wing-r {
+    animation: mo-beat-back 560ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    animation-delay: -40ms;
+  }
+
+  .mo-fly .mo-all {
+    animation: mo-beat-lift 560ms ease-in-out infinite;
+  }
+
+  .mo-flight {
+    animation: mo-glide 2.8s ease-in-out infinite;
+  }
+
+  .mo-flight::before,
+  .mo-flight::after {
+    animation: mo-streak 900ms linear infinite;
+  }
+
+  .mo-flight::after {
+    animation-delay: 450ms;
+  }
+}
+
+@keyframes mo-beat-front {
+  0%,
+  100% {
+    transform: rotate(30deg);
+  }
+
+  50% {
+    transform: rotate(-44deg);
+  }
+}
+
+@keyframes mo-beat-back {
+  0%,
+  100% {
+    transform: rotate(-22deg);
+  }
+
+  50% {
+    transform: rotate(34deg);
+  }
+}
+
+/* The body rises after each downstroke. */
+@keyframes mo-beat-lift {
+  0%,
+  100% {
+    transform: translateY(4px);
+  }
+
+  55% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Mo drifts forward and back near the center, so it never leaves the screen. */
+@keyframes mo-glide {
+  0%,
+  100% {
+    transform: translate(-18px, 6px) rotate(-3deg);
+  }
+
+  50% {
+    transform: translate(18px, -8px) rotate(3deg);
+  }
+}
+
+@keyframes mo-streak {
+  0% {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translateX(40px);
+    opacity: 0;
+  }
 }

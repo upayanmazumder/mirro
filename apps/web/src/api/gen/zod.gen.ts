@@ -44,6 +44,7 @@ export const zErrorCode = z.enum([
   "ai_job_retries_exhausted",
   "audio_too_large",
   "unsupported_audio_type",
+  "audio_too_long",
   "rate_limited",
   "invalid_cursor",
   "idempotency_key_mismatch",
@@ -99,6 +100,7 @@ export const zConfig = z.object({
   api_url: z.url(),
   sync_url: z.url(),
   github_enabled: z.boolean(),
+  google_enabled: z.boolean(),
   ai_user_id: z.uuid(),
 });
 
@@ -211,6 +213,23 @@ export const zProfilePatch = z.object({
   avatar_url: z.nullish(z.string().check(z.maxLength(500))),
 });
 
+/**
+ * The look that follows a signed-in person to every device.
+ */
+export const zPreferences = z.object({
+  theme: z.enum(["system", "light", "dark"]),
+  contrast: z.enum(["system", "normal", "more"]),
+  saved: z.boolean(),
+});
+
+/**
+ * The look to save to the account.
+ */
+export const zPreferencesInput = z.object({
+  theme: z.enum(["system", "light", "dark"]),
+  contrast: z.enum(["system", "normal", "more"]),
+});
+
 export const zRole = z.enum(["owner", "editor", "commenter", "viewer"]);
 
 export const zCapability = z.enum([
@@ -256,8 +275,18 @@ export const zWorkspacePatch = z.object({
   ),
 });
 
+/**
+ * A member as other members see them. `email` is null when the caller may not see member emails.
+ */
+export const zMemberUser = z.object({
+  id: z.uuid(),
+  email: z.nullable(z.email()),
+  name: z.string(),
+  avatar_url: z.nullable(z.url().check(z.regex(/^https:\/\//))),
+});
+
 export const zMember = z.object({
-  user: zUser,
+  user: zMemberUser,
   role: zRole,
 });
 
@@ -505,6 +534,29 @@ export const zNotificationList = z.object({
 
 export const zReadNotificationsInput = z.object({
   ids: z.array(z.uuid()).check(z.minLength(1), z.maxLength(200)),
+});
+
+/**
+ * The Web Push settings that a device needs to subscribe.
+ */
+export const zPushConfig = z.object({
+  enabled: z.boolean(),
+  public_key: z.nullable(z.string()),
+});
+
+/**
+ * A browser push subscription, as PushSubscription.toJSON returns it.
+ */
+export const zPushSubscriptionInput = z.object({
+  endpoint: z.url().check(z.maxLength(2048)),
+  keys: z.object({
+    p256dh: z.string().check(z.minLength(1), z.maxLength(128)),
+    auth: z.string().check(z.minLength(1), z.maxLength(64)),
+  }),
+});
+
+export const zPushUnsubscribeInput = z.object({
+  endpoint: z.url().check(z.maxLength(2048)),
 });
 
 export const zAiJobStatus = z.enum([
@@ -832,6 +884,12 @@ export const zCompleteGithubSignInQuery = z.object({
   state: z.string(),
 });
 
+export const zCompleteGoogleSignInQuery = z.object({
+  code: z.optional(z.string()),
+  error: z.optional(z.string()),
+  state: z.string(),
+});
+
 /**
  * Successful response.
  */
@@ -843,6 +901,18 @@ export const zUpdateMeBody = zProfilePatch;
  * Updated profile.
  */
 export const zUpdateMeResponse = zUser;
+
+/**
+ * Your display preferences. A person who never saved any gets the defaults.
+ */
+export const zGetMyPreferencesResponse = zPreferences;
+
+export const zPutMyPreferencesBody = zPreferencesInput;
+
+/**
+ * Saved display preferences.
+ */
+export const zPutMyPreferencesResponse = zPreferences;
 
 export const zListWorkspacesQuery = z.object({
   cursor: z.optional(z.string()),
@@ -865,6 +935,15 @@ export const zCreateWorkspaceHeaders = z.object({
  * Successful response.
  */
 export const zCreateWorkspaceResponse = zWorkspace;
+
+export const zDeleteWorkspacePath = z.object({
+  workspace_id: z.uuid(),
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteWorkspaceResponse = z.void();
 
 export const zGetWorkspacePath = z.object({
   workspace_id: z.uuid(),
@@ -1347,6 +1426,25 @@ export const zReadNotificationsBody = zReadNotificationsInput;
  * No content.
  */
 export const zReadNotificationsResponse = z.void();
+
+/**
+ * Successful response.
+ */
+export const zGetPushConfigResponse = zPushConfig;
+
+export const zSubscribePushBody = zPushSubscriptionInput;
+
+/**
+ * No content.
+ */
+export const zSubscribePushResponse = z.void();
+
+export const zUnsubscribePushBody = zPushUnsubscribeInput;
+
+/**
+ * No content.
+ */
+export const zUnsubscribePushResponse = z.void();
 
 export const zListAiJobsPath = z.object({
   board_id: z.uuid(),

@@ -421,6 +421,7 @@ const (
 	ErrorCodeAiOutputInvalid          ErrorCode = "ai_output_invalid"
 	ErrorCodeAiProviderUnavailable    ErrorCode = "ai_provider_unavailable"
 	ErrorCodeAudioTooLarge            ErrorCode = "audio_too_large"
+	ErrorCodeAudioTooLong             ErrorCode = "audio_too_long"
 	ErrorCodeBoardFull                ErrorCode = "board_full"
 	ErrorCodeBoardNotDeleted          ErrorCode = "board_not_deleted"
 	ErrorCodeBoardNotFound            ErrorCode = "board_not_found"
@@ -481,6 +482,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAiProviderUnavailable:
 		return true
 	case ErrorCodeAudioTooLarge:
+		return true
+	case ErrorCodeAudioTooLong:
 		return true
 	case ErrorCodeBoardFull:
 		return true
@@ -682,6 +685,90 @@ const (
 func (e NotificationCreatedEventType) Valid() bool {
 	switch e {
 	case NotificationCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesContrast.
+const (
+	PreferencesContrastMore   PreferencesContrast = "more"
+	PreferencesContrastNormal PreferencesContrast = "normal"
+	PreferencesContrastSystem PreferencesContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesContrast enum.
+func (e PreferencesContrast) Valid() bool {
+	switch e {
+	case PreferencesContrastMore:
+		return true
+	case PreferencesContrastNormal:
+		return true
+	case PreferencesContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesTheme.
+const (
+	PreferencesThemeDark   PreferencesTheme = "dark"
+	PreferencesThemeLight  PreferencesTheme = "light"
+	PreferencesThemeSystem PreferencesTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesTheme enum.
+func (e PreferencesTheme) Valid() bool {
+	switch e {
+	case PreferencesThemeDark:
+		return true
+	case PreferencesThemeLight:
+		return true
+	case PreferencesThemeSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesInputContrast.
+const (
+	PreferencesInputContrastMore   PreferencesInputContrast = "more"
+	PreferencesInputContrastNormal PreferencesInputContrast = "normal"
+	PreferencesInputContrastSystem PreferencesInputContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputContrast enum.
+func (e PreferencesInputContrast) Valid() bool {
+	switch e {
+	case PreferencesInputContrastMore:
+		return true
+	case PreferencesInputContrastNormal:
+		return true
+	case PreferencesInputContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferencesInputTheme.
+const (
+	PreferencesInputThemeDark   PreferencesInputTheme = "dark"
+	PreferencesInputThemeLight  PreferencesInputTheme = "light"
+	PreferencesInputThemeSystem PreferencesInputTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferencesInputTheme enum.
+func (e PreferencesInputTheme) Valid() bool {
+	switch e {
+	case PreferencesInputThemeDark:
+		return true
+	case PreferencesInputThemeLight:
+		return true
+	case PreferencesInputThemeSystem:
 		return true
 	default:
 		return false
@@ -1534,6 +1621,7 @@ type Config struct {
 	AiUserId      openapi_types.UUID `json:"ai_user_id"`
 	ApiUrl        string             `json:"api_url"`
 	GithubEnabled bool               `json:"github_enabled"`
+	GoogleEnabled bool               `json:"google_enabled"`
 	SyncUrl       string             `json:"sync_url"`
 }
 
@@ -1673,13 +1761,23 @@ type LoginInput struct {
 // Member defines model for Member.
 type Member struct {
 	Role Role `json:"role"`
-	User User `json:"user"`
+
+	// User A member as other members see them. `email` is null when the caller may not see member emails.
+	User MemberUser `json:"user"`
 }
 
 // MemberInput defines model for MemberInput.
 type MemberInput struct {
 	Email openapi_types.Email `json:"email"`
 	Role  Role                `json:"role"`
+}
+
+// MemberUser A member as other members see them. `email` is null when the caller may not see member emails.
+type MemberUser struct {
+	AvatarUrl *string              `json:"avatar_url"`
+	Email     *openapi_types.Email `json:"email"`
+	Id        openapi_types.UUID   `json:"id"`
+	Name      string               `json:"name"`
 }
 
 // MembershipChangedEvent defines model for MembershipChangedEvent.
@@ -1763,11 +1861,72 @@ type PatchObjectInput struct {
 // PathPoints Flat x,y pairs relative to the path position. The number of values must be even.
 type PathPoints = []float64
 
+// Preferences The look that follows a signed-in person to every device.
+type Preferences struct {
+	// Contrast The contrast level. System follows the device setting.
+	Contrast PreferencesContrast `json:"contrast"`
+
+	// Saved True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+	Saved bool `json:"saved"`
+
+	// Theme The color theme. System follows the device setting.
+	Theme PreferencesTheme `json:"theme"`
+}
+
+// PreferencesContrast The contrast level. System follows the device setting.
+type PreferencesContrast string
+
+// PreferencesTheme The color theme. System follows the device setting.
+type PreferencesTheme string
+
+// PreferencesInput The look to save to the account.
+type PreferencesInput struct {
+	// Contrast The contrast level. System follows the device setting.
+	Contrast PreferencesInputContrast `json:"contrast"`
+
+	// Theme The color theme. System follows the device setting.
+	Theme PreferencesInputTheme `json:"theme"`
+}
+
+// PreferencesInputContrast The contrast level. System follows the device setting.
+type PreferencesInputContrast string
+
+// PreferencesInputTheme The color theme. System follows the device setting.
+type PreferencesInputTheme string
+
 // ProfilePatch defines model for ProfilePatch.
 type ProfilePatch struct {
 	// AvatarUrl An HTTPS photo URL, or null to clear the photo.
 	AvatarUrl json.RawMessage `json:"avatar_url"`
 	Name      *string         `json:"name,omitempty"`
+}
+
+// PushConfig The Web Push settings that a device needs to subscribe.
+type PushConfig struct {
+	// Enabled True when the server can send push notifications.
+	Enabled bool `json:"enabled"`
+
+	// PublicKey The VAPID application server key as base64url, or null when push is off.
+	PublicKey *string `json:"public_key"`
+}
+
+// PushSubscriptionInput A browser push subscription, as PushSubscription.toJSON returns it.
+type PushSubscriptionInput struct {
+	// Endpoint The push-service URL. Only known push services over https are accepted.
+	Endpoint string `json:"endpoint"`
+	Keys     struct {
+		// Auth The device's authentication secret as base64url.
+		Auth string `json:"auth"`
+
+		// P256dh The device's P-256 public key as base64url.
+		P256dh string `json:"p256dh"`
+	} `json:"keys"`
+}
+
+// PushUnsubscribeInput defines model for PushUnsubscribeInput.
+type PushUnsubscribeInput struct {
+	// Endpoint The push-service URL of the subscription to remove.
+	Endpoint string `json:"endpoint"`
 }
 
 // Reaction defines model for Reaction.
@@ -2140,6 +2299,18 @@ type CompleteGithubSignInParams struct {
 	State string `form:"state" json:"state"`
 }
 
+// CompleteGoogleSignInParams defines parameters for CompleteGoogleSignIn.
+type CompleteGoogleSignInParams struct {
+	// Code Google authorization code. Google leaves it out when it returns `error`.
+	Code *string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Error Google error code, such as `access_denied` when the person denies consent.
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+
+	// State OAuth state value.
+	State string `form:"state" json:"state"`
+}
+
 // SignupParams defines parameters for Signup.
 type SignupParams struct {
 	// IdempotencyKey UUID per user action. Reuse for retries within 24 hours. Optional for evaluator clients.
@@ -2424,6 +2595,15 @@ type UpdateCommentJSONRequestBody = CommentInput
 
 // UpdateMeJSONRequestBody defines body for UpdateMe for application/json ContentType.
 type UpdateMeJSONRequestBody = ProfilePatch
+
+// PutMyPreferencesJSONRequestBody defines body for PutMyPreferences for application/json ContentType.
+type PutMyPreferencesJSONRequestBody = PreferencesInput
+
+// SubscribePushJSONRequestBody defines body for SubscribePush for application/json ContentType.
+type SubscribePushJSONRequestBody = PushSubscriptionInput
+
+// UnsubscribePushJSONRequestBody defines body for UnsubscribePush for application/json ContentType.
+type UnsubscribePushJSONRequestBody = PushUnsubscribeInput
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody = ReadNotificationsInput
@@ -3737,6 +3917,12 @@ type ServerInterface interface {
 	// StartGithubSignIn Start GitHub sign-in
 	// (GET /api/auth/github/start)
 	StartGithubSignIn(w http.ResponseWriter, r *http.Request)
+	// CompleteGoogleSignIn Complete Google sign-in
+	// (GET /api/auth/google/callback)
+	CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request, params CompleteGoogleSignInParams)
+	// StartGoogleSignIn Start Google sign-in
+	// (GET /api/auth/google/start)
+	StartGoogleSignIn(w http.ResponseWriter, r *http.Request)
 	// Login Sign in with a password
 	// (POST /api/auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -3854,9 +4040,24 @@ type ServerInterface interface {
 	// UpdateMe Update your profile
 	// (PATCH /api/me)
 	UpdateMe(w http.ResponseWriter, r *http.Request)
+	// GetMyPreferences Get your display preferences
+	// (GET /api/me/preferences)
+	GetMyPreferences(w http.ResponseWriter, r *http.Request)
+	// PutMyPreferences Save your display preferences
+	// (PUT /api/me/preferences)
+	PutMyPreferences(w http.ResponseWriter, r *http.Request)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
+	// GetPushConfig Get the Web Push settings
+	// (GET /api/notifications/push)
+	GetPushConfig(w http.ResponseWriter, r *http.Request)
+	// SubscribePush Send notifications to this device
+	// (POST /api/notifications/push/subscriptions)
+	SubscribePush(w http.ResponseWriter, r *http.Request)
+	// UnsubscribePush Stop notifications on this device
+	// (POST /api/notifications/push/unsubscribe)
+	UnsubscribePush(w http.ResponseWriter, r *http.Request)
 	// ReadNotifications Mark notifications as read
 	// (POST /api/notifications/read)
 	ReadNotifications(w http.ResponseWriter, r *http.Request)
@@ -3881,6 +4082,9 @@ type ServerInterface interface {
 	// CreateWorkspace Create a workspace
 	// (POST /api/workspaces)
 	CreateWorkspace(w http.ResponseWriter, r *http.Request, params CreateWorkspaceParams)
+	// DeleteWorkspace Delete a workspace
+	// (DELETE /api/workspaces/{workspace_id})
+	DeleteWorkspace(w http.ResponseWriter, r *http.Request, workspaceId openapi_types.UUID)
 	// GetWorkspace Get a workspace
 	// (GET /api/workspaces/{workspace_id})
 	GetWorkspace(w http.ResponseWriter, r *http.Request, workspaceId openapi_types.UUID)
@@ -4045,6 +4249,79 @@ func (siw *ServerInterfaceWrapper) StartGithubSignIn(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartGithubSignIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteGoogleSignIn operation middleware
+func (siw *ServerInterfaceWrapper) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteGoogleSignInParams
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteGoogleSignIn(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartGoogleSignIn operation middleware
+func (siw *ServerInterfaceWrapper) StartGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartGoogleSignIn(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5501,6 +5778,34 @@ func (siw *ServerInterfaceWrapper) UpdateMe(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetMyPreferences operation middleware
+func (siw *ServerInterfaceWrapper) GetMyPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutMyPreferences operation middleware
+func (siw *ServerInterfaceWrapper) PutMyPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMyPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNotifications operation middleware
 func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *http.Request) {
 
@@ -5564,6 +5869,48 @@ func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPushConfig operation middleware
+func (siw *ServerInterfaceWrapper) GetPushConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPushConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubscribePush operation middleware
+func (siw *ServerInterfaceWrapper) SubscribePush(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubscribePush(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnsubscribePush operation middleware
+func (siw *ServerInterfaceWrapper) UnsubscribePush(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnsubscribePush(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5808,6 +6155,32 @@ func (siw *ServerInterfaceWrapper) CreateWorkspace(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateWorkspace(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspace_id" -------------
+	var workspaceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspace_id", r.PathValue("workspace_id"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteWorkspace(w, r, workspaceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6333,10 +6706,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/start", wrapper.StartGithubSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/github/callback", wrapper.CompleteGithubSignIn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/google/start", wrapper.StartGoogleSignIn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/google/callback", wrapper.CompleteGoogleSignIn)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me", wrapper.GetMe)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/me", wrapper.UpdateMe)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/me/preferences", wrapper.GetMyPreferences)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/me/preferences", wrapper.PutMyPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces", wrapper.ListWorkspaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/workspaces", wrapper.CreateWorkspace)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/workspaces/{workspace_id}", wrapper.DeleteWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces/{workspace_id}", wrapper.GetWorkspace)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/workspaces/{workspace_id}", wrapper.UpdateWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/workspaces/{workspace_id}/members", wrapper.ListWorkspaceMembers)
@@ -6378,6 +6756,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/comments/{comment_id}/reactions/{reaction}", wrapper.AddCommentReaction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/notifications", wrapper.ListNotifications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/notifications/read", wrapper.ReadNotifications)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/notifications/push", wrapper.GetPushConfig)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/notifications/push/subscriptions", wrapper.SubscribePush)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/notifications/push/unsubscribe", wrapper.UnsubscribePush)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/boards/{board_id}/ai-jobs", wrapper.ListAiJobs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/boards/{board_id}/ai-jobs", wrapper.CreateAiJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/ai-jobs/{job_id}", wrapper.GetAiJob)
@@ -6878,6 +7259,163 @@ func (response StartGithubSignIn404JSONResponse) VisitStartGithubSignInResponse(
 type StartGithubSignIn500JSONResponse struct{ InternalJSONResponse }
 
 func (response StartGithubSignIn500JSONResponse) VisitStartGithubSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignInRequestObject struct {
+	Params CompleteGoogleSignInParams
+}
+
+type CompleteGoogleSignInResponseObject interface {
+	VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error
+}
+
+type CompleteGoogleSignIn302ResponseHeaders struct {
+	Location *string
+}
+
+type CompleteGoogleSignIn302Response struct {
+	Headers CompleteGoogleSignIn302ResponseHeaders
+}
+
+func (response CompleteGoogleSignIn302Response) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uri"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type CompleteGoogleSignIn400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CompleteGoogleSignIn400JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CompleteGoogleSignIn404JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response CompleteGoogleSignIn422JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn500JSONResponse struct{ InternalJSONResponse }
+
+func (response CompleteGoogleSignIn500JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGoogleSignIn503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response CompleteGoogleSignIn503JSONResponse) VisitCompleteGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGoogleSignInRequestObject struct {
+}
+
+type StartGoogleSignInResponseObject interface {
+	VisitStartGoogleSignInResponse(w http.ResponseWriter) error
+}
+
+type StartGoogleSignIn302ResponseHeaders struct {
+	Location *string
+}
+
+type StartGoogleSignIn302Response struct {
+	Headers StartGoogleSignIn302ResponseHeaders
+}
+
+func (response StartGoogleSignIn302Response) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uri"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type StartGoogleSignIn404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartGoogleSignIn404JSONResponse) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGoogleSignIn500JSONResponse struct{ InternalJSONResponse }
+
+func (response StartGoogleSignIn500JSONResponse) VisitStartGoogleSignInResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -10767,6 +11305,133 @@ func (response UpdateMe500JSONResponse) VisitUpdateMeResponse(w http.ResponseWri
 	return err
 }
 
+type GetMyPreferencesRequestObject struct {
+}
+
+type GetMyPreferencesResponseObject interface {
+	VisitGetMyPreferencesResponse(w http.ResponseWriter) error
+}
+
+type GetMyPreferences200JSONResponse Preferences
+
+func (response GetMyPreferences200JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMyPreferences401JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyPreferences500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetMyPreferences500JSONResponse) VisitGetMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferencesRequestObject struct {
+	Body *PutMyPreferencesJSONRequestBody
+}
+
+type PutMyPreferencesResponseObject interface {
+	VisitPutMyPreferencesResponse(w http.ResponseWriter) error
+}
+
+type PutMyPreferences200JSONResponse Preferences
+
+func (response PutMyPreferences200JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutMyPreferences401JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response PutMyPreferences413JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response PutMyPreferences422JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMyPreferences500JSONResponse struct{ InternalJSONResponse }
+
+func (response PutMyPreferences500JSONResponse) VisitPutMyPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNotificationsRequestObject struct {
 	Params ListNotificationsParams
 }
@@ -10834,6 +11499,213 @@ func (response ListNotifications422JSONResponse) VisitListNotificationsResponse(
 type ListNotifications500JSONResponse struct{ InternalJSONResponse }
 
 func (response ListNotifications500JSONResponse) VisitListNotificationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPushConfigRequestObject struct {
+}
+
+type GetPushConfigResponseObject interface {
+	VisitGetPushConfigResponse(w http.ResponseWriter) error
+}
+
+type GetPushConfig200JSONResponse PushConfig
+
+func (response GetPushConfig200JSONResponse) VisitGetPushConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPushConfig401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetPushConfig401JSONResponse) VisitGetPushConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPushConfig500JSONResponse struct{ InternalJSONResponse }
+
+func (response GetPushConfig500JSONResponse) VisitGetPushConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubscribePushRequestObject struct {
+	Body *SubscribePushJSONRequestBody
+}
+
+type SubscribePushResponseObject interface {
+	VisitSubscribePushResponse(w http.ResponseWriter) error
+}
+
+type SubscribePush204Response struct {
+}
+
+func (response SubscribePush204Response) VisitSubscribePushResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SubscribePush401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubscribePush401JSONResponse) VisitSubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubscribePush413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response SubscribePush413JSONResponse) VisitSubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubscribePush422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response SubscribePush422JSONResponse) VisitSubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubscribePush500JSONResponse struct{ InternalJSONResponse }
+
+func (response SubscribePush500JSONResponse) VisitSubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubscribePush503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response SubscribePush503JSONResponse) VisitSubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsubscribePushRequestObject struct {
+	Body *UnsubscribePushJSONRequestBody
+}
+
+type UnsubscribePushResponseObject interface {
+	VisitUnsubscribePushResponse(w http.ResponseWriter) error
+}
+
+type UnsubscribePush204Response struct {
+}
+
+func (response UnsubscribePush204Response) VisitUnsubscribePushResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnsubscribePush401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnsubscribePush401JSONResponse) VisitUnsubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsubscribePush413JSONResponse struct{ PayloadTooLargeJSONResponse }
+
+func (response UnsubscribePush413JSONResponse) VisitUnsubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsubscribePush422JSONResponse struct{ UnprocessableJSONResponse }
+
+func (response UnsubscribePush422JSONResponse) VisitUnsubscribePushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnprocessableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnsubscribePush500JSONResponse struct{ InternalJSONResponse }
+
+func (response UnsubscribePush500JSONResponse) VisitUnsubscribePushResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -11486,6 +12358,78 @@ func (response CreateWorkspace422JSONResponse) VisitCreateWorkspaceResponse(w ht
 type CreateWorkspace500JSONResponse struct{ InternalJSONResponse }
 
 func (response CreateWorkspace500JSONResponse) VisitCreateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspaceRequestObject struct {
+	WorkspaceId openapi_types.UUID `json:"workspace_id"`
+}
+
+type DeleteWorkspaceResponseObject interface {
+	VisitDeleteWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type DeleteWorkspace204Response struct {
+}
+
+func (response DeleteWorkspace204Response) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteWorkspace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteWorkspace401JSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteWorkspace403JSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteWorkspace404JSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWorkspace500JSONResponse struct{ InternalJSONResponse }
+
+func (response DeleteWorkspace500JSONResponse) VisitDeleteWorkspaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.InternalJSONResponse); err != nil {
@@ -12387,6 +13331,12 @@ type StrictServerInterface interface {
 	// StartGithubSignIn Start GitHub sign-in
 	// (GET /api/auth/github/start)
 	StartGithubSignIn(ctx context.Context, request StartGithubSignInRequestObject) (StartGithubSignInResponseObject, error)
+	// CompleteGoogleSignIn Complete Google sign-in
+	// (GET /api/auth/google/callback)
+	CompleteGoogleSignIn(ctx context.Context, request CompleteGoogleSignInRequestObject) (CompleteGoogleSignInResponseObject, error)
+	// StartGoogleSignIn Start Google sign-in
+	// (GET /api/auth/google/start)
+	StartGoogleSignIn(ctx context.Context, request StartGoogleSignInRequestObject) (StartGoogleSignInResponseObject, error)
 	// Login Sign in with a password
 	// (POST /api/auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -12504,9 +13454,24 @@ type StrictServerInterface interface {
 	// UpdateMe Update your profile
 	// (PATCH /api/me)
 	UpdateMe(ctx context.Context, request UpdateMeRequestObject) (UpdateMeResponseObject, error)
+	// GetMyPreferences Get your display preferences
+	// (GET /api/me/preferences)
+	GetMyPreferences(ctx context.Context, request GetMyPreferencesRequestObject) (GetMyPreferencesResponseObject, error)
+	// PutMyPreferences Save your display preferences
+	// (PUT /api/me/preferences)
+	PutMyPreferences(ctx context.Context, request PutMyPreferencesRequestObject) (PutMyPreferencesResponseObject, error)
 	// ListNotifications List user notifications
 	// (GET /api/notifications)
 	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
+	// GetPushConfig Get the Web Push settings
+	// (GET /api/notifications/push)
+	GetPushConfig(ctx context.Context, request GetPushConfigRequestObject) (GetPushConfigResponseObject, error)
+	// SubscribePush Send notifications to this device
+	// (POST /api/notifications/push/subscriptions)
+	SubscribePush(ctx context.Context, request SubscribePushRequestObject) (SubscribePushResponseObject, error)
+	// UnsubscribePush Stop notifications on this device
+	// (POST /api/notifications/push/unsubscribe)
+	UnsubscribePush(ctx context.Context, request UnsubscribePushRequestObject) (UnsubscribePushResponseObject, error)
 	// ReadNotifications Mark notifications as read
 	// (POST /api/notifications/read)
 	ReadNotifications(ctx context.Context, request ReadNotificationsRequestObject) (ReadNotificationsResponseObject, error)
@@ -12531,6 +13496,9 @@ type StrictServerInterface interface {
 	// CreateWorkspace Create a workspace
 	// (POST /api/workspaces)
 	CreateWorkspace(ctx context.Context, request CreateWorkspaceRequestObject) (CreateWorkspaceResponseObject, error)
+	// DeleteWorkspace Delete a workspace
+	// (DELETE /api/workspaces/{workspace_id})
+	DeleteWorkspace(ctx context.Context, request DeleteWorkspaceRequestObject) (DeleteWorkspaceResponseObject, error)
 	// GetWorkspace Get a workspace
 	// (GET /api/workspaces/{workspace_id})
 	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
@@ -12720,6 +13688,56 @@ func (sh *strictHandler) StartGithubSignIn(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StartGithubSignInResponseObject); ok {
 		if err := validResponse.VisitStartGithubSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteGoogleSignIn operation middleware
+func (sh *strictHandler) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request, params CompleteGoogleSignInParams) {
+	var request CompleteGoogleSignInRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteGoogleSignIn(ctx, request.(CompleteGoogleSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteGoogleSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteGoogleSignInResponseObject); ok {
+		if err := validResponse.VisitCompleteGoogleSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartGoogleSignIn operation middleware
+func (sh *strictHandler) StartGoogleSignIn(w http.ResponseWriter, r *http.Request) {
+	var request StartGoogleSignInRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartGoogleSignIn(ctx, request.(StartGoogleSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartGoogleSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartGoogleSignInResponseObject); ok {
+		if err := validResponse.VisitStartGoogleSignInResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -13844,6 +14862,61 @@ func (sh *strictHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetMyPreferences operation middleware
+func (sh *strictHandler) GetMyPreferences(w http.ResponseWriter, r *http.Request) {
+	var request GetMyPreferencesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMyPreferences(ctx, request.(GetMyPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMyPreferencesResponseObject); ok {
+		if err := validResponse.VisitGetMyPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMyPreferences operation middleware
+func (sh *strictHandler) PutMyPreferences(w http.ResponseWriter, r *http.Request) {
+	var request PutMyPreferencesRequestObject
+
+	var body PutMyPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutMyPreferences(ctx, request.(PutMyPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMyPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMyPreferencesResponseObject); ok {
+		if err := validResponse.VisitPutMyPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNotifications operation middleware
 func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams) {
 	var request ListNotificationsRequestObject
@@ -13863,6 +14936,92 @@ func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListNotificationsResponseObject); ok {
 		if err := validResponse.VisitListNotificationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPushConfig operation middleware
+func (sh *strictHandler) GetPushConfig(w http.ResponseWriter, r *http.Request) {
+	var request GetPushConfigRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPushConfig(ctx, request.(GetPushConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPushConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPushConfigResponseObject); ok {
+		if err := validResponse.VisitGetPushConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubscribePush operation middleware
+func (sh *strictHandler) SubscribePush(w http.ResponseWriter, r *http.Request) {
+	var request SubscribePushRequestObject
+
+	var body SubscribePushJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubscribePush(ctx, request.(SubscribePushRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubscribePush")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubscribePushResponseObject); ok {
+		if err := validResponse.VisitSubscribePushResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnsubscribePush operation middleware
+func (sh *strictHandler) UnsubscribePush(w http.ResponseWriter, r *http.Request) {
+	var request UnsubscribePushRequestObject
+
+	var body UnsubscribePushJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnsubscribePush(ctx, request.(UnsubscribePushRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnsubscribePush")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnsubscribePushResponseObject); ok {
+		if err := validResponse.VisitUnsubscribePushResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -14094,6 +15253,32 @@ func (sh *strictHandler) CreateWorkspace(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateWorkspaceResponseObject); ok {
 		if err := validResponse.VisitCreateWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteWorkspace operation middleware
+func (sh *strictHandler) DeleteWorkspace(w http.ResponseWriter, r *http.Request, workspaceId openapi_types.UUID) {
+	var request DeleteWorkspaceRequestObject
+
+	request.WorkspaceId = workspaceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteWorkspace(ctx, request.(DeleteWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteWorkspaceResponseObject); ok {
+		if err := validResponse.VisitDeleteWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -14,7 +14,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import { subscribeTheme } from "../../lib/theme";
+import { themeStore } from "../../lib/theme";
 import { throttleRaf } from "../../lib/timing";
 import { Button } from "../../ui/Button";
 import { Tooltip } from "../../ui/Tooltip";
@@ -231,7 +231,7 @@ export function Minimap({ scene, store, host }: MinimapProps) {
     const stopStore = store.subscribe((state, previous) => {
       if (state.camera !== previous.camera) paint();
     });
-    const stopTheme = subscribeTheme(() => {
+    const stopTheme = themeStore.subscribe(() => {
       theme = readTheme(surface);
       paint();
     });
@@ -276,7 +276,10 @@ export function Minimap({ scene, store, host }: MinimapProps) {
 
   if (!shown)
     return (
-      <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 border p-1 @max-[63rem]:bottom-[8.25rem]">
+      <div
+        data-corner-control
+        className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 border p-1 @max-[63rem]:bottom-[8.25rem]"
+      >
         <Tooltip label="Show map" placement="start">
           <Button
             variant="quiet"
@@ -290,7 +293,10 @@ export function Minimap({ scene, store, host }: MinimapProps) {
       </div>
     );
   return (
-    <div className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 overflow-hidden border @max-[63rem]:bottom-[8.25rem]">
+    <div
+      data-corner-control
+      className="rounded-card border-line bg-surface shadow-paper absolute end-3 bottom-[4.5rem] z-10 overflow-hidden border @max-[63rem]:bottom-[8.25rem]"
+    >
       <p id={help} hidden>
         Click or drag on the map to move the view there. Press the arrow keys to
         move the view. Hold Shift to move it farther.

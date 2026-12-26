@@ -1,4 +1,7 @@
 @import "tailwindcss";
+
+/* Phones and tablets without a trackpad. Laptops with touch screens hover, so they do not match. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
 @plugin "tailwindcss-react-aria-components";
 
 /* Static, so the canvas can read --color-dot and --color-line even when no class uses them. */
@@ -155,21 +158,30 @@
     text-wrap: balance;
   }
 
+  /* Tailwind's preflight resets buttons to the arrow cursor. Enabled controls get the pointer back. Disabled ones keep the arrow. */
+  :where(
+    button,
+    summary,
+    select,
+    a[href],
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    label:has(input[type="checkbox"], input[type="radio"])
+  ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+
   :focus-visible,
   [data-focus-visible] {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-  }
-
-  .app-shell {
-    display: grid;
-    min-height: 100dvh;
-    place-items: center;
-  }
-
-  .app-shell-name {
-    font-family: var(--font-heading);
-    font-size: var(--text-2xl);
   }
 }
 

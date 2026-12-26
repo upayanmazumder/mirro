@@ -9,7 +9,8 @@ import {
 } from "react";
 import type * as Y from "yjs";
 import { useStore } from "zustand";
-import { subscribeTheme } from "../../lib/theme";
+import { useTouchFirst } from "../../lib/keys";
+import { themeStore } from "../../lib/theme";
 import { debounce } from "../../lib/timing";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import { watchRemoteChanges } from "./announcer";
@@ -90,6 +91,13 @@ const MAP_QUERY = "(min-width: 1024px)";
 /** The selection toolbar needs room beside the dock, so phones go without it. */
 const TABLET_QUERY = "(min-width: 768px)";
 
+/** Read by screen readers when the canvas takes focus. Every gesture here is in input.ts and touch.ts. */
+const TOUCH_HELP =
+  "Tap the sticky note tool, then tap the board to add a note. Tap an object to select it. Drag it to move it. Drag with two fingers to move around the board, or pinch to zoom. Press and hold for more actions.";
+
+const KEY_HELP =
+  "Press S for a sticky note, then press Enter to add it in the middle of the view. Use the Objects panel to find objects. Press Enter on an object there to show it here. Press the arrow keys to move the selected object 8 pixels. Hold Shift to move it 1 pixel. Press Enter to edit its text. Press Delete to remove it. Press Control C to copy it and Control V to paste. Press Control A to select everything. Press Shift F10 for more actions. Press Control Z to undo and Control Shift Z to redo. Press Escape to clear the selection.";
+
 /**
  * The board canvas: a base canvas for objects, an overlay canvas for handles and previews,
  * and a DOM layer for the text editor and any layer that the caller adds.
@@ -138,6 +146,7 @@ export function BoardCanvas({
     at: Point;
     object: BoardObject;
   } | null>(null);
+  const touchFirst = useTouchFirst();
   const hasMap = useMediaQuery(MAP_QUERY);
   // Phones have no room for the floating toolbar. A long press opens the same actions as a menu.
   const isPhone = !useMediaQuery(TABLET_QUERY);
@@ -193,7 +202,7 @@ export function BoardCanvas({
       renderer.setHighlight(ids, until),
     );
     // The CSS variables change with the theme, so the canvas reads them again.
-    const stopTheme = subscribeTheme(() =>
+    const stopTheme = themeStore.subscribe(() =>
       renderer.setTheme(readTheme(element)),
     );
     const save = debounce(300, saveCamera);
@@ -312,14 +321,7 @@ export function BoardCanvas({
       className="bg-paper @container relative min-w-0 flex-1 touch-none overflow-hidden outline-offset-[-2px] select-none"
     >
       <p id={help} hidden>
-        Press S for a sticky note, then press Enter to add it in the middle of
-        the view. Use the Objects panel to find objects. Press Enter on an
-        object there to show it here. Press the arrow keys to move the selected
-        object 8 pixels. Hold Shift to move it 1 pixel. Press Enter to edit its
-        text. Press Delete to remove it. Press Control C to copy it and Control
-        V to paste. Press Control A to select everything. Press Shift F10 for
-        more actions. Press Control Z to undo and Control Shift Z to redo. Press
-        Escape to clear the selection.
+        {touchFirst ? TOUCH_HELP : KEY_HELP}
       </p>
       <p role="status" className="sr-only">
         {message}

@@ -27,12 +27,8 @@ actionlint = "1.7.12"
 "github:bnjbvr/cargo-machete" = "0.10.1"
 osv-scanner = "2.8.0"
 trivy = "0.77.0"
+crane = "0.22.1"
 
 [tasks."helm-plugins"]
 description = "Install the pinned helm-unittest plugin"
-run = """
-if ! helm plugin list 2>/dev/null | grep -qE '^unittest[[:space:]]+1\\.3\\.0'; then
-  helm plugin uninstall unittest >/dev/null 2>&1 || true
-  helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0 --verify=false
-fi
-"""
+run = "scripts/helm-plugins.sh"

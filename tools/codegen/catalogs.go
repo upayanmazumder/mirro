@@ -14,8 +14,9 @@ func generateConfig() error {
 	}
 	env, helm := "", "# "+generated+"\n"
 	generators := "# " + generated + "\nmirro_env_generator() {\n  case \"$1\" in\n"
-	docs := "# Configuration\n\nThis page lists runtime variables and their defaults.\nChange `catalog/config.yaml` and run `make gen`.\nProduction secrets stay in the cluster repository.\n\nThe chart merges `values*.yaml` config overrides over generated defaults.\nIt reads secrets from the existing Secret named by `secrets.existingSecret`.\nIt does not render secret values.\nBase64-encode PEM keys on one line before setting them.\n\n| Variable | Services | Secret | Development default | Production default | Purpose |\n| --- | --- | --- | --- | --- | --- |\n"
+	docs := "# Configuration\n\nThis page lists runtime variables and their defaults.\nChange `catalog/config.yaml` and run `make gen`.\nProduction secrets stay in the cluster repository.\n\nThe chart merges `values*.yaml` config overrides over generated defaults.\nIt reads secrets from the existing Secret named by `secrets.existingSecret`.\nIt does not render secret values.\nEach workload reads only the secrets whose Services column names its service.\nBase64-encode PEM keys on one line before setting them.\n\n| Variable | Services | Secret | Development default | Production default | Purpose |\n| --- | --- | --- | --- | --- | --- |\n"
 	seen := make(map[string]bool)
+	secretKeys := map[string][]string{}
 	previousServices := ""
 	for _, entry := range catalog.Config {
 		if seen[entry.Name] || len(entry.Services) == 0 || strings.ContainsAny(entry.Dev+entry.Prod, "\r\n") {
@@ -24,7 +25,7 @@ func generateConfig() error {
 		seen[entry.Name] = true
 		switch entry.Generate {
 		case "":
-		case "random32", "ed25519_b64":
+		case "random32", "ed25519_b64", "p256_b64":
 			if !entry.Secret {
 				return fmt.Errorf("non-secret generator: %s", entry.Name)
 			}
@@ -40,17 +41,39 @@ func generateConfig() error {
 		previousServices = services
 		if !entry.Secret {
 			helm += fmt.Sprintf("%s: %q\n", entry.Name, entry.Dev)
+		} else {
+			for _, service := range entry.Services {
+				secretKeys[service] = append(secretKeys[service], entry.Name)
+			}
 		}
 		docs += fmt.Sprintf("| `%s` | %s | %t | `%s` | `%s` | %s |\n", entry.Name, services, entry.Secret, entry.Dev, entry.Prod, entry.Description)
 	}
 	docs += "\n## Provider validation\n\n- `google` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_API_KEY`.\n- `openai-compatible` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_BASE_URL`.\n- `fixture` needs no provider credentials.\n- Production selects a stable Flash model only after checking the provider model list.\n\n## Related\n\n- [Local development](../guides/local-development.md)\n- [Deployment](../guides/deployment.md)\n"
 	generators += "  esac\n}\n"
-	for path, content := range map[string]string{".env.example": env, "scripts/env.gen.sh": generators, "deploy/helm/mirro/files/config-defaults.yaml": helm, "docs/reference/configuration.md": docs} {
+	for path, content := range map[string]string{".env.example": env, "scripts/env.gen.sh": generators, "deploy/helm/mirro/files/config-defaults.yaml": helm, "deploy/helm/mirro/files/secret-keys.yaml": secretKeysYAML(secretKeys), "docs/reference/configuration.md": docs} {
 		if err := write(path, content); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// secretKeysYAML lists the secret variables of each service, so the chart gives every
+// workload only the secrets that the catalog assigns to it.
+func secretKeysYAML(keys map[string][]string) string {
+	services := make([]string, 0, len(keys))
+	for service := range keys {
+		services = append(services, service)
+	}
+	slices.Sort(services)
+	out := "# " + generated + "\n"
+	for _, service := range services {
+		out += service + ":\n"
+		for _, name := range keys[service] {
+			out += "  - " + name + "\n"
+		}
+	}
+	return out
 }
 
 func generateCapabilities() error {

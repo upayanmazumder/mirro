@@ -73,6 +73,7 @@ export function VoiceRecorder({
   }
 
   async function start() {
+    if (send.isPending) return;
     setProblem(null);
     send.reset();
     const type = pickMimeType((value) => MediaRecorder.isTypeSupported(value));
@@ -113,6 +114,7 @@ export function VoiceRecorder({
 
   return (
     <div className="flex flex-col gap-2">
+      <h3 className="font-bold">Record your ideas</h3>
       {isRecording ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onPress={() => finish(true)}>

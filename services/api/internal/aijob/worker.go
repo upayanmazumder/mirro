@@ -78,6 +78,15 @@ func (h *WorkerHandler) FailAiJob(ctx context.Context, r internalapigen.FailAiJo
 	return internalapigen.FailAiJob200JSONResponse(internalJob(job)), nil
 }
 
+// internalReactions never returns nil. The contract requires an array and a nil slice encodes as null.
+func internalReactions(reactions []apigen.CommentReaction) []internalapigen.CommentReaction {
+	result := make([]internalapigen.CommentReaction, len(reactions))
+	for i, reaction := range reactions {
+		result[i] = internalapigen.CommentReaction{Count: reaction.Count, Mine: reaction.Mine, Reaction: internalapigen.Reaction(reaction.Reaction)}
+	}
+	return result
+}
+
 func (h *WorkerHandler) CreateInternalThread(ctx context.Context, r internalapigen.CreateInternalThreadRequestObject) (internalapigen.CreateInternalThreadResponseObject, error) {
 	if r.Body == nil {
 		return nil, apperr.ValidationError()
@@ -93,6 +102,7 @@ func (h *WorkerHandler) CreateInternalThread(ctx context.Context, r internalapig
 			Author: internalapigen.CommentAuthor(comment.Author),
 			Body:   comment.Body, Mentions: comment.Mentions, CreatedAt: comment.CreatedAt,
 			EditedAt: comment.EditedAt, DeletedAt: comment.DeletedAt,
+			Reactions: internalReactions(comment.Reactions),
 		}
 	}
 	return internalapigen.CreateInternalThread201JSONResponse{

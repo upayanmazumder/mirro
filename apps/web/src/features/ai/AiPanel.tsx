@@ -13,18 +13,23 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button as AriaButton } from "react-aria-components";
 import {
   issueFieldErrors,
   toUserMessage,
   type FieldErrors,
 } from "../../api/errors";
-import type { AiJob, AiJobInput } from "../../api/gen";
-import {
-  listAiJobsOptions,
-  listAiJobsQueryKey,
-} from "../../api/gen/@tanstack/react-query.gen";
+import type { AiJobInput } from "../../api/gen";
+import { listAiJobsQueryKey } from "../../api/gen/@tanstack/react-query.gen";
 import { zCreateAiJobBody } from "../../api/gen/zod.gen";
 import { AI_JOB_CREATE, mutations } from "../../api/mutations";
 import { Button } from "../../ui/Button";
@@ -32,8 +37,9 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
 import { TextField } from "../../ui/TextField";
-import { SkeletonRows } from "../../ui/Skeleton";
+import { Skeleton, SkeletonRows } from "../../ui/Skeleton";
 import { JobCard } from "./JobCard";
+import { cachedJob, recentJobsOptions, useDiagramJob } from "./useDiagramJob";
 
 // The recorder loads only when the AI tab shows.
 const VoiceRecorder = lazy(() =>
@@ -61,12 +67,15 @@ function ActionRow({
   title,
   help,
   isDisabled,
+  isPending,
   onPress,
 }: {
   icon: LucideIcon;
   title: string;
   help: ReactNode;
   isDisabled: boolean;
+  /** True while the request for this action is on its way. Presses do nothing then. */
+  isPending: boolean;
   onPress: () => void;
 }) {
   const helpId = useId();
@@ -76,8 +85,9 @@ function ActionRow({
         aria-label={title}
         aria-describedby={helpId}
         isDisabled={isDisabled}
+        isPending={isPending}
         onPress={onPress}
-        className={`${ROW} hovered:bg-paper pressed:scale-[.99] w-full text-start transition-[transform,background-color] duration-(--dur-fast) disabled:opacity-60`}
+        className={`${ROW} hovered:bg-paper pressed:scale-[.99] pending:opacity-60 w-full text-start transition-[transform,background-color] duration-(--dur-fast) disabled:opacity-60`}
       >
         <RowIcon icon={icon} />
         <span className="flex flex-col gap-0.5">
@@ -91,6 +101,18 @@ function ActionRow({
   );
 }
 
+/** The shape of the voice card while its code loads, so the card does not shift. */
+function VoiceSkeleton() {
+  return (
+    <div role="status" className="flex flex-col gap-2">
+      <span className="sr-only">Loading voice notes.</span>
+      <Skeleton className="rounded-control h-5 w-36" />
+      <Skeleton className="rounded-control h-10 w-48" />
+      <Skeleton className="rounded-control h-4 w-full" />
+    </div>
+  );
+}
+
 interface AiPanelProps {
   boardId: string;
   userId: string;
@@ -100,8 +122,6 @@ interface AiPanelProps {
   selection: readonly string[];
   /** Where a new diagram goes: the middle of the visible part of the board. */
   origin: () => Point;
-  /** Runs once when a job that this user started succeeds. */
-  onApplied: (job: AiJob) => void;
 }
 
 export function AiPanel({
@@ -111,30 +131,55 @@ export function AiPanel({
   canRevert,
   selection,
   origin,
-  onApplied,
 }: AiPanelProps) {
   const queryClient = useQueryClient();
   const path = { board_id: boardId };
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const jobs = useQuery(
-    listAiJobsOptions({ path, query: { sort: "-created_at", limit: 20 } }),
-  );
+  const [prompt, setPrompt] = useState("");
+  const diagram = useDiagramJob(boardId, userId);
+  const jobs = useQuery(recentJobsOptions(boardId));
   const create = useMutation({
     ...mutations.createAiJob(),
+    // The mutation stays pending until the list has the new job, so the loader has no gap.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: listAiJobsQueryKey({ path }) }),
     onError: (error) => setFieldErrors(error.fieldErrors),
   });
+  // A ref closes the gap before React renders the pending state, so a double press sends one request.
+  const sending = useRef(new Set<AiJobInput["kind"]>());
+  const pendingKind = create.isPending ? create.variables.body.kind : undefined;
 
   function run(input: AiJobInput) {
+    if (sending.current.has(input.kind)) return;
+    if (input.kind === "diagram" && diagram.busy) return;
     const parsed = zCreateAiJobBody.safeParse(input);
     if (!parsed.success) {
       setFieldErrors(issueFieldErrors(parsed.error.issues));
       return;
     }
     setFieldErrors({});
-    create.mutate({ path, body: parsed.data });
+    sending.current.add(input.kind);
+    create.mutate(
+      { path, body: parsed.data },
+      { onSettled: () => sending.current.delete(input.kind) },
+    );
   }
+
+  // The prompt clears when the diagram this panel watched succeeds. It stays after a failure, so the user can try again.
+  const watched = useRef<string | null>(null);
+  const diagramId = diagram.job?.id;
+  const diagramBusy = diagram.busy;
+  useEffect(() => {
+    if (diagramId !== undefined) {
+      watched.current = diagramId;
+      return;
+    }
+    if (diagramBusy || watched.current === null) return;
+    const id = watched.current;
+    watched.current = null;
+    if (cachedJob(queryClient, boardId, id)?.status === "succeeded")
+      setPrompt("");
+  }, [boardId, diagramBusy, diagramId, queryClient]);
 
   const clusterReady = selection.length >= MIN_CLUSTER;
   // The list is empty before the first request shows up, so "Nothing yet" waits until no request is on its way.
@@ -160,6 +205,7 @@ export function AiPanel({
                 : `Select ${MIN_CLUSTER} or more notes first.`
             }
             isDisabled={!canRun || !clusterReady}
+            isPending={pendingKind === "cluster"}
             onPress={() => run({ kind: "cluster", object_ids: [...selection] })}
           />
           <li className={ROW}>
@@ -180,7 +226,10 @@ export function AiPanel({
                   label="Diagram prompt"
                   name="prompt"
                   description="Describe the steps or parts to draw."
+                  value={prompt}
+                  onChange={setPrompt}
                   isDisabled={!canRun}
+                  isReadOnly={diagram.busy}
                   isRequired
                 />
                 <Button
@@ -188,9 +237,15 @@ export function AiPanel({
                   size="sm"
                   className="self-start"
                   isDisabled={!canRun}
+                  isPending={diagram.busy}
                 >
                   Draw a diagram
                 </Button>
+                {diagram.busy ? (
+                  <p className="text-muted text-sm">
+                    Mo is drawing your diagram. {diagram.stage}.
+                  </p>
+                ) : null}
               </Form>
             </div>
           </li>
@@ -199,6 +254,7 @@ export function AiPanel({
             title="Summarize board"
             help="Writes the main points as a note."
             isDisabled={!canRun}
+            isPending={pendingKind === "summary"}
             onPress={() => run({ kind: "summary", scope: "board" })}
           />
           <ActionRow
@@ -206,12 +262,13 @@ export function AiPanel({
             title="Critique design"
             help="Leaves comments on weak spots."
             isDisabled={!canRun}
+            isPending={pendingKind === "critique"}
             onPress={() => run({ kind: "critique", scope: "board" })}
           />
           <li className={ROW}>
             <RowIcon icon={Mic} />
             <div className="min-w-0 flex-1">
-              <Suspense fallback={null}>
+              <Suspense fallback={<VoiceSkeleton />}>
                 <VoiceRecorder
                   boardId={boardId}
                   isDisabled={!canRun}
@@ -246,13 +303,7 @@ export function AiPanel({
         ) : (
           <ul aria-labelledby="ai-jobs" className="flex flex-col gap-2">
             {jobs.data?.items.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                userId={userId}
-                canRevert={canRevert}
-                onApplied={onApplied}
-              />
+              <JobCard key={job.id} job={job} canRevert={canRevert} />
             ))}
           </ul>
         )}

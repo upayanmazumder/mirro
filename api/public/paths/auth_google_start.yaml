@@ -1,0 +1,21 @@
+get:
+  operationId: startGoogleSignIn
+  summary: Start Google sign-in
+  tags:
+    - oauth
+  x-consumers:
+    - browser
+  responses:
+    "302":
+      description: Successful response.
+      headers:
+        Location:
+          description: Redirect destination.
+          schema:
+            type: string
+            format: uri
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+  security: []

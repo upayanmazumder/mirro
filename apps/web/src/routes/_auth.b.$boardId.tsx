@@ -8,6 +8,8 @@ import { configQuery } from "../api/client";
 import type { AiJob } from "../api/gen";
 import { AiPanel } from "../features/ai/AiPanel";
 import { AiResultBar } from "../features/ai/AiResultBar";
+import { DiagramStatus } from "../features/ai/DiagramStatus";
+import { useFinishedJobs } from "../features/ai/useFinishedJobs";
 import {
   aiResult,
   createdObjectIds,
@@ -15,6 +17,7 @@ import {
 } from "../features/ai/result";
 import { BoardShell } from "../features/boards/BoardShell";
 import { boardMembersQuery, boardQuery } from "../features/boards/queries";
+import { useBoardGone } from "../features/boards/useBoardGone";
 import {
   applyAiJob,
   outsideView,
@@ -33,7 +36,7 @@ import {
   useCanvasSession,
   type CanvasSession,
 } from "../features/canvas/session";
-import { toolIcons } from "../features/canvas/ToolDock";
+import { ToolSheet, toolIcons } from "../features/canvas/ToolDock";
 import { TOOLS } from "../features/canvas/tools";
 import { usePaletteActions } from "../features/palette/PaletteProvider";
 import { FollowBanner } from "../features/presence/FollowBanner";
@@ -70,6 +73,7 @@ function BoardPage() {
   useTitle(board.name);
   // The route opens the realtime doc, so the canvas and the Objects panel share one session on it.
   const realtime = useBoardRealtime(boardId);
+  useBoardGone(boardId, realtime);
   const everSynced = useEverSynced(realtime);
   const session = useCanvasSession(boardId, realtime?.doc);
   const members = useInfiniteQuery(boardMembersQuery(boardId));
@@ -102,6 +106,8 @@ function BoardPage() {
       },
     );
   };
+  // The page applies a finished job, so the result shows with the AI panel closed.
+  useFinishedJobs(boardId, user.id, onApplied);
   const canEdit = board.capabilities.includes("board.edit");
   usePaletteActions([
     {
@@ -140,7 +146,13 @@ function BoardPage() {
           dockEnd={dockEnd}
           votes={votes}
           dockActions={<SessionDock doc={open.doc} userId={user.id} />}
-          dockMore={<SessionMore doc={open.doc} userId={user.id} />}
+          dockMore={
+            <SessionMore
+              doc={open.doc}
+              userId={user.id}
+              tools={(close) => <ToolSheet session={session} onPick={close} />}
+            />
+          }
           reserve={reserve}
           react={(ids) => (
             <ReactButton doc={open.doc} userId={user.id} ids={ids} />
@@ -171,6 +183,7 @@ function BoardPage() {
                 onView={onView}
                 onStop={onStop}
               />
+              <DiagramStatus boardId={boardId} userId={user.id} />
               {result === null ? null : (
                 <BoardResultBar
                   key={result.jobId}
@@ -213,14 +226,7 @@ function BoardPage() {
       objects={
         <ObjectsPanel session={session} synced={everSynced} votes={votes} />
       }
-      ai={
-        <BoardAi
-          boardId={boardId}
-          userId={user.id}
-          session={session}
-          onApplied={onApplied}
-        />
-      }
+      ai={<BoardAi boardId={boardId} userId={user.id} session={session} />}
     />
   );
 }
@@ -253,10 +259,9 @@ interface BoardAiProps {
   boardId: string;
   userId: string;
   session: CanvasSession;
-  onApplied: (job: AiJob) => void;
 }
 
-function BoardAi({ boardId, userId, session, onApplied }: BoardAiProps) {
+function BoardAi({ boardId, userId, session }: BoardAiProps) {
   const { data: board } = useSuspenseQuery(boardQuery(boardId));
   const selection = useStore(session.store, (state) => state.selection);
   return (
@@ -267,7 +272,6 @@ function BoardAi({ boardId, userId, session, onApplied }: BoardAiProps) {
       canRevert={board.capabilities.includes("ai.revert")}
       selection={selection}
       origin={() => visibleCenter(session)}
-      onApplied={onApplied}
     />
   );
 }

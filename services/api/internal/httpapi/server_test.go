@@ -44,6 +44,14 @@ func (stubAuth) UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.
 	return nil, pendingFeature{}
 }
 
+func (stubAuth) GetMyPreferences(context.Context, apigen.GetMyPreferencesRequestObject) (apigen.GetMyPreferencesResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) PutMyPreferences(context.Context, apigen.PutMyPreferencesRequestObject) (apigen.PutMyPreferencesResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
 func (stubAuth) Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error) {
 	return nil, pendingFeature{}
 }
@@ -53,6 +61,14 @@ func (stubAuth) StartGithubSignIn(context.Context, apigen.StartGithubSignInReque
 }
 
 func (stubAuth) CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) StartGoogleSignIn(context.Context, apigen.StartGoogleSignInRequestObject) (apigen.StartGoogleSignInResponseObject, error) {
+	return nil, pendingFeature{}
+}
+
+func (stubAuth) CompleteGoogleSignIn(context.Context, apigen.CompleteGoogleSignInRequestObject) (apigen.CompleteGoogleSignInResponseObject, error) {
 	return nil, pendingFeature{}
 }
 
@@ -187,11 +203,12 @@ func TestConfig(t *testing.T) {
 		APIURL        string `json:"api_url"`
 		SyncURL       string `json:"sync_url"`
 		GithubEnabled bool   `json:"github_enabled"`
+		GoogleEnabled bool   `json:"google_enabled"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.APIURL != "https://api.mirro.example" || body.SyncURL != "ws://localhost:8090" || body.GithubEnabled {
+	if body.APIURL != "https://api.mirro.example" || body.SyncURL != "ws://localhost:8090" || body.GithubEnabled || body.GoogleEnabled {
 		t.Fatalf("config: %+v", body)
 	}
 }

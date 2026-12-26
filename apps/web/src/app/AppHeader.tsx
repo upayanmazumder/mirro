@@ -35,30 +35,30 @@ export function AppHeader() {
           aria-label="Mirro home"
           className="rounded-control focus-visible:ring-accent flex shrink-0 items-center p-1 outline-none focus-visible:ring-2"
         >
-          <span className="sm:hidden">
+          <span className="flex sm:hidden">
             <Logo size={28} />
           </span>
-          <span className="hidden sm:inline">
+          <span className="hidden sm:flex">
             <Logo size={28} wordmark />
           </span>
         </Link>
         <WorkspaceSwitcher currentId={workspaceId} />
       </nav>
-      <Button
-        variant="secondary"
-        aria-keyshortcuts={MOD === "⌘" ? "Meta+K" : "Control+K"}
-        onPress={() => setOpen(true)}
-        className="text-muted max-sm:size-10 max-sm:border-0 max-sm:px-0 sm:w-64 sm:justify-start sm:font-normal"
-      >
-        <Search aria-hidden size={18} />
-        {/* Phones show only the icon. The word stays for screen readers, so the name matches on every screen. */}
-        <span className="max-sm:sr-only">Search</span>
-        <span aria-hidden className="ms-auto flex gap-1 max-sm:hidden">
-          <Kbd>{MOD}</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </Button>
-      <div className="flex shrink-0 items-center justify-end gap-1 sm:flex-1 sm:gap-2">
+      <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+        <Button
+          variant="secondary"
+          aria-keyshortcuts={MOD === "⌘" ? "Meta+K" : "Control+K"}
+          onPress={() => setOpen(true)}
+          className="text-muted max-sm:size-10 max-sm:border-0 max-sm:px-0 sm:w-56 sm:justify-start sm:font-normal"
+        >
+          <Search aria-hidden size={18} />
+          {/* Phones show only the icon. The word stays for screen readers, so the name matches on every screen. */}
+          <span className="max-sm:sr-only">Search</span>
+          <span aria-hidden className="ms-auto flex gap-1 max-sm:hidden">
+            <Kbd>{MOD}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        </Button>
         <NotificationBell />
         {user ? <AccountMenu user={user} /> : null}
       </div>

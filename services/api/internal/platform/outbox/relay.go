@@ -19,9 +19,18 @@ type Publisher interface {
 	Enqueue(ctx context.Context, stream, jobID string) error
 }
 
+// Pusher sends a queued Web Push. Its error means a retry can succeed.
+type Pusher interface {
+	Deliver(ctx context.Context, target string, payload []byte) error
+}
+
+// maxPushAttempts stops retries for a push service that stays down, because a late push has little value.
+const maxPushAttempts = 5
+
 type Relay struct {
 	pool      *pgxpool.Pool
 	publisher Publisher
+	pusher    Pusher
 	logger    *slog.Logger
 	interval  time.Duration
 	mu        sync.Mutex
@@ -33,25 +42,39 @@ func NewRelay(pool *pgxpool.Pool, publisher Publisher, logger *slog.Logger, metr
 	return &Relay{pool: pool, publisher: publisher, logger: logger, interval: time.Second, retryAt: map[int64]time.Time{}, metrics: metrics}
 }
 
+// WithPusher turns on delivery of webpush rows. Without a pusher the relay drops them.
+func (r *Relay) WithPusher(pusher Pusher) *Relay {
+	r.pusher = pusher
+	return r
+}
+
 func (r *Relay) Run(ctx context.Context) error {
 	notifications := make(chan struct{}, 1)
-	go r.listen(ctx, notifications)
+	pushes := make(chan struct{}, 1)
+	go r.listen(ctx, notifications, pushes)
+	// Pushes wait on slow push services, so they drain apart from the realtime events.
+	go r.loop(ctx, pushes, r.DrainPush)
+	r.loop(ctx, notifications, r.Drain)
+	return ctx.Err()
+}
+
+func (r *Relay) loop(ctx context.Context, signal <-chan struct{}, drain func(context.Context) error) {
 	ticker := time.NewTicker(r.interval)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
-		case <-notifications:
+			return
+		case <-signal:
 		case <-ticker.C:
 		}
-		if err := r.Drain(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		if err := drain(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			r.logger.ErrorContext(ctx, "outbox drain failed", slog.Any("error", err))
 		}
 	}
 }
 
-func (r *Relay) listen(ctx context.Context, signal chan<- struct{}) {
+func (r *Relay) listen(ctx context.Context, signals ...chan<- struct{}) {
 	conn, err := r.pool.Acquire(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "outbox listener acquire failed", slog.Any("error", err))
@@ -69,9 +92,11 @@ func (r *Relay) listen(ctx context.Context, signal chan<- struct{}) {
 			}
 			return
 		}
-		select {
-		case signal <- struct{}{}:
-		default:
+		for _, signal := range signals {
+			select {
+			case signal <- struct{}{}:
+			default:
+			}
 		}
 	}
 }
@@ -84,13 +109,30 @@ type row struct {
 	attempts int32
 }
 
+const (
+	eventQuery = "SELECT id, kind, target, payload, attempts FROM outbox WHERE published_at IS NULL AND kind <> 'webpush' ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED"
+	pushQuery  = "SELECT id, kind, target, payload, attempts FROM outbox WHERE published_at IS NULL AND kind = 'webpush' ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED"
+	// pushBatch rows send at the same time, so one slow push service delays only a few pushes.
+	pushBatch = 4
+)
+
+// Drain delivers pending publish and xadd rows in id order.
 func (r *Relay) Drain(ctx context.Context) error {
+	return r.drain(ctx, false, eventQuery)
+}
+
+// DrainPush sends up to pushBatch pending webpush rows at the same time.
+func (r *Relay) DrainPush(ctx context.Context) error {
+	return r.drain(ctx, true, pushQuery, pushBatch)
+}
+
+func (r *Relay) drain(ctx context.Context, parallel bool, query string, args ...any) error {
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, "SELECT id, kind, target, payload, attempts FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED")
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return err
 	}
@@ -101,28 +143,30 @@ func (r *Relay) Drain(ctx context.Context) error {
 			rows.Close()
 			return err
 		}
-		batch = append(batch, item)
+		if !r.delayed(item.id) {
+			batch = append(batch, item)
+		}
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
 		return err
 	}
-	for _, item := range batch {
-		if r.delayed(item.id) {
-			continue
+	results := make([]error, len(batch))
+	if parallel {
+		var wg sync.WaitGroup
+		for i, item := range batch {
+			wg.Go(func() { results[i] = r.deliver(ctx, item) })
 		}
-		err = r.deliver(ctx, item)
-		if err != nil {
-			r.scheduleRetry(item.id, item.attempts+1)
-			r.logger.ErrorContext(ctx, "outbox publish failed", slog.Int64("id", item.id), slog.Any("error", err))
-			if _, updateErr := tx.Exec(ctx, "UPDATE outbox SET attempts = attempts + 1, last_error = $2 WHERE id = $1", item.id, err.Error()); updateErr != nil {
-				return updateErr
-			}
-			continue
+		wg.Wait()
+	} else {
+		// Events keep their order, because a client applies them in the order they arrive.
+		for i, item := range batch {
+			results[i] = r.deliver(ctx, item)
 		}
-		r.clearRetry(item.id)
-		if _, updateErr := tx.Exec(ctx, "UPDATE outbox SET published_at = now(), last_error = NULL WHERE id = $1", item.id); updateErr != nil {
-			return updateErr
+	}
+	for i, item := range batch {
+		if err = r.record(ctx, tx, item, results[i]); err != nil {
+			return err
 		}
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -130,6 +174,23 @@ func (r *Relay) Drain(ctx context.Context) error {
 	}
 	r.updatePending(ctx)
 	return nil
+}
+
+func (r *Relay) record(ctx context.Context, tx pgx.Tx, item row, deliverErr error) error {
+	if deliverErr == nil {
+		r.clearRetry(item.id)
+		_, err := tx.Exec(ctx, "UPDATE outbox SET published_at = now(), last_error = NULL WHERE id = $1", item.id)
+		return err
+	}
+	r.scheduleRetry(item.id, item.attempts+1)
+	r.logger.ErrorContext(ctx, "outbox publish failed", slog.Int64("id", item.id), slog.Any("error", deliverErr))
+	query := "UPDATE outbox SET attempts = attempts + 1, last_error = $2 WHERE id = $1"
+	if item.kind == "webpush" && item.attempts+1 >= maxPushAttempts {
+		r.clearRetry(item.id)
+		query = "UPDATE outbox SET attempts = attempts + 1, last_error = $2, published_at = now() WHERE id = $1"
+	}
+	_, err := tx.Exec(ctx, query, item.id, deliverErr.Error())
+	return err
 }
 
 func (r *Relay) updatePending(ctx context.Context) {
@@ -145,9 +206,19 @@ func (r *Relay) updatePending(ctx context.Context) {
 }
 
 func (r *Relay) deliver(ctx context.Context, item row) error {
-	callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	timeout := 5 * time.Second
+	if item.kind == "webpush" {
+		// One row can go to several devices, and each push service answers in its own time.
+		timeout = 30 * time.Second
+	}
+	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	switch item.kind {
+	case "webpush":
+		if r.pusher == nil {
+			return nil
+		}
+		return r.pusher.Deliver(callCtx, item.target, item.payload)
 	case "publish":
 		return r.publisher.Publish(callCtx, item.target, item.payload)
 	case "xadd":

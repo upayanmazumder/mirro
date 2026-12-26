@@ -160,6 +160,16 @@ type Outbox struct {
 	LastError   pgtype.Text
 }
 
+type PushSubscription struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type RefreshToken struct {
 	ID         pgtype.UUID
 	SessionID  pgtype.UUID
@@ -202,6 +212,14 @@ type User struct {
 	GithubID     pgtype.Int8
 	IsSystem     bool
 	CreatedAt    pgtype.Timestamptz
+	GoogleSub    pgtype.Text
+}
+
+type UserPreference struct {
+	UserID    pgtype.UUID
+	Theme     string
+	Contrast  string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type Workspace struct {

@@ -83,8 +83,9 @@ config:
   MIRRO_SYNC_PUBLIC_URL: wss://sync-mirro.upayan.dev
   MIRRO_API_PUBLIC_URL: https://api-mirro.upayan.dev
   MIRRO_ALLOWED_ORIGINS: https://mirro.upayan.dev
-  MIRRO_ALLOWED_ORIGIN_PATTERN: ^https://mirro-(git-[a-z0-9-]+|[a-z0-9]+)-upayan\.vercel\.app$
+  MIRRO_CLIENT_IP_HEADER: CF-Connecting-IP
   MIRRO_EVAL_HOOKS_ENABLED: "true"
   MIRRO_SEED_DEMO: "true"
-  MIRRO_LLM_PROVIDER: google
-  MIRRO_LLM_MODEL: gemini-3.8-flash
+  MIRRO_LLM_PROVIDER: openai-compatible
+  MIRRO_LLM_MODEL: openai/gpt-oss-120b
+  MIRRO_LLM_BASE_URL: https://api.groq.com/openai/v1

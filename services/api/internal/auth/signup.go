@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,8 +17,24 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
+// reservedEmailDomain and its subdomains belong to system and eval accounts. Signup must not
+// claim them, or a system account would attach to a user-held password and eval cleanup
+// would treat a real account as an eval account.
+const reservedEmailDomain = "mirro.local"
+
+func isReservedEmail(email string) bool {
+	_, domain, _ := strings.Cut(strings.ToLower(email), "@")
+	return domain == reservedEmailDomain || strings.HasSuffix(domain, "."+reservedEmailDomain)
+}
+
 func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta RequestMeta) (SessionResult, error) {
-	passwordHash, err := HashPassword(input.Password)
+	if isReservedEmail(string(input.Email)) {
+		return SessionResult{}, apperr.ValidationError()
+	}
+	if err := s.checkSignupLimit(ctx, meta.IP); err != nil {
+		return SessionResult{}, err
+	}
+	passwordHash, err := s.hashing.hash(ctx, input.Password)
 	if err != nil {
 		return SessionResult{}, err
 	}
@@ -57,6 +74,9 @@ func (s *Service) Signup(ctx context.Context, input apigen.SignupInput, meta Req
 	if err != nil {
 		return SessionResult{}, err
 	}
+	if result.Created {
+		s.rememberAddress(ctx, string(input.Email), meta.IP)
+	}
 	return result, nil
 }
 
@@ -65,7 +85,9 @@ func (s *Service) replaySignup(ctx context.Context, tx pgx.Tx, q *db.Queries, em
 	if err != nil {
 		return err
 	}
-	if meta.IdempotencyKey == "" {
+	// An OAuth link removes the password from an account that signup created. A replay
+	// after the link would hand the signup caller a refresh token for the new owner's session.
+	if !user.PasswordHash.Valid || meta.IdempotencyKey == "" {
 		return apperr.EmailTaken()
 	}
 	entry, err := idempotency.Get(ctx, tx, uuidFrom(user.ID), meta.IdempotencyKey)

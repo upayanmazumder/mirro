@@ -52,7 +52,11 @@ impl BoardActor {
         doc.transact_mut()
             .apply_update(Update::decode_v1(&state).map_err(anyhow::Error::from)?)
             .map_err(anyhow::Error::from)?;
-        super::schema::objects(&doc).map_err(StoreError::Other)
+        Ok(super::schema::objects_counted(
+            &doc,
+            self.id,
+            &self.metrics.skipped_objects,
+        ))
     }
 
     pub(super) async fn restore_version(
@@ -66,7 +70,15 @@ impl BoardActor {
         let pre_restore = self
             .save("Before restore", "pre_restore", Some(actor))
             .await?;
-        let outcome = restore::apply(self.awareness.doc(), &format!("restore:{version}"), &state)?;
+        let outcome = restore::apply(
+            self.awareness.doc(),
+            self.id,
+            &format!("restore:{version}"),
+            &state,
+        )?;
+        self.metrics
+            .skipped_objects
+            .inc_by(u64::try_from(outcome.skipped).unwrap_or(u64::MAX));
         self.commit(outcome.update).await?;
         Ok(pre_restore)
     }

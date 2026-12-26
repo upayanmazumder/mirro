@@ -14,6 +14,7 @@ import {
   addWorkspaceMember,
   cancelAiJob,
   completeGithubSignIn,
+  completeGoogleSignIn,
   createAiJob,
   createBoard,
   createBoardObject,
@@ -27,12 +28,15 @@ import {
   deleteBoard,
   deleteBoardObject,
   deleteComment,
+  deleteWorkspace,
   getAiJob,
   getBoard,
   getBoardPreview,
   getConfig,
   getLiveness,
   getMe,
+  getMyPreferences,
+  getPushConfig,
   getReadiness,
   getVersionObjects,
   getWorkspace,
@@ -51,6 +55,7 @@ import {
   logout,
   type Options,
   putBoardPreview,
+  putMyPreferences,
   readNotifications,
   refresh,
   removeBoardMember,
@@ -65,6 +70,9 @@ import {
   setWorkspaceMember,
   signup,
   startGithubSignIn,
+  startGoogleSignIn,
+  subscribePush,
+  unsubscribePush,
   updateBoard,
   updateBoardObject,
   updateComment,
@@ -87,6 +95,8 @@ import type {
   CancelAiJobResponse,
   CompleteGithubSignInData,
   CompleteGithubSignInError,
+  CompleteGoogleSignInData,
+  CompleteGoogleSignInError,
   CreateAiJobData,
   CreateAiJobError,
   CreateAiJobResponse,
@@ -126,6 +136,9 @@ import type {
   DeleteCommentData,
   DeleteCommentError,
   DeleteCommentResponse,
+  DeleteWorkspaceData,
+  DeleteWorkspaceError,
+  DeleteWorkspaceResponse,
   GetAiJobData,
   GetAiJobError,
   GetAiJobResponse,
@@ -144,6 +157,12 @@ import type {
   GetMeData,
   GetMeError,
   GetMeResponse,
+  GetMyPreferencesData,
+  GetMyPreferencesError,
+  GetMyPreferencesResponse,
+  GetPushConfigData,
+  GetPushConfigError,
+  GetPushConfigResponse,
   GetReadinessData,
   GetReadinessError,
   GetReadinessResponse,
@@ -195,6 +214,9 @@ import type {
   PutBoardPreviewData,
   PutBoardPreviewError,
   PutBoardPreviewResponse,
+  PutMyPreferencesData,
+  PutMyPreferencesError,
+  PutMyPreferencesResponse,
   ReadNotificationsData,
   ReadNotificationsError,
   ReadNotificationsResponse,
@@ -236,6 +258,14 @@ import type {
   SignupResponse,
   StartGithubSignInData,
   StartGithubSignInError,
+  StartGoogleSignInData,
+  StartGoogleSignInError,
+  SubscribePushData,
+  SubscribePushError,
+  SubscribePushResponse,
+  UnsubscribePushData,
+  UnsubscribePushError,
+  UnsubscribePushResponse,
   UpdateBoardData,
   UpdateBoardError,
   UpdateBoardObjectData,
@@ -544,6 +574,62 @@ export const completeGithubSignInOptions = (
     queryKey: completeGithubSignInQueryKey(options),
   });
 
+export const startGoogleSignInQueryKey = (
+  options?: Options<StartGoogleSignInData>,
+) => createQueryKey("startGoogleSignIn", options);
+
+/**
+ * Start Google sign-in
+ */
+export const startGoogleSignInOptions = (
+  options?: Options<StartGoogleSignInData>,
+) =>
+  queryOptions<
+    unknown,
+    StartGoogleSignInError,
+    unknown,
+    ReturnType<typeof startGoogleSignInQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await startGoogleSignIn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: startGoogleSignInQueryKey(options),
+  });
+
+export const completeGoogleSignInQueryKey = (
+  options: Options<CompleteGoogleSignInData>,
+) => createQueryKey("completeGoogleSignIn", options);
+
+/**
+ * Complete Google sign-in
+ */
+export const completeGoogleSignInOptions = (
+  options: Options<CompleteGoogleSignInData>,
+) =>
+  queryOptions<
+    unknown,
+    CompleteGoogleSignInError,
+    unknown,
+    ReturnType<typeof completeGoogleSignInQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await completeGoogleSignIn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: completeGoogleSignInQueryKey(options),
+  });
+
 export const getMeQueryKey = (options?: Options<GetMeData>) =>
   createQueryKey("getMe", options);
 
@@ -586,6 +672,61 @@ export const updateMeMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateMe({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMyPreferencesQueryKey = (
+  options?: Options<GetMyPreferencesData>,
+) => createQueryKey("getMyPreferences", options);
+
+/**
+ * Get your display preferences
+ */
+export const getMyPreferencesOptions = (
+  options?: Options<GetMyPreferencesData>,
+) =>
+  queryOptions<
+    GetMyPreferencesResponse,
+    GetMyPreferencesError,
+    GetMyPreferencesResponse,
+    ReturnType<typeof getMyPreferencesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMyPreferences({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMyPreferencesQueryKey(options),
+  });
+
+/**
+ * Save your display preferences
+ */
+export const putMyPreferencesMutation = (
+  options?: Partial<Options<PutMyPreferencesData>>,
+): UseMutationOptions<
+  PutMyPreferencesResponse,
+  PutMyPreferencesError,
+  Options<PutMyPreferencesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutMyPreferencesResponse,
+    PutMyPreferencesError,
+    Options<PutMyPreferencesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putMyPreferences({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -724,6 +865,33 @@ export const createWorkspaceMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createWorkspace({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a workspace
+ */
+export const deleteWorkspaceMutation = (
+  options?: Partial<Options<DeleteWorkspaceData>>,
+): UseMutationOptions<
+  DeleteWorkspaceResponse,
+  DeleteWorkspaceError,
+  Options<DeleteWorkspaceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteWorkspaceResponse,
+    DeleteWorkspaceError,
+    Options<DeleteWorkspaceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteWorkspace({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -2185,6 +2353,89 @@ export const readNotificationsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await readNotifications({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPushConfigQueryKey = (options?: Options<GetPushConfigData>) =>
+  createQueryKey("getPushConfig", options);
+
+/**
+ * Get the Web Push settings
+ */
+export const getPushConfigOptions = (options?: Options<GetPushConfigData>) =>
+  queryOptions<
+    GetPushConfigResponse,
+    GetPushConfigError,
+    GetPushConfigResponse,
+    ReturnType<typeof getPushConfigQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPushConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPushConfigQueryKey(options),
+  });
+
+/**
+ * Send notifications to this device
+ *
+ * Saves the subscription for you. A subscription that another account saved on the same device moves to you.
+ */
+export const subscribePushMutation = (
+  options?: Partial<Options<SubscribePushData>>,
+): UseMutationOptions<
+  SubscribePushResponse,
+  SubscribePushError,
+  Options<SubscribePushData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SubscribePushResponse,
+    SubscribePushError,
+    Options<SubscribePushData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await subscribePush({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop notifications on this device
+ *
+ * Removes your subscription with this endpoint. A missing subscription is not an error.
+ */
+export const unsubscribePushMutation = (
+  options?: Partial<Options<UnsubscribePushData>>,
+): UseMutationOptions<
+  UnsubscribePushResponse,
+  UnsubscribePushError,
+  Options<UnsubscribePushData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UnsubscribePushResponse,
+    UnsubscribePushError,
+    Options<UnsubscribePushData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unsubscribePush({
         ...options,
         ...fnOptions,
         throwOnError: true,

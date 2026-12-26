@@ -21,6 +21,7 @@ Because the API and sync hosts are same-site with the web host, the `SameSite=St
 - SPA fallback `/(.*)` to `/index.html`.
 - Immutable one-year cache headers for `/assets/(.*)` and `no-cache` for `/index.html` and `/sw.js`.
 - Security headers: Content Security Policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and `Permissions-Policy`.
+- `git.deploymentEnabled` turns on deployments for `main` and turns them off for every other branch. Pull requests get no automatic preview, so they do not use the daily deployment quota that production needs.
 - `ignoreCommand` skips a build when a change touches none of `apps/web`, `packages`, `api/public`, or `catalog`.
 
 The CSP allows connections only to the API and sync origins.
@@ -28,25 +29,31 @@ There are no Vercel Functions, no image optimization, and no ISR.
 
 ## Vercel previews
 
+Vercel does not build previews for pull requests.
+Only a push to `main` creates a deployment.
+To get a preview, deploy a branch by hand with the Vercel CLI.
+
 A preview deployment runs on a `vercel.app` host, which is cross-site to the API.
-The Strict refresh cookie is not sent on cross-site requests, so previews keep the access token in memory only.
+Production does not allow `vercel.app` origins.
+Any Vercel user can create a project whose host matches a `mirro-*-upayan.vercel.app` pattern, so a pattern there would trust hosts that others control.
+Previews build and render, but they cannot call the production API or sync.
+
+To let previews reach an API, serve them on a domain that you own and set `MIRRO_ALLOWED_ORIGIN_PATTERN` to an anchored regex for that domain only.
+The Strict refresh cookie is not sent on cross-site requests, so such previews keep the access token in memory only.
 A reload in a preview asks the user to sign in again.
-
-Set `MIRRO_ALLOWED_ORIGIN_PATTERN` in `deploy/helm/mirro/values-prod.yaml` to the anchored preview origin regex for the project and team:
-
-```text
-^https://mirro-(git-[a-z0-9-]+|[a-z0-9]+)-upayan\.vercel\.app$
-```
-
-The Vercel project is `mirro` in team `upayan`.
-Production values contain this pattern.
-The API and sync services match it after the exact allowlist.
 
 ## Images and the deploy chain
 
 A merge to `main` triggers `.github/workflows/images.yml` unless the change only touches docs, Markdown, `.agents`, or `values-prod-images.yaml`.
+A manual run builds only from `main` or a `v*` tag. On any other ref the workflow skips every job.
 The workflow builds `api`, `sync`, and `ai-worker` images for `linux/amd64` from each `runtime` target.
-Each image is pushed to GHCR as `ghcr.io/upayanmazumder/mirro/<service>:main` and `:sha-<7>`, scanned with Trivy at CRITICAL severity, and signed with cosign keyless signing.
+Each image is built once into an OCI layout with its SBOM and provenance attestations.
+Trivy scans that layout at CRITICAL severity, and `crane` pushes the same layout to `ghcr.io/upayanmazumder/mirro/<service>:sha-<7>` only after the scan passes.
+The job checks that the registry digest equals the scanned digest, signs the digest with cosign keyless signing, and uploads the signed digest as an artifact.
+A final `promote` job moves the `main` tag for `api`, `sync`, and `ai-worker` in that order.
+It waits for each digest to appear in `values-prod-images.yaml` on `main` before it moves the next tag, for up to three minutes.
+Image Updater handles each registry event on its own with no shared git lock, so parallel tag moves would race to push `main`.
+No tag moves before the scan and the signature, so Image Updater never sees an unscanned or unsigned digest.
 
 The rest of the chain runs in the cluster repository:
 
@@ -90,6 +97,9 @@ See [Configuration](../reference/configuration.md).
 The production Secret holds `MIRRO_DATABASE_URL`, `MIRRO_VALKEY_URL`, `MIRRO_REALTIME_TICKET_SECRET`, `MIRRO_INTERNAL_TOKEN`, `MIRRO_GITHUB_CLIENT_ID`, `MIRRO_GITHUB_CLIENT_SECRET`, `MIRRO_LLM_API_KEY`, `MIRRO_ACCESS_TOKEN_KEY`, `MIRRO_CURSOR_KEY`, `MIRRO_DEMO_PASSWORD`, and `POSTGRES_PASSWORD`.
 `MIRRO_ACCESS_TOKEN_KEY` is a base64-encoded Ed25519 private key PEM on one line.
 Generate it with `openssl genpkey -algorithm ed25519 | base64 | tr -d '\n'`.
+`MIRRO_VAPID_PRIVATE_KEY` is optional and turns on Web Push. It is a base64-encoded P-256 private key PEM on one line.
+Generate it with `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | base64 | tr -d '\n'`.
+The API derives the public key from it and uses `MIRRO_PUBLIC_URL` as the VAPID subject.
 
 ## Rollout and rollback
 

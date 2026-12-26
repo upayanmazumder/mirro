@@ -4,8 +4,9 @@ mod mutation;
 mod remote;
 #[cfg(test)]
 mod tests;
+mod write;
 
-use super::schema;
+use super::{guard::WriteGuard, schema};
 use crate::{
     fanout::Fanout,
     r#gen::errors,
@@ -16,7 +17,7 @@ use crate::{
 };
 #[cfg(test)]
 use command::Reply;
-pub(crate) use command::{Command, Output};
+pub(crate) use command::{Command, MAX_QUEUED_BYTES, MAX_QUEUED_MESSAGES, Outbox, Output, outbox};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -31,13 +32,14 @@ use yrs::{Doc, ReadTxn, StateVector, Transact, Update, sync::Awareness, updates:
 
 struct Connection {
     claims: Claims,
-    output: mpsc::Sender<Output>,
+    output: Outbox,
     limits: Limits,
     clients: HashSet<yrs::block::ClientID>,
 }
 pub(crate) struct BoardActor {
     id: Uuid,
     awareness: Awareness,
+    guard: WriteGuard,
     connections: HashMap<Uuid, Connection>,
     store: Arc<dyn BoardStore>,
     fanout: Arc<dyn Fanout>,
@@ -49,6 +51,8 @@ pub(crate) struct BoardActor {
     idle_since: Instant,
     last_version: Instant,
     dirty: bool,
+    /// Presence removals that other instances have not heard yet.
+    departed: Vec<axum::body::Bytes>,
 }
 impl BoardActor {
     pub(crate) fn load(
@@ -59,9 +63,11 @@ impl BoardActor {
         metrics: Arc<Metrics>,
         instance: String,
     ) -> Result<Self, StoreError> {
+        let awareness = Awareness::new(Doc::new());
         let mut actor = Self {
             id,
-            awareness: Awareness::new(Doc::new()),
+            guard: WriteGuard::new(awareness.doc()),
+            awareness,
             connections: HashMap::new(),
             store,
             fanout,
@@ -73,6 +79,7 @@ impl BoardActor {
             idle_since: Instant::now(),
             last_version: Instant::now(),
             dirty: false,
+            departed: Vec::new(),
         };
         actor
             .apply_loaded(loaded, false)
@@ -128,10 +135,12 @@ impl BoardActor {
                 },
                 _=flush.tick()=>{
                     if let Err(error)=self.flush().await {tracing::error!(%error,board=%self.id,"board flush failed");}
+                    for bytes in std::mem::take(&mut self.departed) {self.publish(true,&bytes).await;}
                     if self.connections.is_empty() && self.idle_since.elapsed()>=Duration::from_mins(1) && self.pending.is_empty() {break;}
                 },
                 _=catchup.tick()=>{
                     if let Err(error)=self.catchup().await {tracing::error!(%error,board=%self.id,"board catch-up failed");}
+                    self.expire_remote_awareness(unix_millis());
                     if self.dirty && self.last_version.elapsed()>=Duration::from_mins(10) {
                         match self.save("Automatic version","auto",None).await {
                             Ok(_)=>{self.last_version=Instant::now(); self.dirty=false;},
@@ -184,8 +193,12 @@ impl BoardActor {
                 }
             }
             Command::Objects(reply) => {
-                let _ = reply.send(self.catchup().await.and_then(|()| {
-                    schema::objects(self.awareness.doc()).map_err(StoreError::Other)
+                let _ = reply.send(self.catchup().await.map(|()| {
+                    schema::objects_counted(
+                        self.awareness.doc(),
+                        self.id,
+                        &self.metrics.skipped_objects,
+                    )
                 }));
             }
             Command::VersionObjects { version, reply } => {
@@ -283,4 +296,12 @@ impl BoardActor {
             )
             .await
     }
+}
+
+fn unix_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
 }

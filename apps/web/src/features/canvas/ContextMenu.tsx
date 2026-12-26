@@ -19,6 +19,7 @@ import {
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Keyboard } from "react-aria-components";
 import { useStore } from "zustand";
+import { MOD } from "../../lib/keys";
 import { Menu, MenuItem, SubmenuTrigger } from "../../ui/Menu";
 import { STICKY_FILLS } from "../../ui/ColorSwatches";
 import { toCanvas } from "./camera";
@@ -40,11 +41,6 @@ export interface MenuAnchor {
   atMiddle?: boolean;
 }
 
-const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform);
-const MOD = isMac ? "⌘" : "Ctrl";
-
 interface ContextMenuProps {
   session: Pick<CanvasSession, "doc" | "scene" | "store" | "host">;
   userId: string;
@@ -61,7 +57,9 @@ interface ContextMenuProps {
 
 function Shortcut({ children }: { children: string }) {
   return (
-    <Keyboard className="text-muted ml-auto pl-4 text-sm">{children}</Keyboard>
+    <Keyboard className="text-muted touch:hidden ml-auto pl-4 text-sm">
+      {children}
+    </Keyboard>
   );
 }
 

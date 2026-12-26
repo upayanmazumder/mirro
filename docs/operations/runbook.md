@@ -29,11 +29,11 @@ kubectl --context personal -n mirro get events --sort-by=.lastTimestamp
 Pods carry `prometheus.io/scrape: "true"`, `prometheus.io/port: "9090"`, and `prometheus.io/path: "/metrics"`.
 The monitoring namespace scrapes port 9090 through a NetworkPolicy.
 
-| Service   | Metrics                                                                                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| api       | Go runtime and process collectors on `/metrics`. Access logs hold method, operation, status, duration, and request id.                                                                                                                        |
-| sync      | `mirro_sync_connections`, `mirro_sync_boards_loaded`, `mirro_sync_updates_total{source}`, `mirro_sync_broadcast_latency_seconds`, `mirro_sync_persist_flush_seconds`, `mirro_sync_compactions_total`, `mirro_sync_redis_publish_errors_total` |
-| ai-worker | `mirro_worker_jobs_total{kind,outcome}`, `mirro_worker_job_duration_seconds{kind}`, `mirro_worker_stream_messages_total{stream,result}`, `mirro_worker_dead_letters_total{stream}`, `mirro_worker_jobs_in_progress{stream}`                   |
+| Service   | Metrics                                                                                                                                                                                                                                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| api       | Go runtime and process collectors on `/metrics`. Access logs hold method, operation, status, duration, and request id.                                                                                                                                                                                                 |
+| sync      | `mirro_sync_connections`, `mirro_sync_boards_loaded`, `mirro_sync_updates_total{source}`, `mirro_sync_broadcast_latency_seconds`, `mirro_sync_persist_flush_seconds`, `mirro_sync_compactions_total`, `mirro_sync_redis_publish_errors_total`, `mirro_sync_rejected_objects_total`, `mirro_sync_skipped_objects_total` |
+| ai-worker | `mirro_worker_jobs_total{kind,outcome}`, `mirro_worker_job_duration_seconds{kind}`, `mirro_worker_stream_messages_total{stream,result}`, `mirro_worker_dead_letters_total{stream}`, `mirro_worker_jobs_in_progress{stream}`                                                                                            |
 
 The cluster repository holds the Grafana dashboards and alert rules for Mirro.
 
@@ -111,6 +111,7 @@ Do not edit job rows by hand unless a documented break-glass step permits it.
 
 - **CSRF origin errors.** Refresh and logout require an allowed `Origin`. Check `MIRRO_ALLOWED_ORIGINS` and `MIRRO_ALLOWED_ORIGIN_PATTERN` in the ConfigMap.
 - **GitHub button missing.** `GET /api/config` returns `github_enabled: false` when `MIRRO_GITHUB_CLIENT_ID` or `MIRRO_GITHUB_CLIENT_SECRET` is empty.
+- **Google button missing.** `GET /api/config` returns `google_enabled: false` when `MIRRO_GOOGLE_CLIENT_ID` or `MIRRO_GOOGLE_CLIENT_SECRET` is empty.
 - **Vercel preview reload signs out.** Previews are cross-site to the API, so the Strict refresh cookie does not flow. This is expected.
 - **All sessions fail after a key change.** `MIRRO_ACCESS_TOKEN_KEY` must be a base64-encoded Ed25519 PEM on one line. Keep the old public key in `MIRRO_ACCESS_TOKEN_PREVIOUS_PUBLIC_KEY` during a rotation.
 

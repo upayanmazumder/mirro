@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -16,12 +17,15 @@ from mirro_worker.features.base import (
 from mirro_worker.gen.internal_api import AiJob
 from mirro_worker.gen.sync.v1 import sync_pb2
 from mirro_worker.layout.graphviz import (
+    WIDE_NODE_SEPARATION_INCHES,
     DiagramLayout,
     DotRunner,
     SubprocessDotRunner,
     build_dot,
     layout_diagram,
 )
+from mirro_worker.layout.grid import Box
+from mirro_worker.layout.score import layout_score
 from mirro_worker.llm.agents import DiagramGraph, LlmAgents
 
 
@@ -30,6 +34,7 @@ class DiagramState:
     graph: DiagramGraph
     origin_x: float
     origin_y: float
+    occupied: tuple[Box, ...]
 
 
 class DiagramFeature:
@@ -48,7 +53,6 @@ class DiagramFeature:
         job: AiJob,
         objects: Sequence[sync_pb2.BoardObject],
     ) -> DiagramState:
-        del objects
         prompt = job.input.get("prompt")
         if not isinstance(prompt, str) or not prompt.strip():
             raise WorkerError("ai_output_invalid")
@@ -58,18 +62,40 @@ class DiagramFeature:
         graph = await self._agents.diagram_graph(
             json.dumps(payload, ensure_ascii=False)
         )
-        return DiagramState(graph=graph, origin_x=origin_x, origin_y=origin_y)
+        # Connectors follow their shapes, so only shapes count as occupied space.
+        occupied = tuple(
+            Box(obj.x, obj.y, obj.w, obj.h)
+            for obj in objects
+            if obj.type != sync_pb2.ObjectType.OBJECT_TYPE_CONNECTOR
+        )
+        return DiagramState(
+            graph=graph, origin_x=origin_x, origin_y=origin_y, occupied=occupied
+        )
 
     async def layout(self, job: AiJob, state: DiagramState) -> DiagramLayout:
         del job
-        dot_json = await self._dot_runner.render(build_dot(state.graph))
-        return layout_diagram(
-            state.graph,
-            dot_json,
-            state.origin_x,
-            state.origin_y,
-            new_object_id,
+        # Long chains read better top down or in a taller left to right layout.
+        # Wide fan-outs read better left to right. Lay out all three and keep the
+        # cleanest one. A tie keeps plain left to right, the first candidate.
+        rendered = await asyncio.gather(
+            self._dot_runner.render(build_dot(state.graph, "LR")),
+            self._dot_runner.render(build_dot(state.graph, "TB")),
+            self._dot_runner.render(
+                build_dot(state.graph, "LR", WIDE_NODE_SEPARATION_INCHES)
+            ),
         )
+        layouts = [
+            layout_diagram(
+                state.graph,
+                dot_json,
+                state.origin_x,
+                state.origin_y,
+                new_object_id,
+                occupied=state.occupied,
+            )
+            for dot_json in rendered
+        ]
+        return min(layouts, key=layout_score)
 
     async def apply(self, job: AiJob, plan: DiagramLayout) -> FeatureOutcome:
         mutations: list[sync_pb2.Mutation] = []
@@ -96,6 +122,7 @@ class DiagramFeature:
                 "w": node.w,
                 "h": node.h,
                 "text": node.text,
+                "style": {"fill": node.fill},
             }
             if node.parent is not None:
                 fields["parent"] = node.parent

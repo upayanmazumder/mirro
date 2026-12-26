@@ -11,6 +11,19 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 )
 
+type githubUser struct {
+	ID        int64  `json:"id"`
+	Login     string `json:"login"`
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+}
+
+type githubEmail struct {
+	Email    string `json:"email"`
+	Primary  bool   `json:"primary"`
+	Verified bool   `json:"verified"`
+}
+
 type fakeGithub struct {
 	mu          sync.Mutex
 	tokenStatus int
@@ -35,7 +48,7 @@ func (g *fakeGithub) start(t *testing.T) *httptest.Server {
 			w.WriteHeader(status)
 			return
 		}
-		writeJSON(w, githubAccessToken{AccessToken: "gho_test"})
+		writeJSON(w, map[string]string{"access_token": "gho_test", "token_type": "bearer"})
 	})
 	mux.HandleFunc("GET /user", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer gho_test" {
@@ -63,6 +76,8 @@ func (g *fakeGithub) start(t *testing.T) *httptest.Server {
 }
 
 func writeJSON(w http.ResponseWriter, value any) {
+	// The OAuth client reads a plain-text body as a form, so the type must say JSON.
+	w.Header().Set("Content-Type", "application/json")
 	data, err := json.Marshal(value)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -82,10 +97,8 @@ func (g *fakeGithub) formValues() url.Values {
 func (f *fixture) enableGithub(server *httptest.Server) {
 	f.service.cfg.PublicURL = testOrigin
 	f.service.cfg.APIPublicURL = "https://api.mirro.example"
-	f.service.github.clientID = "client-id"
-	f.service.github.clientSecret = "client-secret"
-	f.service.github.oauthBaseURL = server.URL
-	f.service.github.apiBaseURL = server.URL
+	f.service.github = newGithubClient("client-id", "client-secret")
+	f.service.github.setBaseURLs(server.URL, server.URL)
 }
 
 type githubStart struct {

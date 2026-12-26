@@ -46,7 +46,7 @@ FROM workspace_members wm
 JOIN users u ON u.id = wm.user_id
 WHERE wm.workspace_id = sqlc.arg('workspace_id')
   AND (sqlc.arg('role')::text = '' OR wm.role = sqlc.arg('role')::text)
-  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR u.email::text ILIKE '%' || sqlc.arg('q')::text || '%')
+  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR (sqlc.arg('email_search')::boolean AND u.email::text ILIKE '%' || sqlc.arg('q')::text || '%'))
   AND (sqlc.arg('cursor_key')::text = '' OR (u.name, u.id) > (sqlc.arg('cursor_key')::text, sqlc.arg('cursor_id')::uuid))
 ORDER BY u.name ASC, u.id ASC
 LIMIT sqlc.arg('limit');
@@ -57,7 +57,7 @@ FROM workspace_members wm
 JOIN users u ON u.id = wm.user_id
 WHERE wm.workspace_id = sqlc.arg('workspace_id')
   AND (sqlc.arg('role')::text = '' OR wm.role = sqlc.arg('role')::text)
-  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR u.email::text ILIKE '%' || sqlc.arg('q')::text || '%')
+  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR (sqlc.arg('email_search')::boolean AND u.email::text ILIKE '%' || sqlc.arg('q')::text || '%'))
   AND (sqlc.arg('cursor_key')::text = '' OR (u.created_at, u.id) < (sqlc.arg('cursor_key')::timestamptz, sqlc.arg('cursor_id')::uuid))
 ORDER BY u.created_at DESC, u.id DESC
 LIMIT sqlc.arg('limit');
@@ -74,7 +74,7 @@ LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_i
 WHERE b.id = sqlc.arg('board_id')
   AND b.deleted_at IS NULL
   AND (sqlc.arg('role')::text = '' OR COALESCE(bm.role, wm.role)::text = sqlc.arg('role')::text)
-  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR u.email::text ILIKE '%' || sqlc.arg('q')::text || '%')
+  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR (sqlc.arg('email_search')::boolean AND u.email::text ILIKE '%' || sqlc.arg('q')::text || '%'))
   AND (sqlc.arg('cursor_key')::text = '' OR (u.name, u.id) > (sqlc.arg('cursor_key')::text, sqlc.arg('cursor_id')::uuid))
 ORDER BY u.name ASC, u.id ASC
 LIMIT sqlc.arg('limit');
@@ -91,7 +91,7 @@ LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_i
 WHERE b.id = sqlc.arg('board_id')
   AND b.deleted_at IS NULL
   AND (sqlc.arg('role')::text = '' OR COALESCE(bm.role, wm.role)::text = sqlc.arg('role')::text)
-  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR u.email::text ILIKE '%' || sqlc.arg('q')::text || '%')
+  AND (u.name ILIKE '%' || sqlc.arg('q')::text || '%' OR (sqlc.arg('email_search')::boolean AND u.email::text ILIKE '%' || sqlc.arg('q')::text || '%'))
   AND (sqlc.arg('cursor_key')::text = '' OR (u.created_at, u.id) < (sqlc.arg('cursor_key')::timestamptz, sqlc.arg('cursor_id')::uuid))
 ORDER BY u.created_at DESC, u.id DESC
 LIMIT sqlc.arg('limit');
@@ -102,6 +102,14 @@ VALUES ($1, $2, $3)
 ON CONFLICT (board_id, user_id) DO UPDATE
 SET role = EXCLUDED.role;
 
+-- name: DeleteWorkspaceBoardOverrides :exec
+-- A workspace owner holds owner on every board, so a board role can only lower it.
+DELETE FROM board_members bm
+USING boards b
+WHERE bm.board_id = b.id
+  AND b.workspace_id = sqlc.arg('workspace_id')
+  AND bm.user_id = sqlc.arg('user_id');
+
 -- name: DeleteBoardMember :execrows
 DELETE FROM board_members
 WHERE board_id = $1 AND user_id = $2;
@@ -111,3 +119,11 @@ SELECT wm.role
 FROM boards b
 JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = sqlc.arg('user_id')
 WHERE b.id = sqlc.arg('board_id');
+
+-- name: CanSeeBoardMemberEmails :one
+-- Emails stay with people who run the workspace. Board-only guests and workspace viewers do not see them.
+SELECT EXISTS (
+  SELECT 1 FROM boards b
+  JOIN workspace_members wm ON wm.workspace_id = b.workspace_id
+  WHERE b.id = sqlc.arg('board_id') AND wm.user_id = sqlc.arg('user_id') AND wm.role IN ('owner', 'editor')
+);

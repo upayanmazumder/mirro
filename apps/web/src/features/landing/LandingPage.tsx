@@ -7,6 +7,7 @@ import { Opening, primaryLink, quietLink } from "./Opening";
 import { Feature, Section } from "./Section";
 import { SkillList } from "./SkillList";
 import { TemplateList } from "./TemplateList";
+import { Together } from "./together/Together";
 
 const REPO_URL = "https://github.com/upayanmazumder/mirro";
 
@@ -24,31 +25,12 @@ export function LandingPage() {
           <MiniBoard />
         </Section>
         <Section title="Work together" id="together">
-          <p className="max-w-prose text-lg">
-            Everyone sees every change as it happens, with names on the cursors.
-          </p>
-          <picture>
-            <source
-              type="image/avif"
-              srcSet="/landing/board-demo-800.avif 800w, /landing/board-demo-1600.avif 1600w"
-              sizes="(min-width: 1200px) 1136px, 100vw"
-            />
-            <source
-              type="image/webp"
-              srcSet="/landing/board-demo-800.webp 800w, /landing/board-demo-1600.webp 1600w"
-              sizes="(min-width: 1200px) 1136px, 100vw"
-            />
-            <img
-              src="/landing/board-demo-1600.jpg"
-              srcSet="/landing/board-demo-800.jpg 800w, /landing/board-demo-1600.jpg 1600w"
-              sizes="(min-width: 1200px) 1136px, 100vw"
-              width={1600}
-              height={1000}
-              loading="lazy"
-              alt="A retro board with notes in three frames: Went well, Could improve and Actions"
-              className="rounded-card border-line shadow-float h-auto w-full border"
-            />
-          </picture>
+          <Together>
+            <p className="max-w-prose text-lg">
+              Everyone sees every change as it happens, with names on the
+              cursors.
+            </p>
+          </Together>
         </Section>
         <Section title="What Mo can do" id="mo">
           <SkillList />
@@ -114,6 +96,12 @@ export function LandingPage() {
         >
           Mirro on GitHub
         </a>
+        <Link
+          to="/privacy"
+          className="hover:text-ink rounded-control underline underline-offset-4"
+        >
+          Privacy policy
+        </Link>
         <span>Made with Mo</span>
       </footer>
     </>

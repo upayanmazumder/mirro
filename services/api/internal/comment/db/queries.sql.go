@@ -455,10 +455,11 @@ func (q *Queries) RemoveReaction(ctx context.Context, arg RemoveReactionParams) 
 
 const softDeleteComment = `-- name: SoftDeleteComment :execrows
 UPDATE comments
-SET deleted_at = now()
+SET deleted_at = now(), body = '', mentions = '{}'
 WHERE id = $1 AND deleted_at IS NULL
 `
 
+// The row stays so the thread keeps its shape. The text and mentions go with the delete.
 func (q *Queries) SoftDeleteComment(ctx context.Context, id pgtype.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, softDeleteComment, id)
 	if err != nil {

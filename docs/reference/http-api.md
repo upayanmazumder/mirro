@@ -35,7 +35,7 @@ The generated strict server requires handlers for each operation.
 ## Authentication
 
 Public resource routes accept an access JWT or an `mro_` evaluator token in `Authorization: Bearer`.
-Signup, login, GitHub redirects, health, config, and evaluator session creation do not require a token.
+Signup, login, GitHub and Google redirects, health, config, and evaluator session creation do not require a token.
 The evaluator session route exists only when eval hooks are enabled.
 Refresh and logout use the `mirro_refresh` cookie and require an allowed `Origin`.
 The cookie is HttpOnly, Secure, SameSite Strict, and scoped to `/api/auth`.
@@ -77,8 +77,12 @@ Unexpected causes remain in server logs with the request id.
 
 Workspace owners can change the name, icon, and color with `PATCH /api/workspaces/{workspace_id}`.
 An omitted field stays unchanged. Set `icon` to null to clear it.
+Workspace owners can delete a workspace with `DELETE /api/workspaces/{workspace_id}`.
+This removes its boards, comments, versions, and members, and closes open boards.
 `PATCH /api/me` changes your name and photo link.
 Photo links must use HTTPS. Set `avatar_url` to null to clear the photo.
+`GET /api/me/preferences` returns your theme, contrast, and `saved`. With nothing saved, both values are `system` and `saved` is false.
+`PUT /api/me/preferences` saves both values. At sign-in the web app uses saved values. Otherwise it saves the look of the device.
 
 ## Board previews and deletion
 
@@ -102,6 +106,17 @@ Comments include nonzero reaction counts and whether the current user reacted.
 Reactions appear in this order: thumbs up, heart, party, smile, thinking, eyes.
 Changes publish `comment.updated` so other members can fetch the new counts.
 Notifications include the board name and the actor name, or null when no actor is available.
+A deleted comment keeps its place in the thread with `deleted_at` set, an empty `body`, and no `mentions`.
+Reply notifications go only to earlier thread participants who can still read the board.
+
+## Web Push
+
+`GET /api/notifications/push` returns `enabled` and the VAPID `public_key`. When `MIRRO_VAPID_PRIVATE_KEY` is empty, `enabled` is false and `public_key` is null.
+`POST /api/notifications/push/subscriptions` saves a browser subscription and returns 503 when push is off.
+The API accepts only https endpoints on `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`, and `web.push.apple.com`, so a subscription cannot send requests to an internal address.
+`POST /api/notifications/push/unsubscribe` removes your subscription with that endpoint.
+A push holds a fixed title, a short text for its kind, and the board path. It holds no board name, person name, or comment text, because the notification can stay on screen after sign-out.
+The web app ends the browser subscription at sign-out.
 
 ## Generation
 
@@ -132,7 +147,7 @@ Create and patch ignore unknown fields and validate the supported finite coordin
 Object changes must use the same CRDT as browser changes.
 The web app uses templates generated from the catalog. `GET /api/templates` serves the same catalog to evaluator clients. Board creation applies the template definitions through the sync service.
 The catalog includes Retrospective, User journey, and Welcome to Mirro.
-Sign-up and the first GitHub sign-in create a personal workspace and a welcome board.
+Sign-up and the first GitHub or Google sign-in create a personal workspace and a welcome board.
 A welcome-board failure does not prevent sign-in.
 
 ## Related

@@ -26,8 +26,9 @@ async fn awareness_requires_identity_and_connection_ownership() -> Result<()> {
     next(&mut first).await?;
     next(&mut second).await?;
     let mut awareness = Awareness::new(Doc::new());
-    awareness
-        .set_local_state(serde_json::json!({"user":{"id":db.user},"cursor":{"x":12,"y":34}}))?;
+    awareness.set_local_state(
+        serde_json::json!({"user":{"id":db.user,"color":"#2F5FD0"},"cursor":{"x":12,"y":34}}),
+    )?;
     send(&mut first, YMessage::Awareness(awareness.update()?)).await?;
     assert!(matches!(next(&mut first).await?, Message::Binary(_)));
     let Message::Binary(bytes) = next(&mut second).await? else {
@@ -38,7 +39,7 @@ async fn awareness_requires_identity_and_connection_ownership() -> Result<()> {
             .iter()
             .any(|m| matches!(m, YMessage::Awareness(_)))
     );
-    awareness.set_local_state(serde_json::json!({"user":{"id":other}}))?;
+    awareness.set_local_state(serde_json::json!({"user":{"id":other,"color":"#2F5FD0"}}))?;
     send(&mut second, YMessage::Awareness(awareness.update()?)).await?;
     let Message::Binary(bytes) = next(&mut second).await? else {
         anyhow::bail!("missing identity error");
@@ -51,7 +52,7 @@ async fn awareness_requires_identity_and_connection_ownership() -> Result<()> {
     let mut spoof = server.connect(db.board, db.user, false).await?;
     next(&mut spoof).await?;
     let mut forged = Awareness::new(Doc::new());
-    forged.set_local_state(serde_json::json!({"user":{"id":other}}))?;
+    forged.set_local_state(serde_json::json!({"user":{"id":other,"color":"#2F5FD0"}}))?;
     send(&mut spoof, YMessage::Awareness(forged.update()?)).await?;
     next(&mut spoof).await?;
     let Message::Close(Some(close)) = next(&mut spoof).await? else {

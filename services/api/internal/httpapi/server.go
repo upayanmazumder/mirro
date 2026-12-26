@@ -34,8 +34,12 @@ type (
 		Logout(context.Context, apigen.LogoutRequestObject) (apigen.LogoutResponseObject, error)
 		StartGithubSignIn(context.Context, apigen.StartGithubSignInRequestObject) (apigen.StartGithubSignInResponseObject, error)
 		CompleteGithubSignIn(context.Context, apigen.CompleteGithubSignInRequestObject) (apigen.CompleteGithubSignInResponseObject, error)
+		StartGoogleSignIn(context.Context, apigen.StartGoogleSignInRequestObject) (apigen.StartGoogleSignInResponseObject, error)
+		CompleteGoogleSignIn(context.Context, apigen.CompleteGoogleSignInRequestObject) (apigen.CompleteGoogleSignInResponseObject, error)
 		GetMe(context.Context, apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error)
 		UpdateMe(context.Context, apigen.UpdateMeRequestObject) (apigen.UpdateMeResponseObject, error)
+		GetMyPreferences(context.Context, apigen.GetMyPreferencesRequestObject) (apigen.GetMyPreferencesResponseObject, error)
+		PutMyPreferences(context.Context, apigen.PutMyPreferencesRequestObject) (apigen.PutMyPreferencesResponseObject, error)
 		Resolve(context.Context, string) (auth.Identity, error)
 	}
 	Dependencies struct {
@@ -51,6 +55,7 @@ type (
 		AIJob                  AIJob
 		Comment                Comment
 		Notification           Notification
+		Push                   Push
 		AIUserID               uuid.UUID
 		Database               idempotency.Queryer
 		Metrics                *obs.Metrics
@@ -67,6 +72,7 @@ type (
 		AIJob
 		Comment
 		Notification
+		Push
 		dependencies Dependencies
 		config       config.Config
 	}
@@ -87,6 +93,8 @@ var publicRoutes = map[string]struct{}{
 	"POST /api/auth/logout":         {},
 	"GET /api/auth/github/start":    {},
 	"GET /api/auth/github/callback": {},
+	"GET /api/auth/google/start":    {},
+	"GET /api/auth/google/callback": {},
 	"POST /api/eval/session":        {},
 }
 
@@ -95,7 +103,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval, Comment: deps.Comment, Notification: deps.Notification, AIJob: deps.AIJob}
+	server := &Server{dependencies: deps, config: cfg, Auth: deps.Auth, Workspace: deps.Workspace, Board: deps.Board, ShareLink: deps.ShareLink, Version: deps.Version, Object: deps.Object, Realtime: deps.Realtime, Eval: deps.Eval, Comment: deps.Comment, Notification: deps.Notification, Push: deps.Push, AIJob: deps.AIJob}
 	requestError := func(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(logger, w, r, validationError(err))
 	}
@@ -123,11 +131,12 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) (http.Handle
 	handler = accessLog(logger, handler)
 	handler = recoverPanic(logger, handler)
 	handler = identify(handler)
+	handler = clientAddress(cfg.ClientIPHeader, handler)
 	return handler, nil
 }
 
 func (s *Server) GetConfig(_ context.Context, _ apigen.GetConfigRequestObject) (apigen.GetConfigResponseObject, error) {
-	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", SyncUrl: s.config.SyncPublicURL, AiUserId: s.dependencies.AIUserID}, nil
+	return apigen.GetConfig200JSONResponse{ApiUrl: s.config.APIPublicURL, GithubEnabled: s.config.GithubClientID != "", GoogleEnabled: s.config.GoogleClientID != "", SyncUrl: s.config.SyncPublicURL, AiUserId: s.dependencies.AIUserID}, nil
 }
 
 func withRequest(next http.Handler) http.Handler {

@@ -34,9 +34,6 @@ fn status(error: StoreError) -> Status {
         }
         StoreError::BoardFull => Status::failed_precondition(errors::BOARD_FULL.code),
         StoreError::VersionNotFound => Status::not_found(errors::VERSION_NOT_FOUND.code),
-        StoreError::VersionConflict => {
-            Status::failed_precondition(errors::VERSION_RESTORE_CONFLICT.code)
-        }
         StoreError::Other(error) => {
             tracing::error!(%error,"BoardSync request failed");
             Status::internal(errors::INTERNAL_ERROR.code)

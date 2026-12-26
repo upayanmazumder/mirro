@@ -1,3 +1,13 @@
+-- name: LockRequesterJobs :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ai-jobs:' || sqlc.arg('user_id')::uuid::text, 0));
+
+-- name: CountActiveJobsByRequester :one
+-- Only recent jobs count, so a job that a lost queue entry left queued cannot block its owner.
+SELECT count(*) FROM ai_jobs
+WHERE requested_by = $1
+  AND status IN ('queued', 'running')
+  AND created_at > now() - interval '15 minutes';
+
 -- name: CreateJob :one
 INSERT INTO ai_jobs(board_id,kind,input,requested_by) VALUES($1,$2,$3,$4) RETURNING *;
 

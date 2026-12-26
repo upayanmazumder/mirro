@@ -34,7 +34,7 @@ The web dev server listens on 5173 and proxies `/api` to the API on 8080.
 ## Request paths
 
 A browser loads the static web app from Vercel or the local Vite server.
-The app calls `GET /api/config` once to learn `api_url`, `sync_url`, and whether GitHub sign-in is enabled.
+The app calls `GET /api/config` once to learn `api_url`, `sync_url`, and whether GitHub and Google sign-in are enabled.
 It then calls the API origin directly with a bearer access token from memory.
 The refresh cookie sits on `/api/auth` and requires an allowed origin.
 

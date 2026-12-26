@@ -3,7 +3,6 @@ package comment
 import (
 	"context"
 	"errors"
-	"fmt"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -83,7 +82,7 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 	if err := validateBody(body); err != nil {
 		return db.Comment{}, err
 	}
-	mentioned, err := accessibleMentions(ctx, q, boardID, ParseMentions(body))
+	mentioned, err := boardReaders(ctx, q, boardID, ParseMentions(body))
 	if err != nil {
 		return db.Comment{}, err
 	}
@@ -120,11 +119,15 @@ func insertComment(ctx context.Context, tx pgx.Tx, q *db.Queries, boardID, threa
 			}
 			replies = append(replies, id)
 		}
+		// Earlier participants may have lost access to the board since they wrote.
+		if replies, err = boardReaders(ctx, q, boardID, replies); err != nil {
+			return db.Comment{}, err
+		}
 		if err = notifyUsers(ctx, tx, notification.KindReply, boardID, threadID, commentID, actorID, replies); err != nil {
 			return db.Comment{}, err
 		}
 	}
-	err = events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentCreatedEvent{
+	err = events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentCreatedEvent{
 		Type:      apigen.CommentCreated,
 		BoardId:   boardID,
 		ThreadId:  threadID,
@@ -157,7 +160,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 		if err = validateBody(body); err != nil {
 			return err
 		}
-		mentioned, err := accessibleMentions(ctx, q, boardID, ParseMentions(body))
+		mentioned, err := boardReaders(ctx, q, boardID, ParseMentions(body))
 		if err != nil {
 			return err
 		}
@@ -180,7 +183,7 @@ func (s *Service) UpdateComment(ctx context.Context, commentID, boardID, actorID
 		if err = notifyUsers(ctx, tx, notification.KindMention, boardID, threadID, commentID, actorID, added); err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentUpdatedEvent{
 			Type:      apigen.CommentUpdated,
 			BoardId:   boardID,
 			ThreadId:  threadID,
@@ -219,7 +222,7 @@ func (s *Service) DeleteComment(ctx context.Context, commentID, boardID, actorID
 		if _, err = q.SoftDeleteComment(ctx, pgUUID(commentID)); err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.CommentDeletedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.CommentDeletedEvent{
 			Type:      apigen.CommentDeleted,
 			BoardId:   boardID,
 			ThreadId:  uuid.UUID(row.ThreadID.Bytes),
@@ -253,7 +256,7 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID, actorID 
 		if err != nil {
 			return err
 		}
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.ThreadUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.ThreadUpdatedEvent{
 			Type:     apigen.ThreadUpdated,
 			BoardId:  boardID,
 			ThreadId: threadID,
@@ -269,7 +272,8 @@ func (s *Service) ResolveThread(ctx context.Context, threadID, boardID, actorID 
 	return items[0], nil
 }
 
-func accessibleMentions(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
+// boardReaders keeps the users in ids who can still read the board, in their original order.
+func boardReaders(ctx context.Context, q *db.Queries, boardID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -326,8 +330,4 @@ func textValue(value *string) pgtype.Text {
 		return pgtype.Text{}
 	}
 	return pgtype.Text{String: *value, Valid: true}
-}
-
-func boardEventsChannel(boardID uuid.UUID) string {
-	return fmt.Sprintf("mirro:board:%s:events", boardID)
 }

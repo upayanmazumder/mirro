@@ -37,6 +37,8 @@ spec:
           args: ["migrate"]
           envFrom:
             {{- include "mirro.envFrom" . | nindent 12 }}
+          env:
+            {{- include "mirro.secretEnv" (dict "root" . "service" "api") | nindent 12 }}
           securityContext:
             {{- include "mirro.containerSecurityContext" . | nindent 12 }}
           resources:
@@ -56,6 +58,7 @@ spec:
             {{- include "mirro.envFrom" . | nindent 12 }}
           env:
             {{- include "mirro.instanceEnv" . | nindent 12 }}
+            {{- include "mirro.secretEnv" (dict "root" . "service" "api") | nindent 12 }}
           securityContext:
             {{- include "mirro.containerSecurityContext" . | nindent 12 }}
           resources:
@@ -64,14 +67,14 @@ spec:
             httpGet:
               path: /api/health/live
               port: http
-            periodSeconds: 5
+            periodSeconds: 2
             timeoutSeconds: 3
-            failureThreshold: 30
+            failureThreshold: 75
           readinessProbe:
             httpGet:
               path: /api/health/ready
               port: http
-            periodSeconds: 10
+            periodSeconds: 5
             timeoutSeconds: 3
           livenessProbe:
             httpGet:

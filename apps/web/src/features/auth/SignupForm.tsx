@@ -3,6 +3,7 @@ import { zSignupBody } from "../../api/gen/zod.gen";
 import { Button } from "../../ui/Button";
 import { Form } from "../../ui/Form";
 import { FormError } from "../../ui/FormError";
+import { PasswordField } from "../../ui/PasswordField";
 import { TextField } from "../../ui/TextField";
 import { useAuthForm } from "./useAuthForm";
 import { welcomeTarget } from "./welcomeTarget";
@@ -25,10 +26,9 @@ export function SignupForm({ next }: { next: string }) {
         autoComplete="email"
         isRequired
       />
-      <TextField
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
         description="Use 10 to 128 characters."
         isRequired

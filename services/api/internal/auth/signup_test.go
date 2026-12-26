@@ -14,6 +14,18 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
 )
 
+func TestSignupRejectsReservedSystemDomain(t *testing.T) {
+	f := newFixture(t)
+	for _, email := range []string{"mirro-ai@mirro.local", "Someone@MIRRO.LOCAL", "eval-owner@eval.mirro.local"} {
+		if _, err := f.signupFrom(uniqueIP(), email, "supersecret-password", "Reserved"); !isCode(err, "validation_error") {
+			t.Fatalf("%s err=%v", email, err)
+		}
+	}
+	if _, err := f.signupFrom(uniqueIP(), uniqueEmail("notmirro")+".notmirro.local", "supersecret-password", "Allowed"); err != nil {
+		t.Fatalf("lookalike domain err=%v", err)
+	}
+}
+
 func TestSignupLoginAndMe(t *testing.T) {
 	f := newFixture(t)
 	email := uniqueEmail("owner")
@@ -116,7 +128,10 @@ func TestLoginRateLimit(t *testing.T) {
 		t.Fatalf("ip limit err=%v", err)
 	}
 	email := uniqueEmail("email-limit")
-	f.signup(email, password, "Email Limit")
+	home := uniqueIP()
+	if _, err := f.signupFrom(home, email, password, "Email Limit"); err != nil {
+		t.Fatal(err)
+	}
 	for range 10 {
 		if _, err := f.login(email, "wrong-password", uniqueIP()); !isCode(err, "invalid_credentials") {
 			t.Fatalf("email attempt err=%v", err)
@@ -124,6 +139,10 @@ func TestLoginRateLimit(t *testing.T) {
 	}
 	if _, err := f.login(email, password, uniqueIP()); !isCode(err, "rate_limited") {
 		t.Fatalf("email limit err=%v", err)
+	}
+	// Guesses from other addresses do not lock the owner out of an address they used before.
+	if _, err := f.login(email, password, home); err != nil {
+		t.Fatalf("known address login err=%v", err)
 	}
 }
 
@@ -249,7 +268,8 @@ func TestSignupRecordsClientDetails(t *testing.T) {
 	f := newFixture(t)
 	r := httptest.NewRequest(http.MethodPost, "/api/auth/signup", nil)
 	r.Header.Set("User-Agent", strings.Repeat("a", 1000))
-	r.Header.Set("X-Forwarded-For", "203.0.113.5, 10.0.0.1")
+	r.Header.Set("X-Forwarded-For", "198.51.100.77")
+	r.RemoteAddr = "203.0.113.5:1234"
 	body := apigen.SignupInput{Email: types.Email(uniqueEmail("meta")), Password: "supersecret-password", Name: "Meta"}
 	response, err := f.handler.Signup(WithRequest(t.Context(), r), apigen.SignupRequestObject{Body: &body})
 	if err != nil {
@@ -271,7 +291,7 @@ func TestClientIPAndTruncate(t *testing.T) {
 		remote, xff, want string
 	}{
 		{"198.51.100.1:443", "", "198.51.100.1"},
-		{"198.51.100.1:443", "203.0.113.9, 10.0.0.1", "203.0.113.9"},
+		{"198.51.100.1:443", "203.0.113.9, 10.0.0.1", "198.51.100.1"},
 		{"198.51.100.1:443", "not-an-ip", "198.51.100.1"},
 		{"198.51.100.1", "", "198.51.100.1"},
 		{"garbage", "", ""},
@@ -287,5 +307,25 @@ func TestClientIPAndTruncate(t *testing.T) {
 	}
 	if got := truncateUserAgent("bad\xff" + strings.Repeat("x", 600)); len(got) != 512 || strings.ContainsRune(got, '\uFFFD') {
 		t.Fatalf("truncated len=%d", len(got))
+	}
+}
+
+func TestSignupRateLimitPerAddress(t *testing.T) {
+	f := newFixture(t)
+	ip := uniqueIP()
+	for range signupIPLimit {
+		if err := f.service.checkSignupLimit(t.Context(), ip); err != nil {
+			t.Fatal(err)
+		}
+	}
+	email := uniqueEmail("signup-limit")
+	if _, err := f.signupFrom(ip, email, "supersecret-password", "Limited"); !isCode(err, "rate_limited") {
+		t.Fatalf("limited signup err=%v", err)
+	}
+	if _, err := db.New(f.pool).GetUserByEmail(t.Context(), email); err == nil {
+		t.Fatal("rate limited signup created a user")
+	}
+	if _, err := f.signupFrom(uniqueIP(), email, "supersecret-password", "Other Address"); err != nil {
+		t.Fatalf("other address err=%v", err)
 	}
 }

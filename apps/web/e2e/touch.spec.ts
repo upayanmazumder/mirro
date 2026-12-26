@@ -8,6 +8,9 @@ const PHONE = {
   reducedMotion: "reduce",
 } as const;
 
+/** The app opens the menu after a finger rests this long. */
+const LONG_PRESS_MS = 500;
+
 interface Touch {
   x: number;
   y: number;
@@ -35,10 +38,16 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   const boardId = await api.board(await api.workspace());
   await api.sticky(boardId, 0, 0, "Hold me");
   await openBoard(page, boardId);
+  // The long press is a timer, so the test moves the clock instead of sleeping.
+  // The clock comes after the board opens, because the open waits on animation frames.
+  await page.clock.install();
 
-  // The header keeps only the back button, the name, the people, and the account.
-  await expect(page.getByRole("button", { name: "Account" })).toBeVisible();
+  // The header keeps only the back button, the name, the people, and the settings gear.
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Notifications" }),
+  ).toBeHidden();
   await expect(page.getByRole("button", { name: "Ask Mo" })).toBeHidden();
 
   await page.getByRole("button", { name: "Panels" }).tap();
@@ -57,11 +66,11 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
   // A press that ends early is a tap, so it opens no menu.
   await send("touchStart", [{ ...middle, id: 1 }]);
   await send("touchEnd", []);
-  await page.waitForTimeout(700);
+  await page.clock.runFor(LONG_PRESS_MS + 200);
   await expect(page.getByRole("menu")).toBeHidden();
 
   await send("touchStart", [{ ...middle, id: 1 }]);
-  await page.waitForTimeout(700);
+  await page.clock.runFor(LONG_PRESS_MS + 200);
   await send("touchEnd", []);
   await expect(
     page.getByRole("menu", { name: "Selection actions" }),
@@ -92,6 +101,122 @@ test("on a phone, Panels opens the sheet, a long press opens the menu, and two f
     .poll(async () => Number.parseInt((await zoom.textContent()) ?? "0", 10))
     .toBeGreaterThan(before);
 });
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} px, the board header does not overflow and the settings menu reaches Share and Notifications`, async ({
+    browser,
+  }) => {
+    const { page, api } = await person(browser, "Phone", {
+      ...PHONE,
+      viewport: { width, height: 740 },
+    });
+    const boardId = await api.board(await api.workspace());
+    await openBoard(page, boardId);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole("button", { name: "Settings" }).tap();
+    await page.getByRole("menuitem", { name: "Share" }).tap();
+    await expect(page.getByRole("dialog", { name: /^Share / })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Settings" }).tap();
+    // The check of a toggle sits at the end of its row, so its icon lines up with the other rows.
+    const iconX = async (role: "menuitem" | "menuitemcheckbox", name: string) =>
+      (
+        await page
+          .getByRole(role, { name })
+          .locator("svg")
+          .first()
+          .boundingBox()
+      )?.x;
+    expect(await iconX("menuitemcheckbox", "High contrast")).toBe(
+      await iconX("menuitem", "Edit profile"),
+    );
+    await page.getByRole("menuitem", { name: "Notifications" }).tap();
+    await expect(page).toHaveURL(/\/notifications$/);
+    await expect(
+      page.getByRole("heading", { name: "Notifications" }).first(),
+    ).toBeVisible();
+  });
+}
+
+/** The tools that wait in More on a phone, with the type of the object that each one draws. */
+const SHEET_TOOLS = [
+  ["Rectangle", "rect"],
+  ["Ellipse", "ellipse"],
+  ["Text", "text"],
+  ["Connector", "connector"],
+  ["Frame", "frame"],
+  ["Pen", "path"],
+] as const;
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} px, More picks each drawing tool, the dock shows it, and a finger draws with it`, async ({
+    browser,
+  }) => {
+    const { page, api } = await person(browser, "Phone", {
+      ...PHONE,
+      viewport: { width, height: 740 },
+    });
+    // The start hint covers the top of the canvas, and this test draws there.
+    await page.addInitScript(() =>
+      localStorage.setItem("mirro.hint.start", "done"),
+    );
+    const boardId = await api.board(await api.workspace());
+    await openBoard(page, boardId);
+    const box = await canvas(page).boundingBox();
+    if (box === null) throw new Error("The canvas has no box.");
+    const { send } = await touches(page);
+    const dock = page.getByRole("radiogroup", { name: "Tools" });
+
+    for (const [index, [name]] of SHEET_TOOLS.entries()) {
+      await page.getByRole("button", { name: "More" }).tap();
+      const sheet = page.getByRole("dialog", { name: "More" });
+      const pick = sheet.getByRole("radio", { name });
+      const size = await pick.boundingBox();
+      expect(size?.width).toBeGreaterThanOrEqual(44);
+      expect(size?.height).toBeGreaterThanOrEqual(44);
+      await pick.tap();
+      await expect(sheet).toBeHidden();
+      await expect(dock.getByRole("radio", { name })).toBeChecked();
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      const docked = await dock.boundingBox();
+      expect(docked?.x).toBeGreaterThanOrEqual(0);
+      expect((docked?.x ?? 0) + (docked?.width ?? 0)).toBeLessThanOrEqual(
+        width,
+      );
+
+      // Each tool draws on its own row, so no object lands on another.
+      const y = box.y + 120 + index * 70;
+      const x = box.x + box.width / 2 - 60;
+      await send("touchStart", [{ x, y, id: 1 }]);
+      for (let step = 1; step <= 6; step++)
+        await send("touchMove", [{ x: x + step * 20, y: y + step * 6, id: 1 }]);
+      await send("touchEnd", []);
+      if (name === "Text") {
+        await page.keyboard.type("Hello");
+        await page.keyboard.press("Escape");
+      }
+      // A drawn shape hands the dock back to Select. A pen keeps drawing until another tool is picked.
+      if (name !== "Pen")
+        await expect(dock.getByRole("radio", { name: "Select" })).toBeChecked();
+    }
+
+    await expect
+      .poll(async () =>
+        (await api.objects(boardId)).map((object) => object.type).sort(),
+      )
+      .toEqual(SHEET_TOOLS.map(([, type]) => type).sort());
+  });
+}
 
 test("on a phone, More starts a vote and a timer for editors", async ({
   browser,

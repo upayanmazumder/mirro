@@ -1,19 +1,34 @@
-import { Contrast, Keyboard, LogOut, Palette, UserPen } from "lucide-react";
+import {
+  Contrast,
+  Download,
+  Bell,
+  Keyboard,
+  LogOut,
+  Palette,
+  Settings,
+  Share2,
+  UserPen,
+} from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { MenuTrigger } from "react-aria-components";
 import type { User } from "../../api/gen";
 import {
-  getContrast,
-  getTheme,
   setContrast,
   setTheme,
-  subscribeTheme,
+  useThemeChoices,
   type ThemeChoice,
 } from "../../lib/theme";
+import {
+  getInstallMode,
+  installMirro,
+  subscribeInstall,
+} from "../../lib/install";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Menu, MenuItem, MenuSection, SubmenuTrigger } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
+import { Tooltip } from "../../ui/Tooltip";
+import { useTouchFirst } from "../../lib/keys";
 import { lazyDialog } from "../../lib/lazyDialog";
 import { usePalette } from "../palette/PaletteProvider";
 import { session } from "./session";
@@ -30,24 +45,54 @@ const themes: { id: ThemeChoice; name: string }[] = [
 
 const CONTRAST = "contrast";
 
-/** The avatar button at the end of the header: profile, theme, contrast, shortcuts, and sign out. */
-export function AccountMenu({ user }: { user: User }) {
+type AccountMenuProps = {
+  user: User;
+  /**
+   * What opens the menu. A board header already shows the user's avatar in the people list,
+   * so it uses a quiet gear button.
+   */
+  trigger?: "avatar" | "settings";
+  /**
+   * Adds a Share row. A phone board header has no room for the Share button, so the board passes this there.
+   */
+  onShare?: () => void;
+  /** Adds a Notifications row. A phone board header has no room for the bell, so the board passes this there. */
+  onNotifications?: () => void;
+};
+
+/** The header control for profile, theme, contrast, install, shortcuts, and sign out. */
+export function AccountMenu({
+  user,
+  trigger = "avatar",
+  onShare,
+  onNotifications,
+}: AccountMenuProps) {
   const { setShortcutsOpen } = usePalette();
-  const theme = useSyncExternalStore(subscribeTheme, getTheme);
-  const contrast = useSyncExternalStore(subscribeTheme, getContrast);
+  const { theme, more } = useThemeChoices();
+  const installable =
+    useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
+  const touchFirst = useTouchFirst();
   const [editing, setEditing] = useState(false);
 
   return (
     <>
       <MenuTrigger>
-        <Button
-          variant="quiet"
-          isIconOnly
-          aria-label="Account"
-          className="rounded-full"
-        >
-          <Avatar user={user} />
-        </Button>
+        {trigger === "settings" ? (
+          <Tooltip label="Settings" placement="bottom">
+            <Button variant="quiet" isIconOnly aria-label="Settings">
+              <Settings aria-hidden size={20} />
+            </Button>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="quiet"
+            isIconOnly
+            aria-label="Account"
+            className="rounded-full"
+          >
+            <Avatar user={user} />
+          </Button>
+        )}
         <Popover placement="bottom end" className="w-72">
           <div className="border-line flex items-center gap-3 border-b px-4 py-3">
             <Avatar user={user} size={40} />
@@ -59,13 +104,32 @@ export function AccountMenu({ user }: { user: User }) {
           <Menu
             aria-label="Account"
             onAction={(key) => {
-              if (key === "profile") setEditing(true);
+              if (key === "share") onShare?.();
+              else if (key === "notifications") onNotifications?.();
+              else if (key === "profile") setEditing(true);
               else if (key === "shortcuts") setShortcutsOpen(true);
+              else if (key === "install") installMirro();
               // The local session ends even when the server call fails, so the failure needs no message.
               else if (key === "sign-out")
                 void session.signOut().catch(() => undefined);
             }}
           >
+            {onShare || onNotifications ? (
+              <MenuSection aria-label="Board">
+                {onShare ? (
+                  <MenuItem id="share" textValue="Share">
+                    <Share2 aria-hidden size={16} />
+                    Share
+                  </MenuItem>
+                ) : null}
+                {onNotifications ? (
+                  <MenuItem id="notifications" textValue="Notifications">
+                    <Bell aria-hidden size={16} />
+                    Notifications
+                  </MenuItem>
+                ) : null}
+              </MenuSection>
+            ) : null}
             <MenuSection aria-label="Profile and look">
               <MenuItem id="profile" textValue="Edit profile">
                 <UserPen aria-hidden size={16} />
@@ -101,23 +165,31 @@ export function AccountMenu({ user }: { user: User }) {
             <MenuSection
               aria-label="Display"
               selectionMode="multiple"
-              selectedKeys={contrast === "more" ? [CONTRAST] : []}
+              selectedKeys={more ? [CONTRAST] : []}
               onSelectionChange={(keys) =>
                 setContrast(
                   keys === "all" || keys.has(CONTRAST) ? "more" : "normal",
                 )
               }
             >
-              <MenuItem id={CONTRAST} textValue="High contrast">
+              <MenuItem id={CONTRAST} textValue="High contrast" checkAt="end">
                 <Contrast aria-hidden size={16} />
                 High contrast
               </MenuItem>
             </MenuSection>
             <MenuSection aria-label="Help and sign out">
-              <MenuItem id="shortcuts" textValue="Keyboard shortcuts">
-                <Keyboard aria-hidden size={16} />
-                Keyboard shortcuts
-              </MenuItem>
+              {installable ? (
+                <MenuItem id="install" textValue="Install Mirro">
+                  <Download aria-hidden size={16} />
+                  Install Mirro
+                </MenuItem>
+              ) : null}
+              {touchFirst ? null : (
+                <MenuItem id="shortcuts" textValue="Keyboard shortcuts">
+                  <Keyboard aria-hidden size={16} />
+                  Keyboard shortcuts
+                </MenuItem>
+              )}
               <MenuItem id="sign-out" textValue="Sign out">
                 <LogOut aria-hidden size={16} />
                 Sign out

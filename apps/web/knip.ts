@@ -1,7 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-  entry: ["src/main.tsx", "src/routes/**/*.tsx"],
+  entry: ["src/main.tsx", "src/sw.ts", "src/routes/**/*.tsx"],
   project: ["src/**/*.{ts,tsx,css}", "*.ts"],
   ignore: ["src/api/gen/**", "src/api/*.gen.ts"],
   compilers: {

@@ -8,6 +8,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   Bell,
   Clock,
+  Download,
   FolderPlus,
   Keyboard,
   LayoutGrid,
@@ -29,7 +30,8 @@ import {
 } from "react-aria-components";
 import type { Workspace } from "../api/gen";
 import { listBoardsOptions } from "../api/gen/@tanstack/react-query.gen";
-import { MOD } from "../lib/keys";
+import { getInstallMode, installMirro, subscribeInstall } from "../lib/install";
+import { MOD, useTouchFirst } from "../lib/keys";
 import { listRecent, subscribeRecent } from "../lib/recent";
 import { setTheme } from "../lib/theme";
 import { Kbd } from "../ui/Kbd";
@@ -189,6 +191,9 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
   const { registry, setShortcutsOpen } = usePalette();
   const pageActions = useSyncExternalStore(registry.subscribe, registry.get);
   const recent = useSyncExternalStore(subscribeRecent, listRecent);
+  const installable =
+    useSyncExternalStore(subscribeInstall, getInstallMode) !== "none";
+  const touchFirst = useTouchFirst();
   const { workspaces, boards, settled } = useBoardResults(query, signedIn);
   const newBoardIn = useNewBoardTarget(workspaces);
 
@@ -275,13 +280,27 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
             icon: Monitor,
             run: () => setTheme("system"),
           },
-          {
-            id: "shortcuts",
-            name: "Show keyboard shortcuts",
-            icon: Keyboard,
-            shortcut: "?",
-            run: () => setShortcutsOpen(true),
-          },
+          ...(installable
+            ? [
+                {
+                  id: "install",
+                  name: "Install Mirro",
+                  icon: Download,
+                  run: installMirro,
+                },
+              ]
+            : []),
+          ...(touchFirst
+            ? []
+            : [
+                {
+                  id: "shortcuts",
+                  name: "Show keyboard shortcuts",
+                  icon: Keyboard,
+                  shortcut: "?",
+                  run: () => setShortcutsOpen(true),
+                },
+              ]),
         ],
         query,
       ),
@@ -343,7 +362,7 @@ function PaletteSearch({ close, onCreate }: PaletteSearchProps) {
           </p>
         )}
       </div>
-      <p className="border-line text-muted flex items-center gap-1.5 border-t px-4 py-2 text-sm">
+      <p className="border-line text-muted touch:hidden flex items-center gap-1.5 border-t px-4 py-2 text-sm">
         <Kbd>{MOD}</Kbd>
         <Kbd>K</Kbd>
         <span>opens this from any page.</span>

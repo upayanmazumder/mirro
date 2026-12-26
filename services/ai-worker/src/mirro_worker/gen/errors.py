@@ -99,7 +99,7 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     },
     "last_owner": {
         "status": 409,
-        "message": "Keep at least one owner.",
+        "message": "A workspace needs at least one owner. Make another member an owner first.",
         "ws_close": None,
     },
     "link_not_found": {
@@ -185,6 +185,11 @@ ERRORS: Final[dict[str, dict[str, str | int | None]]] = {
     "unsupported_audio_type": {
         "status": 422,
         "message": "Use WebM or Ogg audio.",
+        "ws_close": None,
+    },
+    "audio_too_long": {
+        "status": 422,
+        "message": "The recording is longer than 60 seconds. Record a shorter one.",
         "ws_close": None,
     },
     "rate_limited": {

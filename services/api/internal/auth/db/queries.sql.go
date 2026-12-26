@@ -14,7 +14,7 @@ import (
 const createGithubUser = `-- name: CreateGithubUser :one
 INSERT INTO users (email, name, avatar_url, github_id)
 VALUES ($1, $2, $4, $3)
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type CreateGithubUserParams struct {
@@ -41,6 +41,42 @@ func (q *Queries) CreateGithubUser(ctx context.Context, arg CreateGithubUserPara
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const createGoogleUser = `-- name: CreateGoogleUser :one
+INSERT INTO users (email, name, avatar_url, google_sub)
+VALUES ($1, $2, $4, $3)
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
+`
+
+type CreateGoogleUserParams struct {
+	Email     string
+	Name      string
+	GoogleSub pgtype.Text
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createGoogleUser,
+		arg.Email,
+		arg.Name,
+		arg.GoogleSub,
+		arg.AvatarUrl,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -116,7 +152,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, name, password_hash)
 VALUES ($1, $2, $3)
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type CreateUserParams struct {
@@ -137,6 +173,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -265,7 +302,7 @@ func (q *Queries) GetSessionForUpdate(ctx context.Context, id pgtype.UUID) (Sess
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE email = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -280,12 +317,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
 
 const getUserByGithubID = `-- name: GetUserByGithubID :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE github_id = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE github_id = $1
 `
 
 func (q *Queries) GetUserByGithubID(ctx context.Context, githubID pgtype.Int8) (User, error) {
@@ -300,12 +338,34 @@ func (q *Queries) GetUserByGithubID(ctx context.Context, githubID pgtype.Int8) (
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE google_sub = $1
+`
+
+func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub pgtype.Text) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByGoogleSub, googleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE id = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -320,15 +380,32 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const getUserPreferences = `-- name: GetUserPreferences :one
+SELECT user_id, theme, contrast, updated_at FROM user_preferences WHERE user_id = $1
+`
+
+func (q *Queries) GetUserPreferences(ctx context.Context, userID pgtype.UUID) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, getUserPreferences, userID)
+	var i UserPreference
+	err := row.Scan(
+		&i.UserID,
+		&i.Theme,
+		&i.Contrast,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const linkGithubUser = `-- name: LinkGithubUser :one
 UPDATE users
-SET github_id = $2, avatar_url = COALESCE(avatar_url, $3)
+SET github_id = $2, avatar_url = COALESCE(avatar_url, $3), password_hash = NULL
 WHERE id = $1
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type LinkGithubUserParams struct {
@@ -337,6 +414,7 @@ type LinkGithubUserParams struct {
 	AvatarUrl pgtype.Text
 }
 
+// Linking by email drops the password, because signup never proved who owns the email.
 func (q *Queries) LinkGithubUser(ctx context.Context, arg LinkGithubUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, linkGithubUser, arg.ID, arg.GithubID, arg.AvatarUrl)
 	var i User
@@ -349,6 +427,40 @@ func (q *Queries) LinkGithubUser(ctx context.Context, arg LinkGithubUserParams) 
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const linkGoogleUser = `-- name: LinkGoogleUser :one
+UPDATE users
+SET google_sub = $2, avatar_url = COALESCE(avatar_url, $3), password_hash = NULL
+WHERE id = $1 AND (google_sub IS NULL OR google_sub = $2)
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
+`
+
+type LinkGoogleUserParams struct {
+	ID        pgtype.UUID
+	GoogleSub pgtype.Text
+	AvatarUrl pgtype.Text
+}
+
+// Linking by email drops the password, because signup never proved who owns the email.
+// The update skips an account that holds another Google subject, so a second Google
+// account with the same email cannot take it over.
+func (q *Queries) LinkGoogleUser(ctx context.Context, arg LinkGoogleUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, linkGoogleUser, arg.ID, arg.GoogleSub, arg.AvatarUrl)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -365,6 +477,33 @@ func (q *Queries) RevokeSession(ctx context.Context, id pgtype.UUID) (int64, err
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeUserSessions = `-- name: RevokeUserSessions :many
+UPDATE sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) RevokeUserSessions(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, revokeUserSessions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const rotateRefreshToken = `-- name: RotateRefreshToken :exec
@@ -409,7 +548,7 @@ const updateGithubProfile = `-- name: UpdateGithubProfile :one
 UPDATE users
 SET name = $2, avatar_url = COALESCE($3, avatar_url)
 WHERE id = $1
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpdateGithubProfileParams struct {
@@ -430,6 +569,37 @@ func (q *Queries) UpdateGithubProfile(ctx context.Context, arg UpdateGithubProfi
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const updateGoogleProfile = `-- name: UpdateGoogleProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE($3, avatar_url)
+WHERE id = $1
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
+`
+
+type UpdateGoogleProfileParams struct {
+	ID        pgtype.UUID
+	Name      string
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) UpdateGoogleProfile(ctx context.Context, arg UpdateGoogleProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateGoogleProfile, arg.ID, arg.Name, arg.AvatarUrl)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.AvatarUrl,
+		&i.PasswordHash,
+		&i.GithubID,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -439,7 +609,7 @@ UPDATE users
 SET name = COALESCE($1::text, name),
     avatar_url = CASE WHEN $2::boolean THEN $3::text ELSE avatar_url END
 WHERE id = $4
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpdateProfileParams struct {
@@ -466,6 +636,33 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
+	)
+	return i, err
+}
+
+const upsertUserPreferences = `-- name: UpsertUserPreferences :one
+INSERT INTO user_preferences (user_id, theme, contrast)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE
+SET theme = EXCLUDED.theme, contrast = EXCLUDED.contrast, updated_at = now()
+RETURNING user_id, theme, contrast, updated_at
+`
+
+type UpsertUserPreferencesParams struct {
+	UserID   pgtype.UUID
+	Theme    string
+	Contrast string
+}
+
+func (q *Queries) UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error) {
+	row := q.db.QueryRow(ctx, upsertUserPreferences, arg.UserID, arg.Theme, arg.Contrast)
+	var i UserPreference
+	err := row.Scan(
+		&i.UserID,
+		&i.Theme,
+		&i.Contrast,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

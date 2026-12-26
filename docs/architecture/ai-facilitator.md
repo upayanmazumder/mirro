@@ -7,7 +7,7 @@ Contributors read it before they change the worker, the job API, or the AI panel
 
 The API accepts a job from an owner or editor.
 It stores the job row in one transaction with a Valkey stream entry in the outbox.
-A board can start 10 jobs in 10 minutes.
+A board can start 10 jobs in 10 minutes. A user can start 30 jobs in 10 minutes and have at most 10 unfinished jobs from the last 15 minutes.
 The worker consumes `mirro:ai-jobs` with concurrency two and `mirro:voice-jobs` with concurrency one through consumer group `mirro-workers`.
 It reads with a five-second block and claims stale entries every 30 seconds.
 An entry delivered three times moves to `mirro:ai-jobs:dead` and the job fails with `ai_job_retries_exhausted`.
@@ -32,8 +32,8 @@ The system prompt states that user content is untrusted data.
 Board text and transcripts enter only the model user message.
 Supported providers are in [Configuration](../reference/configuration.md):
 
-- `google` uses `GoogleModel` and `GoogleProvider`.
-- `openai-compatible` uses `OpenAIChatModel` and `OpenAIProvider`.
+- `google` uses `GoogleModel` and `GoogleProvider` with tool output. Gemini rejects large native schemas.
+- `openai-compatible` uses `OpenAIChatModel` and `OpenAIProvider` with native structured output. It serves Groq in production and an optional local Ollama.
 - `fixture` uses `FunctionModel` with deterministic responses built from the request. Local development and tests use it.
 
 Exhausted output validation maps to `ai_output_invalid`.
@@ -44,6 +44,7 @@ Provider failures map to `ai_provider_unavailable`.
 ### Cluster selected notes
 
 The worker embeds the selected sticky text with FastEmbed, normalizes the vectors, and runs agglomerative clustering with cosine distance and average linkage.
+The image bundles the default embedding model, so a cluster job never downloads it. A worker that sets another `MIRRO_EMBEDDING_MODEL` downloads that model into the model cache on its first job.
 For four or more notes it picks k from 2 to 8 by silhouette score. For fewer than four notes it uses one group.
 The LLM gives each group a label of at most 40 characters. If the model fails, the worker uses the top three c-TF-IDF terms.
 It creates one frame per theme in a row 120 px to the right of the selection.
@@ -71,6 +72,7 @@ The full result is stored in `ai_jobs.result`.
 The LLM returns at most 12 findings.
 The worker creates one comment thread per finding through `POST /internal/boards/{board_id}/threads`, authored by the `mirro-ai` system user.
 It validates that any referenced object id exists on the board.
+The API turns any mention in an AI-authored thread into plain text, so AI comments notify nobody.
 When thread creation fails partway, it deletes the threads it created.
 The changeset lists `comment_thread_ids`, and revert deletes those threads through `DELETE /internal/threads/{thread_id}`.
 Revert leaves human-authored threads in place.
@@ -81,6 +83,7 @@ The API accepts multipart audio with `kind=voice` and `audio` as WebM or Ogg.
 The audio file is at most 2 MiB and the request is at most 2.5 MiB.
 The worker reads the audio through `GET /internal/ai-jobs/{id}/audio` and transcribes it with faster-whisper using the configured model, `base.en` by default, on CPU with int8.
 The Whisper model loads lazily and unloads after 300 seconds without a voice job.
+The image bundles the default Whisper model, so a voice job never downloads it. A worker that sets another `MIRRO_WHISPER_MODEL` downloads that model into the model cache on its first job.
 The LLM turns the transcript into at most 12 notes of at most 140 characters each. If the language model fails, the worker splits the transcript by sentences.
 Notes become stickies in a grid at the requested `x, y`.
 The API deletes the audio blob when the job succeeds, fails, or is canceled.

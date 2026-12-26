@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   changes:
+    # A manual run on another branch would publish unreviewed code under the main tag.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -81,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: trivy
+          install_args: trivy crane
           cache: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Set the short commit SHA
@@ -94,28 +96,125 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Build and push the image
-        id: build
+      # One build produces the OCI layout that Trivy scans, that crane pushes and
+      # that cosign signs, so the three cannot differ. The registry sees nothing
+      # until the scan passes. Argo CD Image Updater deploys the digest that the
+      # `main` tag points to. The promote job moves that tag only after the
+      # signature exists.
+      - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: services/${{ matrix.service }}/Dockerfile
           target: runtime
           platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
-            ghcr.io/upayanmazumder/mirro/${{ matrix.service }}:sha-${{ steps.sha.outputs.short }}
+          outputs: type=oci,dest=${{ runner.temp }}/image,tar=false
           sbom: true
           provenance: mode=max
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
       - name: Scan the image
         env:
-          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.build.outputs.digest }}
-        run: trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+          LAYOUT: ${{ runner.temp }}/image
+        run: |
+          echo "Scanned digest: $(jq -r '.manifests[0].digest' "$LAYOUT/index.json")"
+          trivy image --input "$LAYOUT" --platform linux/amd64 --severity CRITICAL --ignore-unfixed --exit-code 1
+      # The push uses only the sha tag, which no deploy watches.
+      - name: Push the scanned image
+        id: push
+        env:
+          LAYOUT: ${{ runner.temp }}/image
+          REPO: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}
+          SHORT: ${{ steps.sha.outputs.short }}
+        run: |
+          test "$(jq '.manifests | length' "$LAYOUT/index.json")" = 1
+          scanned=$(jq -r '.manifests[0].digest' "$LAYOUT/index.json")
+          crane push "$LAYOUT" "$REPO:sha-$SHORT"
+          pushed=$(crane digest "$REPO:sha-$SHORT")
+          echo "Scanned digest: $scanned"
+          echo "Pushed digest:  $pushed"
+          test "$pushed" = "$scanned"
+          printf 'digest=%s\n' "$pushed" >> "$GITHUB_OUTPUT"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign the image
         env:
-          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/upayanmazumder/mirro/${{ matrix.service }}@${{ steps.push.outputs.digest }}
         run: cosign sign --yes "$IMAGE"
+      - name: Record the signed digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          SERVICE: ${{ matrix.service }}
+          OUT: ${{ runner.temp }}/signed
+        run: |
+          mkdir -p "$OUT"
+          printf '%s\n' "$DIGEST" > "$OUT/$SERVICE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ matrix.service }}
+          path: ${{ runner.temp }}/signed/${{ matrix.service }}
+          retention-days: 1
+          if-no-files-found: error
+  # Image Updater handles each GHCR webhook event on its own with no shared git
+  # lock. Tags for different images that move together race to push `main`, and
+  # all but one write-back fails. This job moves one tag at a time and waits for
+  # the digest commit before it moves the next.
+  promote:
+    needs: [changes, images]
+    if: ${{ !cancelled() && needs.changes.outputs.services != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: crane
+          cache: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # download-artifact changes its layout when only one artifact matches.
+      # Merging puts every digest file at the same depth.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: signed-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/signed
+      - name: Move the deploy tags one at a time
+        env:
+          SIGNED: ${{ runner.temp }}/signed
+          SERVICES: ${{ needs.changes.outputs.services }}
+          REGISTRY: ghcr.io/upayanmazumder/mirro
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
+          WAIT_FOR_COMMIT: ${{ github.ref_type == 'branch' }}
+          WAIT_SECONDS: "180"
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          values=deploy/helm/mirro/values-prod-images.yaml
+          for service in api sync ai-worker; do
+            jq -e --arg s "$service" 'index($s)' <<<"$SERVICES" >/dev/null || continue
+            file="$SIGNED/$service"
+            # A failed leg uploads nothing. That leg already fails the run.
+            if [ ! -f "$file" ]; then
+              echo "::warning::No signed digest for $service. Its build leg failed, so its tag stays where it was."
+              continue
+            fi
+            digest=$(<"$file")
+            crane tag "$REGISTRY/$service@$digest" "$TAG"
+            [ "$WAIT_FOR_COMMIT" = true ] || continue
+            start=$SECONDS
+            until current=$(gh api "repos/$GH_REPO/contents/$values?ref=main" --jq .content | base64 -d) && grep -qF "$digest" <<<"$current"; do
+              if (( SECONDS - start >= WAIT_SECONDS )); then
+                echo "::warning::Image Updater did not commit the $service digest within ${WAIT_SECONDS}s. The next poll deploys it."
+                continue 2
+              fi
+              sleep 5
+            done
+            echo "The $service digest reached main after $((SECONDS - start))s."
+          done

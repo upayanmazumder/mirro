@@ -201,16 +201,33 @@ describe("MirroProvider", () => {
 
   it("stops when the user loses access", async () => {
     const { provider, sockets, last } = setup();
+    const finalClose = vi.fn();
+    provider.onFinalClose(finalClose);
     await vi.advanceTimersByTimeAsync(0);
+    last().drop(1006);
+    expect(finalClose).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(BACKOFF_CAP_MS);
     last().drop(4403);
     await vi.advanceTimersByTimeAsync(BACKOFF_CAP_MS);
     expect(provider.status).toBe("stopped");
-    expect(sockets).toHaveLength(1);
+    expect(finalClose).toHaveBeenCalledOnce();
+    expect(sockets).toHaveLength(2);
 
     const denied = setup(vi.fn<TicketSource>(() => Promise.resolve(null)));
     await vi.advanceTimersByTimeAsync(0);
     expect(denied.provider.status).toBe("stopped");
     expect(denied.sockets).toHaveLength(0);
+  });
+
+  it("renews the ticket at once when the server ends a long-lived socket", async () => {
+    const { provider, sockets, ticket, last } = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    last().drop(4410);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(2);
+    expect(ticket).toHaveBeenCalledTimes(2);
+    expect(sockets[1]?.url).toContain("ticket=t2");
+    provider.destroy();
   });
 
   it("reconnects at once when the device comes back online", async () => {

@@ -1,0 +1,18 @@
+get:
+  operationId: getPushConfig
+  summary: Get the Web Push settings
+  tags:
+    - notification
+  x-consumers:
+    - web
+  responses:
+    "200":
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PushConfig.yaml
+    "401":
+      $ref: ../components/responses/Unauthorized.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml

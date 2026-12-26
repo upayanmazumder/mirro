@@ -8,14 +8,10 @@ import { Menu, MenuItem } from "../../ui/Menu";
 import { Popover } from "../../ui/Popover";
 import { Tooltip } from "../../ui/Tooltip";
 import { usePeers } from "./hooks";
-import { colorFor, type Peer, type PresenceUser } from "./state";
+import { colorFor, ringStyle } from "../../lib/cursorColors";
+import type { Peer, PresenceUser } from "./state";
 
 const MAX_SHOWN = 5;
-
-/** A surface gap, then the person's cursor color, so each avatar matches that person's cursor. */
-const ringStyle = (color: string) => ({
-  boxShadow: `0 0 0 2px var(--color-surface), 0 0 0 4px ${color}`,
-});
 
 type Person = { user: PresenceUser; clients: Peer[] };
 

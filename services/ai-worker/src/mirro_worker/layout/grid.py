@@ -3,9 +3,13 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 
 GRID_GAP = 24.0
 FRAME_GAP = 120.0
+# A diagram searches for free space in steps of this size, out to this many steps.
+VIEW_STEP = 64.0
+VIEW_MAX_RINGS = 30
 FRAME_PADDING = 24.0
 SUMMARY_FRAME_WIDTH = 480.0
 SUMMARY_STICKY_WIDTH = 204.0
@@ -68,6 +72,80 @@ class SummaryLayout:
     frame: Box
     text: Box
     actions: tuple[Box, ...]
+
+
+def boxes_overlap(a: Box, b: Box, gap: float = 0.0) -> bool:
+    return (
+        a.x < b.max_x + gap
+        and b.x < a.max_x + gap
+        and a.y < b.max_y + gap
+        and b.y < a.max_y + gap
+    )
+
+
+def free_origin(
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    occupied: Sequence[Box],
+) -> tuple[float, float]:
+    """Keep the requested origin when the area is free.
+
+    Otherwise use the summary rule: start to the right of all existing objects,
+    aligned with their top edge.
+    """
+    wanted = Box(x, y, width, height)
+    if not any(boxes_overlap(wanted, box, GRID_GAP) for box in occupied):
+        return x, y
+    return (
+        max(box.max_x for box in occupied) + FRAME_GAP,
+        min(box.y for box in occupied),
+    )
+
+
+@lru_cache(maxsize=1)
+def _view_offsets() -> tuple[tuple[int, int], ...]:
+    """Every step offset within the search area, nearest first, in a fixed order."""
+    offsets = [
+        (dx, dy)
+        for dx in range(-VIEW_MAX_RINGS, VIEW_MAX_RINGS + 1)
+        for dy in range(-VIEW_MAX_RINGS, VIEW_MAX_RINGS + 1)
+        if (dx, dy) != (0, 0)
+    ]
+    offsets.sort(
+        key=lambda offset: (offset[0] ** 2 + offset[1] ** 2, offset[1], offset[0])
+    )
+    return tuple(offsets)
+
+
+def view_origin(
+    center_x: float,
+    center_y: float,
+    width: float,
+    height: float,
+    occupied: Sequence[Box],
+) -> tuple[float, float]:
+    """Return the top left corner for a box centred on the person's view.
+
+    Keep the centred spot when it is free. Otherwise take the nearest free spot
+    on a grid of steps around it. When the whole area is busy, use the summary
+    rule from `free_origin`.
+    """
+    start_x = center_x - width / 2
+    start_y = center_y - height / 2
+    if not any(
+        boxes_overlap(Box(start_x, start_y, width, height), box, GRID_GAP)
+        for box in occupied
+    ):
+        return start_x, start_y
+    for dx, dy in _view_offsets():
+        x = start_x + dx * VIEW_STEP
+        y = start_y + dy * VIEW_STEP
+        candidate = Box(x, y, width, height)
+        if not any(boxes_overlap(candidate, box, GRID_GAP) for box in occupied):
+            return x, y
+    return free_origin(start_x, start_y, width, height, occupied)
 
 
 def grid_columns(count: int) -> int:

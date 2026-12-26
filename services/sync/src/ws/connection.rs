@@ -3,7 +3,10 @@ use super::{
     protocol,
 };
 use crate::{
-    board::{actor::Output, registry::BoardHandle},
+    board::{
+        actor::{MAX_QUEUED_BYTES, MAX_QUEUED_MESSAGES, Output, outbox},
+        registry::BoardHandle,
+    },
     r#gen::errors::{self, ErrorInfo},
     ticket::Claims,
 };
@@ -21,9 +24,29 @@ pub(crate) async fn reject(mut socket: WebSocket, error: ErrorInfo) {
         })))
         .await;
 }
+/// Longest time one socket stays open. Each new ticket re-checks the session and the membership,
+/// so this bounds how long a change that no event announced can go unnoticed.
+pub(crate) const MAX_LIFETIME: Duration = Duration::from_mins(15);
+/// Close code that tells the client to fetch a new ticket and reconnect at once.
+pub(crate) const RENEW_CLOSE_CODE: u16 = 4410;
+const RENEW_CLOSE_REASON: &str = "ticket_renewal";
+/// How long one write may block before the client is treated as gone.
+const SEND_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Writes one message, giving up when the peer stops reading. Returns false when the socket is unusable.
+async fn send_within<S: futures_util::Sink<Message> + Unpin>(
+    sink: &mut S,
+    message: Message,
+    limit: Duration,
+) -> bool {
+    matches!(
+        tokio::time::timeout(limit, sink.send(message)).await,
+        Ok(Ok(()))
+    )
+}
 pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Claims) {
     let id = Uuid::new_v4();
-    let (output, mut receive) = tokio::sync::mpsc::channel(256);
+    let (output, mut receive) = outbox(MAX_QUEUED_MESSAGES, MAX_QUEUED_BYTES);
     if let Err(error) = board.join(id, claims, output).await {
         reject(socket, error.catalog()).await;
         return;
@@ -34,6 +57,8 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
         Instant::now() + Duration::from_secs(30),
         Duration::from_secs(30),
     );
+    let lifetime = tokio::time::sleep(MAX_LIFETIME);
+    tokio::pin!(lifetime);
     loop {
         tokio::select! {
             incoming=socket.next()=>{
@@ -47,7 +72,7 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
                                 Err(error)=>{tracing::debug!(%error,"invalid protocol frame");reject(socket,errors::VALIDATION_ERROR).await;break;}
                             },
                             Message::Pong(_)=>last_pong=Instant::now(),
-                            Message::Ping(bytes)=>if socket.send(Message::Pong(bytes)).await.is_err() {break;},
+                            Message::Ping(bytes)=>if !send_within(&mut socket,Message::Pong(bytes),SEND_TIMEOUT).await {break;},
                             Message::Close(_)=>break,
                             Message::Text(_)=>{reject(socket,errors::VALIDATION_ERROR).await;break;}
                         }
@@ -60,15 +85,19 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
                 }
             }
             outgoing=receive.recv()=>match outgoing {
-                Some(Output::Binary(bytes))=>if socket.send(Message::Binary(bytes)).await.is_err() {break;},
-                Some(Output::Close(code,reason))=>{let _=socket.send(Message::Close(Some(CloseFrame {code,reason:reason.into()}))).await;break;}
+                Some(Output::Binary(bytes))=>if !send_within(&mut socket,Message::Binary(bytes),SEND_TIMEOUT).await {break;},
+                Some(Output::Close(code,reason))=>{let _=send_within(&mut socket,Message::Close(Some(CloseFrame {code,reason:reason.into()})),SEND_TIMEOUT).await;break;}
                 None=>break,
             },
+            ()=&mut lifetime=>{
+                let _=send_within(&mut socket,Message::Close(Some(CloseFrame {code:RENEW_CLOSE_CODE,reason:RENEW_CLOSE_REASON.into()})),SEND_TIMEOUT).await;
+                break;
+            }
             ()=tokio::time::sleep_until(last_pong+Duration::from_secs(75))=>{
                 let _=socket.close().await;break;
             }
             _=ping.tick()=>{
-                if socket.send(Message::Ping(Vec::new().into())).await.is_err() {break;}
+                if !send_within(&mut socket,Message::Ping(Vec::new().into()),SEND_TIMEOUT).await {break;}
             }
         }
     }
@@ -76,4 +105,41 @@ pub(crate) async fn serve(mut socket: WebSocket, board: BoardHandle, claims: Cla
 }
 pub(crate) fn max_message_size() -> usize {
     MAX_FRAME
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        pin::Pin,
+        task::{Context, Poll},
+    };
+
+    struct Stalled;
+    impl futures_util::Sink<Message> for Stalled {
+        type Error = ();
+        fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), ()>> {
+            Poll::Pending
+        }
+        fn start_send(self: Pin<&mut Self>, _: Message) -> Result<(), ()> {
+            Ok(())
+        }
+        fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), ()>> {
+            Poll::Pending
+        }
+        fn poll_close(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), ()>> {
+            Poll::Pending
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn write_to_a_peer_that_stopped_reading_times_out() {
+        let sent = send_within(&mut Stalled, Message::Binary(vec![1].into()), SEND_TIMEOUT).await;
+        assert!(!sent);
+    }
+    #[tokio::test]
+    async fn write_to_a_reading_peer_succeeds() {
+        let mut sink = futures_util::sink::drain();
+        assert!(send_within(&mut sink, Message::Binary(vec![1].into()), SEND_TIMEOUT).await);
+    }
 }

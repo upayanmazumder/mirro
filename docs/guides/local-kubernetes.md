@@ -17,9 +17,9 @@ make k8s-local
 
 The target does these steps:
 
-1. Creates a k3d cluster named `mirro` with `80:80@loadbalancer` when it does not exist.
-2. Builds the three runtime images as `mirro/api:dev`, `mirro/sync:dev`, and `mirro/ai-worker:dev` with `make images`.
-3. Imports those images into the k3d cluster.
+1. Creates a k3d cluster named `mirro` with `80:80@loadbalancer` when it does not exist (`make k8s-cluster`). It runs beside step 2.
+2. Builds the three runtime images in parallel as `mirro/api:dev`, `mirro/sync:dev`, and `mirro/ai-worker:dev` with `make images`.
+3. Runs `make k8s-deploy`, which imports those images into the k3d cluster.
 4. Creates namespace `mirro` and Secret `mirro-secrets` from `.env`.
 5. Runs `helm upgrade --install mirro deploy/helm/mirro --kube-context k3d-mirro -n mirro --create-namespace -f deploy/helm/mirro/values-local.yaml --wait`.
 

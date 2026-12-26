@@ -33,6 +33,37 @@ func TestLastOwnerProtected(t *testing.T) {
 	}
 }
 
+func TestBoardRolesNeverLowerWorkspaceOwners(t *testing.T) {
+	f := newApp(t)
+	owner := f.user("owner")
+	editor := f.user("editor")
+	workspace := f.createWorkspace(owner, "Owner floor")
+	f.addWorkspaceMember(workspace.Id, owner, editor, "editor")
+	board := f.createBoard(workspace.Id, editor, "Editor board", nil)
+	viewer := apigen.RoleInput{Role: "viewer"}
+	_, err := f.board.SetBoardMember(as(t.Context(), editor), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: owner, Body: &viewer})
+	expectCode(t, "board owner lowers workspace owner", err, "forbidden")
+	ownerRole := apigen.RoleInput{Role: "owner"}
+	if _, err = f.board.SetBoardMember(as(t.Context(), editor), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: owner, Body: &ownerRole}); err != nil {
+		t.Fatal(err)
+	}
+	spare := f.user("spare")
+	f.addWorkspaceMember(workspace.Id, owner, spare, "editor")
+	if _, err = f.board.SetBoardMember(as(t.Context(), owner), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: spare, Body: &viewer}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.workspace.SetWorkspaceMember(as(t.Context(), owner), apigen.SetWorkspaceMemberRequestObject{WorkspaceId: workspace.Id, UserId: spare, Body: &ownerRole}); err != nil {
+		t.Fatal(err)
+	}
+	var overrides int
+	if err = f.pool.QueryRow(t.Context(), "SELECT count(*) FROM board_members WHERE user_id = $1", spare).Scan(&overrides); err != nil || overrides != 0 {
+		t.Fatalf("overrides=%d err=%v", overrides, err)
+	}
+	if _, err = f.board.SetBoardMember(as(t.Context(), editor), apigen.SetBoardMemberRequestObject{BoardId: board.Id, UserId: spare, Body: &viewer}); !isCode(err, "forbidden") {
+		t.Fatalf("lower promoted owner err=%v", err)
+	}
+}
+
 func TestWorkspaceMemberErrors(t *testing.T) {
 	f := newApp(t)
 	owner := f.user("owner")

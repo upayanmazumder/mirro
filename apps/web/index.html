@@ -36,9 +36,60 @@
   </head>
   <body>
     <div id="root">
-      <div class="app-shell" aria-busy="true">
-        <p class="app-shell-name">Mirro</p>
-      </div>
+      <!-- The same Mo as TransitionPage in src/app/RouteStates.tsx, so the first paint matches it. RouteStates.test.tsx keeps them equal. -->
+      <main class="app-shell mo-transition" aria-busy="true">
+        <div role="status" class="mo-transition-status">
+          <span class="mo-flight">
+            <svg
+              class="mo mo-fly"
+              viewBox="0 0 160 120"
+              width="120"
+              height="90"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <g class="mo-all">
+                <g class="mo-wing-r" stroke-width="1.8">
+                  <path class="mo-shade" d="M92 62 L132 14 L120 50 L106 68 Z" />
+                  <path
+                    class="mo-fold"
+                    stroke-width="1.1"
+                    d="M132 14 L100 66"
+                  />
+                </g>
+                <path
+                  class="mo-tail mo-shade"
+                  stroke-width="1.8"
+                  d="M102 70 L142 38 L140 48 L108 78 Z"
+                />
+                <g class="mo-body" stroke-width="1.8">
+                  <path class="mo-paper" d="M52 76 L82 56 L112 76 L80 94 Z" />
+                  <path class="mo-shade" d="M52 76 L112 76 L80 94 Z" />
+                  <path class="mo-fold" stroke-width="1.1" d="M80 76 L80 94" />
+                </g>
+                <g class="mo-neck" stroke-width="1.8">
+                  <path class="mo-paper" d="M54 80 L22 48 L34 39 L70 66 Z" />
+                  <path
+                    class="mo-fold"
+                    stroke-width="1.1"
+                    d="M62 73 L28 43.5"
+                  />
+                  <g class="mo-head">
+                    <path class="mo-paper" d="M34 39 L22 48 L14 33 L25 27 Z" />
+                    <path class="mo-beak" d="M14 33 L25 27 L3 27 Z" />
+                    <circle class="mo-eye" cx="24" cy="37" r="2.5" />
+                  </g>
+                </g>
+                <g class="mo-wing-l" stroke-width="1.8">
+                  <path class="mo-paper" d="M66 66 L38 18 L80 40 L96 62 Z" />
+                  <path class="mo-fold" stroke-width="1.1" d="M38 18 L80 60" />
+                </g>
+              </g>
+            </svg>
+          </span>
+          <span class="sr-only">Loading</span>
+        </div>
+      </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

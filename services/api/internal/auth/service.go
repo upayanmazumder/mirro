@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
@@ -28,6 +29,9 @@ const (
 	signupPath        = "/api/auth/signup"
 	loginLimit        = 10
 	loginWindow       = 10 * time.Minute
+	knownAddressTTL   = 30 * 24 * time.Hour
+	signupIPLimit     = 60
+	signupWindow      = time.Minute
 )
 
 type RequestMeta struct {
@@ -48,6 +52,8 @@ type Service struct {
 	tokens  *Tokens
 	limiter *ratelimit.Limiter
 	github  *githubClient
+	google  *googleClient
+	hashing *hashGate
 	now     func() time.Time
 }
 
@@ -55,7 +61,7 @@ func NewService(cfg config.Config, store *Store, limiter *ratelimit.Limiter) (*S
 	if len(cfg.AccessTokenKey) == 0 {
 		return nil, errors.New("missing access token key")
 	}
-	service := &Service{cfg: cfg, store: store, limiter: limiter, now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret)}
+	service := &Service{cfg: cfg, store: store, limiter: limiter, hashing: defaultHashGate(), now: time.Now, github: newGithubClient(cfg.GithubClientID, cfg.GithubClientSecret), google: newGoogleClient(cfg.GoogleClientID, cfg.GoogleClientSecret)}
 	service.tokens = NewTokens(cfg.AccessTokenKey, cfg.AccessTokenPreviousPublicKey, cfg.AccessTokenTTL, func() time.Time { return service.now() })
 	return service, nil
 }
@@ -67,17 +73,21 @@ func (s *Service) Login(ctx context.Context, input apigen.LoginInput, meta Reque
 	}
 	user, err := db.New(s.store.pool).GetUserByEmail(ctx, email)
 	if errors.Is(err, pgx.ErrNoRows) {
-		s.burnPassword(input.Password)
+		if err = s.burnPassword(ctx, input.Password); err != nil {
+			return SessionResult{}, err
+		}
 		return SessionResult{}, apperr.InvalidCredentials()
 	}
 	if err != nil {
 		return SessionResult{}, err
 	}
 	if !user.PasswordHash.Valid {
-		s.burnPassword(input.Password)
+		if err = s.burnPassword(ctx, input.Password); err != nil {
+			return SessionResult{}, err
+		}
 		return SessionResult{}, apperr.InvalidCredentials()
 	}
-	valid, err := VerifyPassword(input.Password, user.PasswordHash.String)
+	valid, err := s.hashing.verify(ctx, input.Password, user.PasswordHash.String)
 	if err != nil {
 		return SessionResult{}, err
 	}
@@ -96,7 +106,19 @@ func (s *Service) Login(ctx context.Context, input apigen.LoginInput, meta Reque
 	if err != nil {
 		return SessionResult{}, err
 	}
+	s.rememberAddress(ctx, email, meta.IP)
 	return result, nil
+}
+
+// rememberAddress records an address where the account signed in, so the per-email limit
+// skips it. Failed guesses from elsewhere then cannot lock the owner out of their usual address.
+func (s *Service) rememberAddress(ctx context.Context, email, ip string) {
+	if ip == "" {
+		return
+	}
+	if err := s.limiter.Remember(ctx, "login-known", strings.ToLower(email), ip, knownAddressTTL); err != nil {
+		slog.WarnContext(ctx, "remember login address", "error", err)
+	}
 }
 
 func (s *Service) checkLoginLimit(ctx context.Context, ip, email string) error {
@@ -107,18 +129,40 @@ func (s *Service) checkLoginLimit(ctx context.Context, ip, email string) error {
 	if err != nil {
 		return err
 	}
+	if !ipAllowed {
+		return apperr.RateLimited()
+	}
+	known, err := s.limiter.Knows(ctx, "login-known", strings.ToLower(email), ip)
+	if err != nil || known {
+		return err
+	}
 	emailAllowed, err := s.limiter.Allow(ctx, "login-email", strings.ToLower(email), loginLimit, loginWindow)
 	if err != nil {
 		return err
 	}
-	if !ipAllowed || !emailAllowed {
+	if !emailAllowed {
 		return apperr.RateLimited()
 	}
 	return nil
 }
 
-func (s *Service) burnPassword(password string) {
-	_, _ = VerifyPassword(password, dummyPasswordHash)
+func (s *Service) checkSignupLimit(ctx context.Context, ip string) error {
+	if ip == "" {
+		ip = "unknown"
+	}
+	allowed, err := s.limiter.Allow(ctx, "signup-ip", ip, signupIPLimit, signupWindow)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return apperr.RateLimited()
+	}
+	return nil
+}
+
+func (s *Service) burnPassword(ctx context.Context, password string) error {
+	_, err := s.hashing.verify(ctx, password, dummyPasswordHash)
+	return err
 }
 
 func (s *Service) createSession(ctx context.Context, q *db.Queries, user db.User, meta RequestMeta) (apigen.Session, string, error) {

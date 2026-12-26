@@ -3,7 +3,7 @@
 This page lists the Postgres tables and the service that owns each one.
 Contributors read it before they write a migration.
 
-All tables come from `services/api/migrations/00001_initial.sql`.
+All tables come from the migrations in `services/api/migrations`.
 The API runs goose migrations under a Postgres session lock.
 The API owns every table except the three board tables marked with sync.
 Only the owner writes its tables.
@@ -12,22 +12,28 @@ Only the owner writes its tables.
 
 ### Identity and auth
 
-| Table              | Columns                                                                                                                                                       | Constraints and indexes                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `users`            | `id` uuid pk, `email` citext unique, `name`, `avatar_url`, `password_hash` null, `github_id` bigint unique null, `is_system` bool default false, `created_at` | `citext` extension. Email is unique and `github_id` is unique.                                      |
-| `sessions`         | `id` uuid pk, `user_id` fk, `created_at`, `last_seen_at`, `expires_at`, `revoked_at` null, `user_agent`, `ip` inet                                            | Index on `user_id`. `expires_at` is absolute at 90 days.                                            |
-| `refresh_tokens`   | `id` uuid pk, `session_id` fk, `token_hash` bytea unique, `parent_id` fk null, `created_at`, `expires_at`, `rotated_at` null, `replaced_by` fk null           | Indexes on `session_id`, `parent_id`, and `replaced_by`. Stores only `sha256(token)`.               |
-| `api_tokens`       | `id` uuid pk, `user_id` fk, `name`, `token_hash` bytea unique, `expires_at`, `created_at`, `last_used_at` null, `revoked_at` null                             | Index on `user_id`. Evals create `mro_` tokens with a 24-hour expiry.                               |
-| `idempotency_keys` | `user_id`, `key` text, `method`, `path`, `request_hash` bytea, `status` smallint null, `response` jsonb null, `created_at`                                    | Primary key `(user_id, key)`. Index on `created_at` for hourly cleanup of rows older than 24 hours. |
+| Table              | Columns                                                                                                                                                       | Constraints and indexes                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`            | `id` uuid pk, `email` citext unique, `name`, `avatar_url`, `password_hash` null, `github_id` bigint unique null, `is_system` bool default false, `created_at` | `citext` extension. Email is unique and `github_id` is unique.                                                                                                                                                                               |
+| `sessions`         | `id` uuid pk, `user_id` fk, `created_at`, `last_seen_at`, `expires_at`, `revoked_at` null, `user_agent`, `ip` inet                                            | Index on `user_id`. `expires_at` is absolute at 90 days.                                                                                                                                                                                     |
+| `refresh_tokens`   | `id` uuid pk, `session_id` fk, `token_hash` bytea unique, `parent_id` fk null, `created_at`, `expires_at`, `rotated_at` null, `replaced_by` fk null           | Indexes on `session_id`, `parent_id`, and `replaced_by`. Stores only `sha256(token)`.                                                                                                                                                        |
+| `api_tokens`       | `id` uuid pk, `user_id` fk, `name`, `token_hash` bytea unique, `expires_at`, `created_at`, `last_used_at` null, `revoked_at` null                             | Index on `user_id`. Evals create `mro_` tokens with a 24-hour expiry.                                                                                                                                                                        |
+| `idempotency_keys` | `user_id`, `key` text, `method`, `path`, `request_hash` bytea, `status` smallint null, `response` jsonb null, `created_at`                                    | Primary key `(user_id, key)`. `key` holds a SHA-256 hash of the client key. `response` holds the response sealed with AES-GCM under a key derived from the client key. Index on `created_at` for hourly cleanup of rows older than 24 hours. |
 
 ### Outbox
 
-| Table    | Columns                                                                                                                              | Constraints and indexes                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `outbox` | `id` bigserial pk, `kind`, `target`, `payload` bytea, `created_at`, `published_at` null, `attempts` int default 0, `last_error` null | `kind` check `('publish','xadd')`. Partial index on `(id) where published_at is null`. |
+| Table    | Columns                                                                                                                              | Constraints and indexes                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `outbox` | `id` bigserial pk, `kind`, `target`, `payload` bytea, `created_at`, `published_at` null, `attempts` int default 0, `last_error` null | `kind` check `('publish','xadd','webpush')`. Partial index on `(id) where published_at is null`. |
 
 The outbox relay claims pending rows with `FOR UPDATE SKIP LOCKED LIMIT 100` and marks `published_at` after delivery.
 Rows wake the relay through `LISTEN/NOTIFY mirro_outbox`, with a one-second poll as a fallback.
+
+### Web Push
+
+| Table                | Columns                                                                                                  | Constraints and indexes                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `push_subscriptions` | `id` uuid pk, `user_id` fk cascade, `endpoint` text unique, `p256dh`, `auth`, `created_at`, `updated_at` | Index on `user_id`. A new subscription with the same endpoint moves the row to the new person. |
 
 ### Workspaces, boards, and sharing
 

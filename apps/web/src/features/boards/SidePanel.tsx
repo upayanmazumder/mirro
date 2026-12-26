@@ -70,7 +70,7 @@ function PanelTabs({
             <Tab
               key={id}
               id={id}
-              className="rounded-control text-muted hovered:bg-paper hovered:text-ink selected:bg-accent-soft selected:text-ink selected:font-bold flex min-h-12 flex-1 cursor-default flex-col items-center justify-center gap-0.5 px-1 text-xs transition-colors duration-(--dur-fast)"
+              className="rounded-control text-muted hovered:bg-paper hovered:text-ink selected:bg-accent-soft selected:text-ink selected:font-bold flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs transition-colors duration-(--dur-fast)"
             >
               <Icon aria-hidden size={18} />
               {name}

@@ -60,8 +60,14 @@ paths:
     $ref: ./paths/auth_github_start.yaml
   /api/auth/github/callback:
     $ref: ./paths/auth_github_callback.yaml
+  /api/auth/google/start:
+    $ref: ./paths/auth_google_start.yaml
+  /api/auth/google/callback:
+    $ref: ./paths/auth_google_callback.yaml
   /api/me:
     $ref: ./paths/me.yaml
+  /api/me/preferences:
+    $ref: ./paths/me-preferences.yaml
   /api/workspaces:
     $ref: ./paths/workspaces.yaml
   /api/workspaces/{workspace_id}:
@@ -116,6 +122,12 @@ paths:
     $ref: ./paths/notifications.yaml
   /api/notifications/read:
     $ref: ./paths/notifications_read.yaml
+  /api/notifications/push:
+    $ref: ./paths/notifications_push.yaml
+  /api/notifications/push/subscriptions:
+    $ref: ./paths/notifications_push_subscriptions.yaml
+  /api/notifications/push/unsubscribe:
+    $ref: ./paths/notifications_push_unsubscribe.yaml
   /api/boards/{board_id}/ai-jobs:
     $ref: ./paths/boards_{board_id}_ai-jobs.yaml
   /api/ai-jobs/{job_id}:

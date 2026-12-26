@@ -1,4 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useInstallOffer } from "../app/install";
+import { usePushOffer } from "../app/pushOffer";
 import { session } from "../features/auth/session";
 import { NotificationEventsProvider } from "../features/realtime/useNotificationEvents";
 
@@ -13,9 +15,15 @@ export const Route = createFileRoute("/_auth")({
     return { user };
   },
   // One notification socket serves every signed-in page, so page changes do not reconnect it.
-  component: () => (
+  component: SignedInLayout,
+});
+
+function SignedInLayout() {
+  useInstallOffer();
+  usePushOffer();
+  return (
     <NotificationEventsProvider>
       <Outlet />
     </NotificationEventsProvider>
-  ),
-});
+  );
+}

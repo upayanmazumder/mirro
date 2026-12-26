@@ -1,0 +1,46 @@
+get:
+  operationId: completeGoogleSignIn
+  summary: Complete Google sign-in
+  tags:
+    - oauth
+  x-consumers:
+    - browser
+  responses:
+    "302":
+      description: Successful response.
+      headers:
+        Location:
+          description: Redirect destination.
+          schema:
+            type: string
+            format: uri
+    "400":
+      $ref: ../components/responses/BadRequest.yaml
+    "404":
+      $ref: ../components/responses/NotFound.yaml
+    "422":
+      $ref: ../components/responses/Unprocessable.yaml
+    "500":
+      $ref: ../components/responses/Internal.yaml
+    "503":
+      $ref: ../components/responses/Unavailable.yaml
+  security: []
+  parameters:
+    - name: code
+      in: query
+      required: false
+      description: Google authorization code. Google leaves it out when it returns `error`.
+      schema:
+        type: string
+    - name: error
+      in: query
+      required: false
+      description: Google error code, such as `access_denied` when the person denies consent.
+      schema:
+        type: string
+    - name: state
+      in: query
+      required: true
+      description: OAuth state value.
+      schema:
+        type: string

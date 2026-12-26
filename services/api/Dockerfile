@@ -5,7 +5,7 @@ COPY services/api/go.mod services/api/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 FROM base AS dev
-RUN --mount=type=cache,target=/go/pkg/mod go install github.com/air-verse/air@v1.68.0
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build go install github.com/air-verse/air@v1.68.0
 COPY services/api/ ./
 EXPOSE 8080 8081 9090
 CMD ["air", "-c", ".air.toml"]

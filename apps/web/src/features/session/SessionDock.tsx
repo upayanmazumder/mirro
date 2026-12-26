@@ -1,5 +1,5 @@
 import { Ellipsis, Timer, Vote } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -49,7 +49,7 @@ function VotePanel({ doc, userId, close }: PanelProps) {
       {voting?.active ? (
         <>
           <p className="text-muted text-sm">
-            {`Everyone gets ${voting.perPerson} ${voting.perPerson === 1 ? "vote" : "votes"}. Click a note to vote.`}
+            {`Everyone gets ${voting.perPerson} ${voting.perPerson === 1 ? "vote" : "votes"}. Select a note to vote.`}
           </p>
           <Button
             variant="primary"
@@ -121,7 +121,7 @@ function TimerPanel({ doc, userId, close }: PanelProps) {
             value={String(preset)}
             className="flex flex-1"
           >
-            <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 cursor-default items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11">
+            <RadioButton className="rounded-control border-line text-ink hovered:bg-paper selected:border-accent selected:bg-accent-soft focus-visible:outline-accent flex min-h-10 flex-1 items-center justify-center border text-sm font-bold outline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11">
               {preset} min
             </RadioButton>
           </RadioField>
@@ -199,11 +199,16 @@ export function SessionDock({ doc, userId }: SessionDockProps) {
   );
 }
 
+interface SessionMoreProps extends SessionDockProps {
+  /** Controls that the page adds above Vote and Timer, such as the drawing tools. */
+  tools?: (close: () => void) => ReactNode;
+}
+
 /**
- * One More button for phones, where the dock has no room for Vote and Timer.
- * It opens both controls in one popover.
+ * One More button for phones, where the dock has no room for Vote, Timer and most drawing tools.
+ * It opens all of them in one popover.
  */
-export function SessionMore({ doc, userId }: SessionDockProps) {
+export function SessionMore({ doc, userId, tools }: SessionMoreProps) {
   const { voting } = useVoting(doc, userId);
   const timer = useTimer(doc);
   const busy = voting?.active === true || timer !== null;
@@ -214,18 +219,19 @@ export function SessionMore({ doc, userId }: SessionDockProps) {
           variant="quiet"
           isIconOnly
           aria-label="More"
-          className={`${iconButton} ${busy ? "bg-accent-soft" : ""}`}
+          className={`${iconButton} max-md:size-11 ${busy ? "bg-accent-soft" : ""}`}
         >
           <Ellipsis aria-hidden size={20} />
         </Button>
       </Tooltip>
       <Popover placement="top">
         <Dialog
-          aria-label="Vote and timer"
+          aria-label="More"
           className={`${panelClass} max-h-[70dvh] gap-5 overflow-y-auto`}
         >
           {({ close }) => (
             <>
+              {tools?.(close)}
               <VotePanel doc={doc} userId={userId} close={close} />
               <TimerPanel doc={doc} userId={userId} close={close} />
             </>

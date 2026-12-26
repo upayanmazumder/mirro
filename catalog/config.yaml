@@ -116,6 +116,13 @@ config:
     dev_default: http://localhost:5173
     prod_default: https://mirro.upayan.dev
     description: Comma-separated exact allowed origins.
+  - name: MIRRO_CLIENT_IP_HEADER
+    services:
+      - api
+    secret: false
+    dev_default: ""
+    prod_default: CF-Connecting-IP
+    description: Header that holds the client address. The API reads it only from a private peer. Empty uses the socket address.
   - name: MIRRO_METRICS_ADDR
     services:
       - api
@@ -165,6 +172,20 @@ config:
     dev_default: ""
     prod_default: ""
     description: Optional GitHub OAuth client secret.
+  - name: MIRRO_GOOGLE_CLIENT_ID
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional Google OAuth client identifier.
+  - name: MIRRO_GOOGLE_CLIENT_SECRET
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional Google OAuth client secret.
   - name: MIRRO_DEMO_PASSWORD
     generate: random32
     services:
@@ -196,6 +217,14 @@ config:
     dev_default: ""
     prod_default: ""
     description: Optional base64-encoded previous Ed25519 public-key PEM on one line.
+  - name: MIRRO_VAPID_PRIVATE_KEY
+    generate: p256_b64
+    services:
+      - api
+    secret: true
+    dev_default: ""
+    prod_default: ""
+    description: Optional base64-encoded P-256 private-key PEM on one line. Web Push stays off without it.
   - name: MIRRO_ACCESS_TOKEN_TTL
     services:
       - api
@@ -257,28 +286,28 @@ config:
       - ai-worker
     secret: false
     dev_default: fixture
-    prod_default: google
+    prod_default: openai-compatible
     description: "Model provider: google, openai-compatible, or fixture."
   - name: MIRRO_LLM_MODEL
     services:
       - ai-worker
     secret: false
     dev_default: fixture
-    prod_default: gemini-3.8-flash
-    description: Model identifier. Production must use a verified stable Flash model.
+    prod_default: openai/gpt-oss-120b
+    description: Model identifier. Production uses a model from the provider's production model list.
   - name: MIRRO_LLM_API_KEY
     services:
       - ai-worker
     secret: true
     dev_default: ""
     prod_default: ""
-    description: Google provider API key.
+    description: Model provider API key.
   - name: MIRRO_LLM_BASE_URL
     services:
       - ai-worker
     secret: false
     dev_default: ""
-    prod_default: ""
+    prod_default: https://api.groq.com/openai/v1
     description: OpenAI-compatible provider base URL.
   - name: MIRRO_EMBEDDING_MODEL
     services:

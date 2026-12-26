@@ -123,7 +123,7 @@ pub const MEMBER_EXISTS: ErrorInfo = ErrorInfo {
 pub const LAST_OWNER: ErrorInfo = ErrorInfo {
     code: "last_owner",
     status: 409,
-    message: "Keep at least one owner.",
+    message: "A workspace needs at least one owner. Make another member an owner first.",
     ws_close: None,
 };
 pub const LINK_NOT_FOUND: ErrorInfo = ErrorInfo {
@@ -226,6 +226,12 @@ pub const UNSUPPORTED_AUDIO_TYPE: ErrorInfo = ErrorInfo {
     code: "unsupported_audio_type",
     status: 422,
     message: "Use WebM or Ogg audio.",
+    ws_close: None,
+};
+pub const AUDIO_TOO_LONG: ErrorInfo = ErrorInfo {
+    code: "audio_too_long",
+    status: 422,
+    message: "The recording is longer than 60 seconds. Record a shorter one.",
     ws_close: None,
 };
 pub const RATE_LIMITED: ErrorInfo = ErrorInfo {

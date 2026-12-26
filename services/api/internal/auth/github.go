@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
@@ -12,17 +11,20 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/oauth2"
 
+	"github.com/upayanmazumder/mirro/services/api/internal/apigen"
 	"github.com/upayanmazumder/mirro/services/api/internal/apperr"
 	"github.com/upayanmazumder/mirro/services/api/internal/auth/db"
+	"github.com/upayanmazumder/mirro/services/api/internal/platform/events"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 )
 
 const (
-	oauthStateCookieName = "mirro_oauth_state"
-	oauthStateCookiePath = "/api/auth/github"
-	oauthStateTTL        = 10 * 60
-	oauthStateBytes      = 32
+	oauthStateCookieName  = "mirro_oauth_state"
+	githubStateCookiePath = "/api/auth/github"
+	oauthStateTTL         = 10 * 60
+	oauthStateBytes       = 32
 )
 
 func (s *Service) GithubStart() (string, string, error) {
@@ -33,15 +35,8 @@ func (s *Service) GithubStart() (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	verifier, err := randomURLToken()
-	if err != nil {
-		return "", "", err
-	}
-	location, err := s.github.authorizeURL(s.githubRedirectURI(), state, pkceChallenge(verifier))
-	if err != nil {
-		return "", "", err
-	}
-	return location, state + "." + verifier, nil
+	verifier := oauth2.GenerateVerifier()
+	return s.github.authorizeURL(s.githubRedirectURI(), state, verifier), state + "." + verifier, nil
 }
 
 func (s *Service) GithubCallback(ctx context.Context, code, state, cookieValue string, meta RequestMeta) (SessionResult, error) {
@@ -90,7 +85,7 @@ func upsertGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity gi
 	}
 	user, err = q.GetUserByEmail(ctx, identity.Email)
 	if err == nil {
-		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := linkGithubUser(ctx, tx, q, user, githubID, avatar)
 		return linked, false, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -126,10 +121,38 @@ func createGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, identity gi
 		if findErr != nil {
 			return db.User{}, false, findErr
 		}
-		linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+		linked, err := linkGithubUser(ctx, tx, q, user, githubID, avatar)
 		return linked, false, err
 	}
 	return db.User{}, false, err
+}
+
+// linkGithubUser attaches a GitHub identity to an account found by email.
+// GitHub verified the email, but password signup did not. The link removes the password
+// and ends every existing session, so only the verified owner keeps access.
+func linkGithubUser(ctx context.Context, tx pgx.Tx, q *db.Queries, user db.User, githubID pgtype.Int8, avatar pgtype.Text) (db.User, error) {
+	linked, err := q.LinkGithubUser(ctx, db.LinkGithubUserParams{ID: user.ID, GithubID: githubID, AvatarUrl: avatar})
+	if err != nil {
+		return db.User{}, err
+	}
+	return linked, revokeLinkedSessions(ctx, tx, q, user.ID)
+}
+
+// revokeLinkedSessions ends every session of an account that an OAuth link has just taken over.
+func revokeLinkedSessions(ctx context.Context, tx pgx.Tx, q *db.Queries, userID pgtype.UUID) error {
+	revoked, err := q.RevokeUserSessions(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for _, sid := range revoked {
+		if err = events.Publish(ctx, tx, sessionRevokedChannel, apigen.SessionRevokedEvent{
+			Sid:  uuidFrom(sid),
+			Type: apigen.SessionRevokedEventTypeSessionRevoked,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) githubRedirectURI() string {
@@ -148,11 +171,6 @@ func randomURLToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
-func pkceChallenge(verifier string) string {
-	sum := sha256.Sum256([]byte(verifier))
-	return base64.RawURLEncoding.EncodeToString(sum[:])
-}
-
 func parseOAuthStateCookie(value string) (string, string, bool) {
 	state, verifier, ok := strings.Cut(value, ".")
 	if !ok || state == "" || verifier == "" {
@@ -161,15 +179,15 @@ func parseOAuthStateCookie(value string) (string, string, bool) {
 	return state, verifier, true
 }
 
-func oauthStateCookieValue(value string) string {
+func oauthStateCookieValue(path, value string) string {
 	return oauthStateCookieName + "=" + value +
-		"; Path=" + oauthStateCookiePath +
+		"; Path=" + path +
 		"; Max-Age=" + strconv.Itoa(oauthStateTTL) +
 		"; HttpOnly; Secure; SameSite=Lax"
 }
 
-func clearOAuthStateCookie() string {
-	return oauthStateCookieName + "=; Path=" + oauthStateCookiePath + "; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+func clearOAuthStateCookie(path string) string {
+	return oauthStateCookieName + "=; Path=" + path + "; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
 }
 
 func githubDisplayName(identity githubIdentity) string {

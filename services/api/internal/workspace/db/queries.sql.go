@@ -86,6 +86,18 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 	return i, err
 }
 
+const deleteWorkspace = `-- name: DeleteWorkspace :execrows
+DELETE FROM workspaces WHERE id = $1
+`
+
+func (q *Queries) DeleteWorkspace(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteWorkspace, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findDemoBoard = `-- name: FindDemoBoard :one
 SELECT id, workspace_id, name, template, created_by, created_at, updated_at, deleted_at FROM boards
 WHERE workspace_id = $1 AND name = $2 AND deleted_at IS NULL
@@ -156,6 +168,30 @@ func (q *Queries) GetWorkspace(ctx context.Context, id pgtype.UUID) (Workspace, 
 		&i.Color,
 	)
 	return i, err
+}
+
+const listLiveWorkspaceBoardIDs = `-- name: ListLiveWorkspaceBoardIDs :many
+SELECT id FROM boards WHERE workspace_id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) ListLiveWorkspaceBoardIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listLiveWorkspaceBoardIDs, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listWorkspacesByName = `-- name: ListWorkspacesByName :many
@@ -318,7 +354,7 @@ INSERT INTO users (email, name, password_hash)
 VALUES ($1, $2, $3)
 ON CONFLICT (email) DO UPDATE
 SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpsertDemoUserParams struct {
@@ -339,6 +375,7 @@ func (q *Queries) UpsertDemoUser(ctx context.Context, arg UpsertDemoUserParams) 
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -347,8 +384,8 @@ const upsertSystemUser = `-- name: UpsertSystemUser :one
 INSERT INTO users (email, name, is_system)
 VALUES ($1, $2, true)
 ON CONFLICT (email) DO UPDATE
-SET name = EXCLUDED.name, is_system = true
-RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at
+SET name = EXCLUDED.name, is_system = true, password_hash = NULL, github_id = NULL, google_sub = NULL
+RETURNING id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub
 `
 
 type UpsertSystemUserParams struct {
@@ -356,6 +393,7 @@ type UpsertSystemUserParams struct {
 	Name  string
 }
 
+// A system account never signs in, so any credentials on a matching row are removed.
 func (q *Queries) UpsertSystemUser(ctx context.Context, arg UpsertSystemUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, upsertSystemUser, arg.Email, arg.Name)
 	var i User
@@ -368,6 +406,7 @@ func (q *Queries) UpsertSystemUser(ctx context.Context, arg UpsertSystemUserPara
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }

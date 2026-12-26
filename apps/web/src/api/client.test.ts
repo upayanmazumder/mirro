@@ -161,6 +161,7 @@ describe("loadClientConfig", () => {
           api_url: "https://api.example.test",
           sync_url: "wss://sync.example.test",
           github_enabled: false,
+          google_enabled: false,
           ai_user_id: "018f0000-0000-7000-8000-0000000000a1",
         }),
       )

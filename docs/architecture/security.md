@@ -26,13 +26,28 @@ Refresh and logout require an allowed `Origin`, or they return 403 `csrf_origin_
 
 The resolver accepts a bearer JWT with three dot-separated segments, or an `mro_` API token.
 It reads the session row on every request, so a revoked or expired session fails at once.
+GitHub sign-in links to an existing account when the verified GitHub email matches.
+Password signup does not verify email, so the link removes the password and revokes every earlier session.
+Google sign-in follows the same rule when the Google `id_token` reports a verified email that Google owns.
+Google owns a Gmail address and an address in a Workspace domain, which the `hd` claim names.
+For any other address, a former owner of the mailbox can still hold a verified Google account, so the API does not link by that email.
+A link never replaces a Google subject that the account already holds.
+A signup replay fails after a link removes the password.
+When a person denies Google consent, the callback clears the state cookie and redirects to the sign-in page.
+The API checks the `id_token` signature, issuer, and audience before it reads the email.
+A returning Google user matches by the stable `google_sub` value, so a changed Google email still finds the same account.
+One account can hold both a GitHub link and a Google link.
 Roles never appear in access tokens. `authz.Authorize` reads the membership rows for each board request.
 The web client refreshes when the token has 60 seconds or less left, retries one `token_expired` response, and coordinates refresh across tabs with `navigator.locks` and `BroadcastChannel`.
 A Vercel preview is cross-site to the API, so the Strict refresh cookie does not flow. Previews keep the access token in memory only.
 
 Passwords use argon2id with 64 MiB memory, three iterations, and two threads.
 Login is limited to 10 attempts per 10 minutes per IP and per email and always returns `invalid_credentials` for a bad login.
+The per-email limit skips an IP where the account signed up or signed in during the last 30 days.
+Signup is limited to 60 attempts per minute per IP.
+Each API process runs at most two password hashes at a time. A request that waits more than 2 seconds for a slot gets `service_unavailable`.
 Signup and login write no plaintext password.
+Signup rejects the reserved `mirro.local` domain and its subdomains. System accounts such as Mirro AI and eval accounts use them. Seeding removes any password, GitHub link, or Google link from a system account.
 
 ## Realtime tickets
 
@@ -67,6 +82,11 @@ Sync never reads roles from Postgres. It receives capabilities in the ticket and
 
 ## Network and process boundaries
 
+Rate limits and session rows use the client address.
+The API reads it from the `MIRRO_CLIENT_IP_HEADER` header only when the socket peer has a private, loopback or link-local address.
+Production sets `CF-Connecting-IP`, because Cloudflare overwrites that header and the firewall admits only Cloudflare on 80 and 443.
+The API never reads `X-Forwarded-For`.
+
 The Helm chart renders NetworkPolicies with default deny on ingress and egress.
 
 - Traefik reaches the api on 8080 and sync on 8080.
@@ -85,6 +105,7 @@ The API sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-
 CORS echoes only an allowed origin, sends `Allow-Credentials: true`, and caches preflight for 600 seconds.
 The web app sets a Content Security Policy, a strict referrer policy, `X-Content-Type-Options`, and a `Permissions-Policy` that allows only the microphone for its own origin.
 ESLint bans `dangerouslySetInnerHTML`. Comment bodies render as text nodes. Avatar URLs must use `https:`.
+Each open board keeps a local replica in IndexedDB, named by user and board. Sign-out deletes every replica. A deleted board or lost access deletes that board's replica.
 
 ## Resource limits
 
@@ -94,7 +115,7 @@ ESLint bans `dangerouslySetInnerHTML`. Comment bodies render as text nodes. Avat
 - Sync WebSocket: 2 MiB frame limit, 200 messages per second, 30-second ping, 75-second pong timeout.
 - AI jobs: 10 per board per 10 minutes, at most 40 created objects.
 - Board size: 20,000 objects, then 409 `board_full`.
-- Eval hooks: 60 requests per minute per IP, 24-hour tokens, and hourly cleanup of workspaces older than 48 hours.
+- Eval hooks: 10 requests per 10 minutes per IP and 24-hour tokens. Eval accounts use the reserved `eval.mirro.local` domain. Hourly cleanup deletes eval workspaces, eval accounts and their tokens after 48 hours. It never matches workspaces by name.
 - Postgres: pool size 10 and `statement_timeout=5000`.
 
 ## Secrets

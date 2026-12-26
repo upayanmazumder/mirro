@@ -10,12 +10,14 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configureClient } from "../api/client";
 import { ApiError } from "../api/errors";
+import shellHtml from "../../index.html?raw";
 import { jsonResponse } from "../test/render";
 import {
   ErrorPage,
   PENDING_DELAY_MS,
   PendingPage,
   RETRY_EVERY_MS,
+  TransitionPage,
   UNREACHABLE_AFTER_MS,
 } from "./RouteStates";
 
@@ -63,6 +65,37 @@ describe("PendingPage", () => {
   });
 });
 
+describe("TransitionPage", () => {
+  it("shows Mo flying and keeps the word Loading for screen readers only", () => {
+    const { container } = render(<TransitionPage />);
+    expect(container.querySelector(".mo-flight .mo.mo-fly")).not.toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(screen.getByText("Loading")).toHaveClass("sr-only");
+  });
+
+  // Elements with their sorted attributes, without the whitespace between tags.
+  function shape(node: Element): string {
+    const attributes = [...node.attributes]
+      .map(({ name, value }) => `${name}="${value}"`)
+      .sort()
+      .join(" ");
+    const children = [...node.children].map(shape).join("");
+    const text = node.children.length === 0 ? node.textContent : "";
+    return `<${node.tagName.toLowerCase()} ${attributes}>${text}${children}</>`;
+  }
+
+  it("matches the Mo that index.html paints before the app loads", () => {
+    const shell = new DOMParser()
+      .parseFromString(shellHtml, "text/html")
+      .querySelector(".mo-transition-status");
+    const { container } = render(<TransitionPage />);
+    const page = container.querySelector(".mo-transition-status");
+    if (shell === null || page === null)
+      throw new Error("A transition is missing.");
+    expect(shape(page)).toBe(shape(shell));
+  });
+});
+
 describe("ErrorPage", () => {
   function renderError(error: unknown) {
     const root = createRootRoute({
@@ -99,6 +132,22 @@ describe("ErrorPage", () => {
     ).toBeVisible();
   });
 
+  it.each([
+    "unauthenticated",
+    "session_expired",
+    "session_revoked",
+    "token_expired",
+  ] as const)(
+    "shows the transition, not an error page, for %s",
+    async (code) => {
+      renderError(new ApiError(code));
+      expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+      expect(
+        screen.queryByRole("heading", { name: "This page did not load" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it("keeps Try again for other failures", async () => {
     renderError(new ApiError("service_unavailable"));
     expect(
@@ -114,13 +163,16 @@ describe("ErrorPage", () => {
     const stale = new TypeError(
       "Failed to fetch dynamically imported module: http://localhost/assets/old.js",
     );
-    renderError(stale);
-    await screen.findByRole("heading", { name: "This page did not load" });
+    const first = renderError(stale);
+    // The reload is on its way to the page, so the transition shows instead of the error page.
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(reload).toHaveBeenCalledTimes(1);
+    first.unmount();
 
     // A second failure right after the reload keeps the error page.
     renderError(stale);
-    await screen.findAllByRole("heading", { name: "This page did not load" });
+    await screen.findByRole("heading", { name: "This page did not load" });
     expect(reload).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });

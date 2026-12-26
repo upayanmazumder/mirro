@@ -84,6 +84,7 @@ export type ErrorCode =
   | "ai_job_retries_exhausted"
   | "audio_too_large"
   | "unsupported_audio_type"
+  | "audio_too_long"
   | "rate_limited"
   | "invalid_cursor"
   | "idempotency_key_mismatch"
@@ -137,6 +138,7 @@ export type Config = {
   api_url: string;
   sync_url: string;
   github_enabled: boolean;
+  google_enabled: boolean;
   /**
    * The system user that Mo's objects are credited to.
    */
@@ -227,6 +229,38 @@ export type ProfilePatch = {
   avatar_url?: string | null;
 };
 
+/**
+ * The look that follows a signed-in person to every device.
+ */
+export type Preferences = {
+  /**
+   * The color theme. System follows the device setting.
+   */
+  theme: "system" | "light" | "dark";
+  /**
+   * The contrast level. System follows the device setting.
+   */
+  contrast: "system" | "normal" | "more";
+  /**
+   * True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+   */
+  saved: boolean;
+};
+
+/**
+ * The look to save to the account.
+ */
+export type PreferencesInput = {
+  /**
+   * The color theme. System follows the device setting.
+   */
+  theme: "system" | "light" | "dark";
+  /**
+   * The contrast level. System follows the device setting.
+   */
+  contrast: "system" | "normal" | "more";
+};
+
 export type Role = "owner" | "editor" | "commenter" | "viewer";
 
 export type Capability =
@@ -269,8 +303,18 @@ export type WorkspacePatch = {
   color?: "tomato" | "butter" | "mint" | "sky" | "lilac" | "sand";
 };
 
+/**
+ * A member as other members see them. `email` is null when the caller may not see member emails.
+ */
+export type MemberUser = {
+  id: string;
+  email: string | null;
+  name: string;
+  avatar_url: string | null;
+};
+
 export type Member = {
-  user: User;
+  user: MemberUser;
   role: Role;
 };
 
@@ -512,6 +556,47 @@ export type NotificationList = {
 
 export type ReadNotificationsInput = {
   ids: Array<string>;
+};
+
+/**
+ * The Web Push settings that a device needs to subscribe.
+ */
+export type PushConfig = {
+  /**
+   * True when the server can send push notifications.
+   */
+  enabled: boolean;
+  /**
+   * The VAPID application server key as base64url, or null when push is off.
+   */
+  public_key: string | null;
+};
+
+/**
+ * A browser push subscription, as PushSubscription.toJSON returns it.
+ */
+export type PushSubscriptionInput = {
+  /**
+   * The push-service URL. Only known push services over https are accepted.
+   */
+  endpoint: string;
+  keys: {
+    /**
+     * The device's P-256 public key as base64url.
+     */
+    p256dh: string;
+    /**
+     * The device's authentication secret as base64url.
+     */
+    auth: string;
+  };
+};
+
+export type PushUnsubscribeInput = {
+  /**
+   * The push-service URL of the subscription to remove.
+   */
+  endpoint: string;
 };
 
 export type AiJobStatus =
@@ -1077,6 +1162,73 @@ export type CompleteGithubSignInErrors = {
 export type CompleteGithubSignInError =
   CompleteGithubSignInErrors[keyof CompleteGithubSignInErrors];
 
+export type StartGoogleSignInData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/auth/google/start";
+};
+
+export type StartGoogleSignInErrors = {
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type StartGoogleSignInError =
+  StartGoogleSignInErrors[keyof StartGoogleSignInErrors];
+
+export type CompleteGoogleSignInData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Google authorization code. Google leaves it out when it returns `error`.
+     */
+    code?: string;
+    /**
+     * Google error code, such as `access_denied` when the person denies consent.
+     */
+    error?: string;
+    /**
+     * OAuth state value.
+     */
+    state: string;
+  };
+  url: "/api/auth/google/callback";
+};
+
+export type CompleteGoogleSignInErrors = {
+  /**
+   * HTTP 400. See the error catalog.
+   */
+  400: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+  /**
+   * HTTP 503. See the error catalog.
+   */
+  503: Error;
+};
+
+export type CompleteGoogleSignInError =
+  CompleteGoogleSignInErrors[keyof CompleteGoogleSignInErrors];
+
 export type GetMeData = {
   body?: never;
   path?: never;
@@ -1142,6 +1294,76 @@ export type UpdateMeResponses = {
 };
 
 export type UpdateMeResponse = UpdateMeResponses[keyof UpdateMeResponses];
+
+export type GetMyPreferencesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/me/preferences";
+};
+
+export type GetMyPreferencesErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetMyPreferencesError =
+  GetMyPreferencesErrors[keyof GetMyPreferencesErrors];
+
+export type GetMyPreferencesResponses = {
+  /**
+   * Your display preferences. A person who never saved any gets the defaults.
+   */
+  200: Preferences;
+};
+
+export type GetMyPreferencesResponse =
+  GetMyPreferencesResponses[keyof GetMyPreferencesResponses];
+
+export type PutMyPreferencesData = {
+  body: PreferencesInput;
+  path?: never;
+  query?: never;
+  url: "/api/me/preferences";
+};
+
+export type PutMyPreferencesErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type PutMyPreferencesError =
+  PutMyPreferencesErrors[keyof PutMyPreferencesErrors];
+
+export type PutMyPreferencesResponses = {
+  /**
+   * Saved display preferences.
+   */
+  200: Preferences;
+};
+
+export type PutMyPreferencesResponse =
+  PutMyPreferencesResponses[keyof PutMyPreferencesResponses];
 
 export type ListWorkspacesData = {
   body?: never;
@@ -1243,6 +1465,50 @@ export type CreateWorkspaceResponses = {
 
 export type CreateWorkspaceResponse =
   CreateWorkspaceResponses[keyof CreateWorkspaceResponses];
+
+export type DeleteWorkspaceData = {
+  body?: never;
+  path: {
+    /**
+     * The workspace id.
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: "/api/workspaces/{workspace_id}";
+};
+
+export type DeleteWorkspaceErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 403. See the error catalog.
+   */
+  403: Error;
+  /**
+   * HTTP 404. See the error catalog.
+   */
+  404: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type DeleteWorkspaceError =
+  DeleteWorkspaceErrors[keyof DeleteWorkspaceErrors];
+
+export type DeleteWorkspaceResponses = {
+  /**
+   * Deleted.
+   */
+  204: void;
+};
+
+export type DeleteWorkspaceResponse =
+  DeleteWorkspaceResponses[keyof DeleteWorkspaceResponses];
 
 export type GetWorkspaceData = {
   body?: never;
@@ -3480,6 +3746,117 @@ export type ReadNotificationsResponses = {
 
 export type ReadNotificationsResponse =
   ReadNotificationsResponses[keyof ReadNotificationsResponses];
+
+export type GetPushConfigData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push";
+};
+
+export type GetPushConfigErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type GetPushConfigError = GetPushConfigErrors[keyof GetPushConfigErrors];
+
+export type GetPushConfigResponses = {
+  /**
+   * Successful response.
+   */
+  200: PushConfig;
+};
+
+export type GetPushConfigResponse =
+  GetPushConfigResponses[keyof GetPushConfigResponses];
+
+export type SubscribePushData = {
+  body: PushSubscriptionInput;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push/subscriptions";
+};
+
+export type SubscribePushErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+  /**
+   * HTTP 503. See the error catalog.
+   */
+  503: Error;
+};
+
+export type SubscribePushError = SubscribePushErrors[keyof SubscribePushErrors];
+
+export type SubscribePushResponses = {
+  /**
+   * No content.
+   */
+  204: void;
+};
+
+export type SubscribePushResponse =
+  SubscribePushResponses[keyof SubscribePushResponses];
+
+export type UnsubscribePushData = {
+  body: PushUnsubscribeInput;
+  path?: never;
+  query?: never;
+  url: "/api/notifications/push/unsubscribe";
+};
+
+export type UnsubscribePushErrors = {
+  /**
+   * HTTP 401. See the error catalog.
+   */
+  401: Error;
+  /**
+   * HTTP 413. See the error catalog.
+   */
+  413: Error;
+  /**
+   * HTTP 422. See the error catalog.
+   */
+  422: Error;
+  /**
+   * HTTP 500. See the error catalog.
+   */
+  500: Error;
+};
+
+export type UnsubscribePushError =
+  UnsubscribePushErrors[keyof UnsubscribePushErrors];
+
+export type UnsubscribePushResponses = {
+  /**
+   * No content.
+   */
+  204: void;
+};
+
+export type UnsubscribePushResponse =
+  UnsubscribePushResponses[keyof UnsubscribePushResponses];
 
 export type ListAiJobsData = {
   body?: never;

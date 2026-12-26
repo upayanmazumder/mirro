@@ -31,6 +31,27 @@ func (q *Queries) AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMember
 	return result.RowsAffected(), nil
 }
 
+const canSeeBoardMemberEmails = `-- name: CanSeeBoardMemberEmails :one
+SELECT EXISTS (
+  SELECT 1 FROM boards b
+  JOIN workspace_members wm ON wm.workspace_id = b.workspace_id
+  WHERE b.id = $1 AND wm.user_id = $2 AND wm.role IN ('owner', 'editor')
+)
+`
+
+type CanSeeBoardMemberEmailsParams struct {
+	BoardID pgtype.UUID
+	UserID  pgtype.UUID
+}
+
+// Emails stay with people who run the workspace. Board-only guests and workspace viewers do not see them.
+func (q *Queries) CanSeeBoardMemberEmails(ctx context.Context, arg CanSeeBoardMemberEmailsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, canSeeBoardMemberEmails, arg.BoardID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const deleteBoardMember = `-- name: DeleteBoardMember :execrows
 DELETE FROM board_members
 WHERE board_id = $1 AND user_id = $2
@@ -47,6 +68,25 @@ func (q *Queries) DeleteBoardMember(ctx context.Context, arg DeleteBoardMemberPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteWorkspaceBoardOverrides = `-- name: DeleteWorkspaceBoardOverrides :exec
+DELETE FROM board_members bm
+USING boards b
+WHERE bm.board_id = b.id
+  AND b.workspace_id = $1
+  AND bm.user_id = $2
+`
+
+type DeleteWorkspaceBoardOverridesParams struct {
+	WorkspaceID pgtype.UUID
+	UserID      pgtype.UUID
+}
+
+// A workspace owner holds owner on every board, so a board role can only lower it.
+func (q *Queries) DeleteWorkspaceBoardOverrides(ctx context.Context, arg DeleteWorkspaceBoardOverridesParams) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceBoardOverrides, arg.WorkspaceID, arg.UserID)
+	return err
 }
 
 const deleteWorkspaceMember = `-- name: DeleteWorkspaceMember :execrows
@@ -87,7 +127,7 @@ func (q *Queries) GetInheritedBoardRole(ctx context.Context, arg GetInheritedBoa
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE email = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -102,12 +142,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at FROM users WHERE id = $1
+SELECT id, email, name, avatar_url, password_hash, github_id, is_system, created_at, google_sub FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -122,6 +163,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.GithubID,
 		&i.IsSystem,
 		&i.CreatedAt,
+		&i.GoogleSub,
 	)
 	return i, err
 }
@@ -190,19 +232,20 @@ LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_i
 WHERE b.id = $1
   AND b.deleted_at IS NULL
   AND ($2::text = '' OR COALESCE(bm.role, wm.role)::text = $2::text)
-  AND (u.name ILIKE '%' || $3::text || '%' OR u.email::text ILIKE '%' || $3::text || '%')
-  AND ($4::text = '' OR (u.name, u.id) > ($4::text, $5::uuid))
+  AND (u.name ILIKE '%' || $3::text || '%' OR ($4::boolean AND u.email::text ILIKE '%' || $3::text || '%'))
+  AND ($5::text = '' OR (u.name, u.id) > ($5::text, $6::uuid))
 ORDER BY u.name ASC, u.id ASC
-LIMIT $6
+LIMIT $7
 `
 
 type ListBoardMembersByNameParams struct {
-	BoardID   pgtype.UUID
-	Role      string
-	Q         string
-	CursorKey string
-	CursorID  pgtype.UUID
-	Limit     int32
+	BoardID     pgtype.UUID
+	Role        string
+	Q           string
+	EmailSearch bool
+	CursorKey   string
+	CursorID    pgtype.UUID
+	Limit       int32
 }
 
 type ListBoardMembersByNameRow struct {
@@ -219,6 +262,7 @@ func (q *Queries) ListBoardMembersByName(ctx context.Context, arg ListBoardMembe
 		arg.BoardID,
 		arg.Role,
 		arg.Q,
+		arg.EmailSearch,
 		arg.CursorKey,
 		arg.CursorID,
 		arg.Limit,
@@ -260,19 +304,20 @@ LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_i
 WHERE b.id = $1
   AND b.deleted_at IS NULL
   AND ($2::text = '' OR COALESCE(bm.role, wm.role)::text = $2::text)
-  AND (u.name ILIKE '%' || $3::text || '%' OR u.email::text ILIKE '%' || $3::text || '%')
-  AND ($4::text = '' OR (u.created_at, u.id) < ($4::timestamptz, $5::uuid))
+  AND (u.name ILIKE '%' || $3::text || '%' OR ($4::boolean AND u.email::text ILIKE '%' || $3::text || '%'))
+  AND ($5::text = '' OR (u.created_at, u.id) < ($5::timestamptz, $6::uuid))
 ORDER BY u.created_at DESC, u.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListBoardMembersNewestParams struct {
-	BoardID   pgtype.UUID
-	Role      string
-	Q         string
-	CursorKey string
-	CursorID  pgtype.UUID
-	Limit     int32
+	BoardID     pgtype.UUID
+	Role        string
+	Q           string
+	EmailSearch bool
+	CursorKey   string
+	CursorID    pgtype.UUID
+	Limit       int32
 }
 
 type ListBoardMembersNewestRow struct {
@@ -289,6 +334,7 @@ func (q *Queries) ListBoardMembersNewest(ctx context.Context, arg ListBoardMembe
 		arg.BoardID,
 		arg.Role,
 		arg.Q,
+		arg.EmailSearch,
 		arg.CursorKey,
 		arg.CursorID,
 		arg.Limit,
@@ -357,16 +403,17 @@ FROM workspace_members wm
 JOIN users u ON u.id = wm.user_id
 WHERE wm.workspace_id = $1
   AND ($2::text = '' OR wm.role = $2::text)
-  AND (u.name ILIKE '%' || $3::text || '%' OR u.email::text ILIKE '%' || $3::text || '%')
-  AND ($4::text = '' OR (u.name, u.id) > ($4::text, $5::uuid))
+  AND (u.name ILIKE '%' || $3::text || '%' OR ($4::boolean AND u.email::text ILIKE '%' || $3::text || '%'))
+  AND ($5::text = '' OR (u.name, u.id) > ($5::text, $6::uuid))
 ORDER BY u.name ASC, u.id ASC
-LIMIT $6
+LIMIT $7
 `
 
 type ListWorkspaceMembersByNameParams struct {
 	WorkspaceID pgtype.UUID
 	Role        string
 	Q           string
+	EmailSearch bool
 	CursorKey   string
 	CursorID    pgtype.UUID
 	Limit       int32
@@ -386,6 +433,7 @@ func (q *Queries) ListWorkspaceMembersByName(ctx context.Context, arg ListWorksp
 		arg.WorkspaceID,
 		arg.Role,
 		arg.Q,
+		arg.EmailSearch,
 		arg.CursorKey,
 		arg.CursorID,
 		arg.Limit,
@@ -421,16 +469,17 @@ FROM workspace_members wm
 JOIN users u ON u.id = wm.user_id
 WHERE wm.workspace_id = $1
   AND ($2::text = '' OR wm.role = $2::text)
-  AND (u.name ILIKE '%' || $3::text || '%' OR u.email::text ILIKE '%' || $3::text || '%')
-  AND ($4::text = '' OR (u.created_at, u.id) < ($4::timestamptz, $5::uuid))
+  AND (u.name ILIKE '%' || $3::text || '%' OR ($4::boolean AND u.email::text ILIKE '%' || $3::text || '%'))
+  AND ($5::text = '' OR (u.created_at, u.id) < ($5::timestamptz, $6::uuid))
 ORDER BY u.created_at DESC, u.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListWorkspaceMembersNewestParams struct {
 	WorkspaceID pgtype.UUID
 	Role        string
 	Q           string
+	EmailSearch bool
 	CursorKey   string
 	CursorID    pgtype.UUID
 	Limit       int32
@@ -450,6 +499,7 @@ func (q *Queries) ListWorkspaceMembersNewest(ctx context.Context, arg ListWorksp
 		arg.WorkspaceID,
 		arg.Role,
 		arg.Q,
+		arg.EmailSearch,
 		arg.CursorKey,
 		arg.CursorID,
 		arg.Limit,

@@ -49,12 +49,8 @@ func (s *Service) Create(ctx context.Context, boardID, userID uuid.UUID, input m
 	if !ok || (kind != "cluster" && kind != "diagram" && kind != "summary" && kind != "critique" && kind != "voice") {
 		return apigen.AiJob{}, apperr.ValidationError()
 	}
-	allowed, err := s.limiter.Allow(ctx, "ai-jobs", boardID.String(), 10, 10*time.Minute)
-	if err != nil {
+	if err := s.checkRate(ctx, boardID, userID); err != nil {
 		return apigen.AiJob{}, err
-	}
-	if !allowed {
-		return apigen.AiJob{}, apperr.RateLimited()
 	}
 	payload, err := json.Marshal(input)
 	if err != nil {
@@ -63,6 +59,9 @@ func (s *Service) Create(ctx context.Context, boardID, userID uuid.UUID, input m
 	var created db.AiJob
 	err = postgres.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
+		if createErr := checkActive(ctx, q, userID); createErr != nil {
+			return createErr
+		}
 		var createErr error
 		created, createErr = q.CreateJob(ctx, db.CreateJobParams{BoardID: pgUUID(boardID), Kind: kind, Input: payload, RequestedBy: pgUUID(userID)})
 		if createErr != nil {
@@ -86,6 +85,48 @@ func (s *Service) Create(ctx context.Context, boardID, userID uuid.UUID, input m
 		return apigen.AiJob{}, err
 	}
 	return response(created)
+}
+
+// Jobs share one worker queue. Board limits alone let one account spread jobs over many boards,
+// so each account also has a rate and a cap on unfinished jobs.
+const (
+	boardJobLimit   = 10
+	userJobLimit    = 30
+	jobWindow       = 10 * time.Minute
+	userActiveLimit = 10
+)
+
+func (s *Service) checkRate(ctx context.Context, boardID, userID uuid.UUID) error {
+	for _, bucket := range []struct {
+		name, key string
+		limit     int64
+	}{
+		{"ai-jobs", boardID.String(), boardJobLimit},
+		{"ai-jobs-user", userID.String(), userJobLimit},
+	} {
+		allowed, err := s.limiter.Allow(ctx, bucket.name, bucket.key, bucket.limit, jobWindow)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return apperr.RateLimited()
+		}
+	}
+	return nil
+}
+
+func checkActive(ctx context.Context, q *db.Queries, userID uuid.UUID) error {
+	if err := q.LockRequesterJobs(ctx, pgUUID(userID)); err != nil {
+		return err
+	}
+	active, err := q.CountActiveJobsByRequester(ctx, pgUUID(userID))
+	if err != nil {
+		return err
+	}
+	if active >= userActiveLimit {
+		return apperr.RateLimited()
+	}
+	return nil
 }
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (apigen.AiJob, error) {
@@ -192,5 +233,5 @@ func response(job db.AiJob) (apigen.AiJob, error) {
 
 func publish(ctx context.Context, tx pgx.Tx, job db.AiJob) error {
 	boardID := uuid.UUID(job.BoardID.Bytes)
-	return events.Publish(ctx, tx, "mirro:board:"+boardID.String()+":events", apigen.AiJobUpdatedEvent{Type: apigen.AiJobUpdated, BoardId: boardID, JobId: uuid.UUID(job.ID.Bytes), Status: apigen.AiJobStatus(job.Status)})
+	return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.AiJobUpdatedEvent{Type: apigen.AiJobUpdated, BoardId: boardID, JobId: uuid.UUID(job.ID.Bytes), Status: apigen.AiJobStatus(job.Status)})
 }

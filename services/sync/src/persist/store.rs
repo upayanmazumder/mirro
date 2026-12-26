@@ -18,8 +18,6 @@ pub(crate) enum StoreError {
     BoardFull,
     #[error("version_not_found")]
     VersionNotFound,
-    #[error("version_restore_conflict")]
-    VersionConflict,
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }
@@ -36,7 +34,6 @@ impl StoreError {
             Self::Validation | Self::Locked => errors::VALIDATION_ERROR,
             Self::BoardFull => errors::BOARD_FULL,
             Self::VersionNotFound => errors::VERSION_NOT_FOUND,
-            Self::VersionConflict => errors::VERSION_RESTORE_CONFLICT,
             Self::Other(_) => errors::INTERNAL_ERROR,
         }
     }

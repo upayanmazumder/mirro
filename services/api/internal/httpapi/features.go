@@ -11,6 +11,7 @@ type Workspace interface {
 	CreateWorkspace(context.Context, apigen.CreateWorkspaceRequestObject) (apigen.CreateWorkspaceResponseObject, error)
 	GetWorkspace(context.Context, apigen.GetWorkspaceRequestObject) (apigen.GetWorkspaceResponseObject, error)
 	UpdateWorkspace(context.Context, apigen.UpdateWorkspaceRequestObject) (apigen.UpdateWorkspaceResponseObject, error)
+	DeleteWorkspace(context.Context, apigen.DeleteWorkspaceRequestObject) (apigen.DeleteWorkspaceResponseObject, error)
 	ListWorkspaceMembers(context.Context, apigen.ListWorkspaceMembersRequestObject) (apigen.ListWorkspaceMembersResponseObject, error)
 	AddWorkspaceMember(context.Context, apigen.AddWorkspaceMemberRequestObject) (apigen.AddWorkspaceMemberResponseObject, error)
 	SetWorkspaceMember(context.Context, apigen.SetWorkspaceMemberRequestObject) (apigen.SetWorkspaceMemberResponseObject, error)
@@ -84,4 +85,10 @@ type Comment interface {
 type Notification interface {
 	ListNotifications(context.Context, apigen.ListNotificationsRequestObject) (apigen.ListNotificationsResponseObject, error)
 	ReadNotifications(context.Context, apigen.ReadNotificationsRequestObject) (apigen.ReadNotificationsResponseObject, error)
+}
+
+type Push interface {
+	GetPushConfig(context.Context, apigen.GetPushConfigRequestObject) (apigen.GetPushConfigResponseObject, error)
+	SubscribePush(context.Context, apigen.SubscribePushRequestObject) (apigen.SubscribePushResponseObject, error)
+	UnsubscribePush(context.Context, apigen.UnsubscribePushRequestObject) (apigen.UnsubscribePushResponseObject, error)
 }

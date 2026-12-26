@@ -35,8 +35,10 @@ The CI `e2e` job builds and starts `make stack` with `MIRRO_LLM_PROVIDER=fixture
 
 ## API
 
-Go tests start one Postgres 18 and one Valkey 8 testcontainer per package in `TestMain`.
-They migrate a template database once and give each test a fresh database cloned from it.
+`make test-api` and `make test-sync` run under `scripts/with-test-infra.sh`.
+It starts one Postgres 18 and one Valkey 8 container, with the images pinned in `deploy/compose/compose.yaml`, and hands their URLs to every test process.
+Go tests take their own Valkey database number, and tests in both languages clone a fresh Postgres database from a migrated template.
+Without the script, each Go package and each Rust test starts its own containers.
 `scripts/go-coverage.sh` runs `go test -race -shuffle=on -count=1` and checks that handwritten `internal/` coverage is at least 80%, excluding generated packages and database query code.
 
 The suite covers auth sessions, refresh rotation and reuse, CSRF origin checks, and GitHub sign-in with a fake provider.
@@ -49,7 +51,7 @@ It patches 10 objects, checks 403 and 401 responses, and verifies the final list
 ## Sync
 
 Rust unit tests live beside the modules under `services/sync/src`.
-Integration tests under `services/sync/tests` use testcontainers Postgres and Valkey.
+Integration tests under `services/sync/tests` use the shared Postgres and Valkey, and each test gets its own database.
 They cover concurrent convergence with shuffled and duplicate delivery, WebSocket persistence, and read-only drops.
 They also cover fan-out between two sync instances, changeset round trips and conflict skips, and version save and restore.
 `cargo llvm-cov` enforces 80% line coverage.

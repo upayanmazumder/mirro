@@ -11,7 +11,7 @@ from valkey.asyncio import Valkey
 from mirro_worker.clients.board_sync import BoardSync, GrpcBoardSync
 from mirro_worker.clients.internal_api import HttpInternalApi, InternalApi
 from mirro_worker.clients.transcription import WhisperTranscriber
-from mirro_worker.config import Config, ConfigError
+from mirro_worker.config import PROVIDER_OPENAI_COMPATIBLE, Config, ConfigError
 from mirro_worker.features import build_features
 from mirro_worker.features.base import Feature
 from mirro_worker.features.cluster import FastembedEmbedder
@@ -29,6 +29,8 @@ from mirro_worker.queue.consumer import (
 from mirro_worker.queue.runner import JobRunner
 
 SHUTDOWN_GRACE_SECONDS = 20.0
+VALKEY_CONNECT_TIMEOUT_SECONDS = 5.0
+VALKEY_READ_MARGIN_SECONDS = 5.0
 
 log = structlog.get_logger(__name__)
 
@@ -95,16 +97,35 @@ class WorkerApp:
         return server.port
 
 
+def build_valkey(url: str) -> Valkey:
+    # valkey-py defaults socket_timeout to 5 s, equal to the 5 s XREADGROUP block.
+    # Every idle read then timed out. The read timeout must outlast the longest block.
+    longest_block = max(spec.block_ms for spec in STREAM_SPECS) / 1000
+    return Valkey.from_url(
+        url,
+        socket_timeout=longest_block + VALKEY_READ_MARGIN_SECONDS,
+        socket_connect_timeout=VALKEY_CONNECT_TIMEOUT_SECONDS,
+    )
+
+
 def build_app(
     config: Config, features: Mapping[str, Feature[Any, Any]] | None = None
 ) -> WorkerApp:
-    backend = ValkeyBackend(Valkey.from_url(config.valkey_url))
+    backend = ValkeyBackend(build_valkey(config.valkey_url))
     internal_api = HttpInternalApi(config.api_internal_url, config.internal_token)
     board_sync = GrpcBoardSync(
         config.sync_grpc_addr, ai_author=internal_api.ai_author_id
     )
     if features is None:
-        agents = AgentRunner(build_agent_set(build_model(config)))
+        # Groq validates tool arguments server-side and rejects them with HTTP
+        # 400 (no retry). Gemini rejects large native schemas. Each provider
+        # keeps the output mode it accepts.
+        agents = AgentRunner(
+            build_agent_set(
+                build_model(config),
+                native_output=config.llm_provider == PROVIDER_OPENAI_COMPATIBLE,
+            )
+        )
         embedder = FastembedEmbedder(config.embedding_model, config.model_cache_dir)
         features = build_features(
             agents,

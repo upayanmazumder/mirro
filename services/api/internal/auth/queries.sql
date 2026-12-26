@@ -76,13 +76,53 @@ VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
 RETURNING *;
 
 -- name: LinkGithubUser :one
+-- Linking by email drops the password, because signup never proved who owns the email.
 UPDATE users
-SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url'))
+SET github_id = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), password_hash = NULL
 WHERE id = $1
 RETURNING *;
+
+-- name: GetUserByGoogleSub :one
+SELECT * FROM users WHERE google_sub = $1;
+
+-- name: CreateGoogleUser :one
+INSERT INTO users (email, name, avatar_url, google_sub)
+VALUES ($1, $2, sqlc.narg('avatar_url'), $3)
+RETURNING *;
+
+-- name: LinkGoogleUser :one
+-- Linking by email drops the password, because signup never proved who owns the email.
+-- The update skips an account that holds another Google subject, so a second Google
+-- account with the same email cannot take it over.
+UPDATE users
+SET google_sub = $2, avatar_url = COALESCE(avatar_url, sqlc.narg('avatar_url')), password_hash = NULL
+WHERE id = $1 AND (google_sub IS NULL OR google_sub = $2)
+RETURNING *;
+
+-- name: UpdateGoogleProfile :one
+UPDATE users
+SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
+WHERE id = $1
+RETURNING *;
+
+-- name: RevokeUserSessions :many
+UPDATE sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL
+RETURNING id;
 
 -- name: UpdateGithubProfile :one
 UPDATE users
 SET name = $2, avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
 WHERE id = $1
+RETURNING *;
+
+-- name: GetUserPreferences :one
+SELECT * FROM user_preferences WHERE user_id = $1;
+
+-- name: UpsertUserPreferences :one
+INSERT INTO user_preferences (user_id, theme, contrast)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE
+SET theme = EXCLUDED.theme, contrast = EXCLUDED.contrast, updated_at = now()
 RETURNING *;

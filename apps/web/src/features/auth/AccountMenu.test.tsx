@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, renderWithProviders } from "../../test/render";
+import { stubTouchFirst } from "../../test/touch";
 import { PaletteProvider, usePalette } from "../palette/PaletteProvider";
 import { AccountMenu } from "./AccountMenu";
 
@@ -37,10 +38,13 @@ function ShortcutsProbe() {
   return shortcutsOpen ? <p>Shortcuts are open</p> : null;
 }
 
-function renderMenu() {
+function renderMenu(
+  trigger?: "avatar" | "settings",
+  rows: { onShare?: () => void; onNotifications?: () => void } = {},
+) {
   return renderWithProviders(
     <PaletteProvider>
-      <AccountMenu user={user} />
+      <AccountMenu user={user} trigger={trigger} {...rows} />
       <ShortcutsProbe />
     </PaletteProvider>,
   );
@@ -95,5 +99,54 @@ describe("AccountMenu", () => {
       screen.getByRole("menuitem", { name: "Keyboard shortcuts" }),
     );
     expect(await screen.findByText("Shortcuts are open")).toBeVisible();
+  });
+
+  it("leaves out the keyboard shortcuts on a touch device", async () => {
+    stubTouchFirst(true);
+    renderMenu();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Account" }),
+    );
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: "Keyboard shortcuts" }),
+    ).toBeNull();
+  });
+
+  it("opens from a gear button named Settings when the header already shows the avatar", async () => {
+    renderMenu("settings");
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    expect(screen.getByText("olive@mirro.test")).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  });
+
+  it("shows Share and Notifications only when the board asks for them", async () => {
+    const onShare = vi.fn();
+    const onNotifications = vi.fn();
+    renderMenu("settings", { onShare, onNotifications });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(onShare).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Notifications" }),
+    );
+    expect(onNotifications).toHaveBeenCalledOnce();
+  });
+
+  it("has no Share or Notifications row by default", async () => {
+    renderMenu("settings");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Settings" }),
+    );
+    expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Notifications" }),
+    ).toBeNull();
   });
 });

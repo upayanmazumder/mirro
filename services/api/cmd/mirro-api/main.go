@@ -32,6 +32,7 @@ import (
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/postgres"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/ratelimit"
 	"github.com/upayanmazumder/mirro/services/api/internal/platform/valkey"
+	"github.com/upayanmazumder/mirro/services/api/internal/push"
 	"github.com/upayanmazumder/mirro/services/api/internal/realtime"
 	"github.com/upayanmazumder/mirro/services/api/internal/sharelink"
 	"github.com/upayanmazumder/mirro/services/api/internal/syncclient"
@@ -56,7 +57,7 @@ func run(ctx context.Context, args []string) error {
 	if args[0] == "healthcheck" {
 		return checkLiveness(ctx)
 	}
-	cfg, err := config.Load(os.Getenv)
+	cfg, err := config.Load(config.Environ())
 	if err != nil {
 		return err
 	}
@@ -148,7 +149,11 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 	if err != nil {
 		return err
 	}
-	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics)
+	pushSender, err := push.NewSender(pool, telemetry.Logger, cfg.VAPIDKey, cfg.PublicURL, nil)
+	if err != nil {
+		return err
+	}
+	startBackground(ctx, pool, cache, telemetry.Logger, telemetry.AppMetrics, pushSender)
 	handler, err := httpapi.New(cfg, httpapi.Dependencies{
 		Postgres:     pool,
 		Valkey:       cache,
@@ -163,6 +168,7 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 		Eval:         eval.NewHandler(evalService),
 		Comment:      comment.NewHandler(commentService, authorizer),
 		Notification: notification.NewHandler(notificationService),
+		Push:         push.NewHandler(push.NewService(pool, pushSender)),
 		AIJob:        aijob.NewHandler(aiService, authorizer),
 		AIUserID:     aiUserID,
 		Database:     pool,
@@ -182,9 +188,9 @@ func serve(ctx context.Context, cfg config.Config, telemetry *obs.Telemetry) err
 }
 
 func checkLiveness(ctx context.Context) error {
-	addr := os.Getenv("MIRRO_HTTP_ADDR")
-	if addr == "" {
-		addr = ":8080"
+	addr, err := config.HTTPAddr(config.Environ())
+	if err != nil {
+		return err
 	}
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -193,13 +199,11 @@ func checkLiveness(ctx context.Context) error {
 	if host == "" || host == "0.0.0.0" || host == "::" {
 		host = "127.0.0.1"
 	}
-	//nolint:gosec // The target is the operator-configured listener, not request input.
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/api/health/live", nil)
 	if err != nil {
 		return err
 	}
 	client := &http.Client{Timeout: 2 * time.Second}
-	//nolint:gosec // This probes only the operator-configured local API listener.
 	response, err := client.Do(request)
 	if err != nil {
 		return err

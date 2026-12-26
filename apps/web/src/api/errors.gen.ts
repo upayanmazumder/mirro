@@ -95,7 +95,12 @@ export const errors = {
     message: "This user is already a member.",
     wsClose: 0,
   },
-  last_owner: { status: 409, message: "Keep at least one owner.", wsClose: 0 },
+  last_owner: {
+    status: 409,
+    message:
+      "A workspace needs at least one owner. Make another member an owner first.",
+    wsClose: 0,
+  },
   link_not_found: {
     status: 404,
     message: "The share link was not found.",
@@ -179,6 +184,11 @@ export const errors = {
   unsupported_audio_type: {
     status: 422,
     message: "Use WebM or Ogg audio.",
+    wsClose: 0,
+  },
+  audio_too_long: {
+    status: 422,
+    message: "The recording is longer than 60 seconds. Record a shorter one.",
     wsClose: 0,
   },
   rate_limited: {

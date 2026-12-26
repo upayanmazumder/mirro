@@ -202,6 +202,41 @@ func TestAIJobRateLimit(t *testing.T) {
 	}
 }
 
+func TestAIJobActiveLimitSpansBoards(t *testing.T) {
+	f := newFixture(t)
+	var workspace, editor uuid.UUID
+	if err := f.pool.QueryRow(t.Context(), "SELECT b.workspace_id, u.id FROM boards b, users u WHERE b.id=$1 AND u.email='editor@test.local'", f.board).Scan(&workspace, &editor); err != nil {
+		t.Fatal(err)
+	}
+	boards := make([]uuid.UUID, 3)
+	for i := range boards {
+		boards[i] = uuid.New()
+		if _, err := f.pool.Exec(t.Context(), "INSERT INTO boards(id,workspace_id,name,created_by) VALUES($1,$2,'Extra',$3)", boards[i], workspace, editor); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(t.Context(), "INSERT INTO board_members(board_id,user_id,role) VALUES($1,$2,'editor')", boards[i], editor); err != nil {
+			t.Fatal(err)
+		}
+	}
+	create := func(board uuid.UUID) int {
+		return request(t, f.public, "POST", "/api/boards/"+board.String()+"/ai-jobs", "editor", `{"kind":"summary","scope":"board"}`).Code
+	}
+	for i := range 10 {
+		if code := create(boards[i%2]); code != 202 {
+			t.Fatalf("job %d: %d", i, code)
+		}
+	}
+	if code := create(boards[2]); code != 429 {
+		t.Fatalf("job over the active limit: %d", code)
+	}
+	if _, err := f.pool.Exec(t.Context(), "UPDATE ai_jobs SET status='succeeded' WHERE requested_by=$1", editor); err != nil {
+		t.Fatal(err)
+	}
+	if code := create(boards[2]); code != 202 {
+		t.Fatalf("job after others finished: %d", code)
+	}
+}
+
 func TestAIJobLifecycle(t *testing.T) {
 	f := newFixture(t)
 	job := f.create(t, "owner")

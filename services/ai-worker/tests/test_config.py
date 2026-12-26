@@ -110,6 +110,55 @@ def test_config_uses_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert Config.from_env().worker_consumer == "worker-1"
 
 
+def test_config_blank_optional_values_use_defaults() -> None:
+    env = dict(
+        ENV_BASE,
+        MIRRO_ENV="  ",
+        MIRRO_LOG_LEVEL="",
+        MIRRO_WHISPER_MODEL=" \t",
+        MIRRO_MODEL_CACHE_DIR="  ",
+        MIRRO_LLM_API_KEY="  ",
+    )
+    config = Config.from_env(env)
+    assert config.env == "development"
+    assert config.log_level == "info"
+    assert config.whisper_model == "base.en"
+    assert config.model_cache_dir == "/models"
+    assert config.llm_api_key == ""
+
+
+def test_config_blank_required_value_is_missing() -> None:
+    with pytest.raises(ConfigError, match="MIRRO_INTERNAL_TOKEN is required"):
+        Config.from_env(dict(ENV_BASE, MIRRO_INTERNAL_TOKEN="  "))
+
+
+def test_config_reports_first_failed_check() -> None:
+    env = dict(ENV_BASE, MIRRO_LLM_PROVIDER="google", MIRRO_LLM_MODEL="m")
+    env.update(MIRRO_API_INTERNAL_URL="api", MIRRO_INTERNAL_TOKEN="")
+    with pytest.raises(ConfigError, match="MIRRO_LLM_API_KEY"):
+        Config.from_env(env)
+
+
+def test_config_ignores_health_addr_variable() -> None:
+    assert Config.from_env(dict(ENV_BASE, MIRRO_HEALTH_ADDR=":1")).health_addr == (
+        HEALTH_ADDR
+    )
+
+
+def test_config_mapping_ignores_process_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRRO_WORKER_CONSUMER", "from-process")
+    monkeypatch.setenv("MIRRO_WHISPER_MODEL", "from-process")
+    config = Config.from_env(ENV_BASE)
+    assert config.worker_consumer == "worker-1"
+    assert config.whisper_model == "base.en"
+    env = dict(ENV_BASE)
+    del env["MIRRO_WORKER_CONSUMER"]
+    with pytest.raises(ConfigError, match="MIRRO_WORKER_CONSUMER"):
+        Config.from_env(env)
+
+
 def test_worker_error_validates_code() -> None:
     error = WorkerError("ai_output_invalid")
     assert error.code == "ai_output_invalid"

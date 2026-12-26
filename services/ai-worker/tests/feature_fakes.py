@@ -11,6 +11,7 @@ from mirro_worker.clients.internal_api import InternalApi
 from mirro_worker.features.base import Feature
 from mirro_worker.gen.internal_api import AiJob, Thread, ThreadInput
 from mirro_worker.gen.sync.v1 import sync_pb2
+from mirro_worker.layout.graphviz import WIDE_NODE_SEPARATION_INCHES
 from mirro_worker.queue.runner import JobRunner
 
 
@@ -25,12 +26,26 @@ class FakeEmbedder:
 
 
 class FakeDotRunner:
-    def __init__(self, dot_json: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        dot_json: dict[str, Any],
+        *,
+        top_down: dict[str, Any] | None = None,
+        wide: dict[str, Any] | None = None,
+    ) -> None:
         self._dot_json = dot_json
+        self._top_down = top_down
+        self._wide = wide
         self.sources: list[str] = []
 
     async def render(self, dot_source: str) -> dict[str, Any]:
         self.sources.append(dot_source)
+        if self._top_down is not None and "rankdir=TB" in dot_source:
+            return self._top_down
+        if self._wide is not None and f"nodesep={WIDE_NODE_SEPARATION_INCHES}" in (
+            dot_source
+        ):
+            return self._wide
         return self._dot_json
 
 

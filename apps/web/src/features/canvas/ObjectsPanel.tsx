@@ -186,7 +186,7 @@ export function ObjectsPanel({
                   textValue={
                     note === "" ? label(object) : `${label(object)}, ${note}`
                   }
-                  className="rounded-control hover:bg-paper selected:bg-accent/15 flex h-8 cursor-default items-center gap-2 px-2"
+                  className="rounded-control hover:bg-paper selected:bg-accent/15 flex h-8 items-center gap-2 px-2"
                 >
                   <span className="min-w-0 flex-1 truncate">
                     {label(object)}

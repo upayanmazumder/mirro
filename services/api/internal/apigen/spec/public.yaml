@@ -335,6 +335,75 @@ paths:
           description: OAuth state value.
           schema:
             type: string
+  /api/auth/google/start:
+    get:
+      operationId: startGoogleSignIn
+      summary: Start Google sign-in
+      tags:
+        - oauth
+      x-consumers:
+        - browser
+      responses:
+        "302":
+          description: Successful response.
+          headers:
+            Location:
+              description: Redirect destination.
+              schema:
+                type: string
+                format: uri
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Internal"
+      security: []
+  /api/auth/google/callback:
+    get:
+      operationId: completeGoogleSignIn
+      summary: Complete Google sign-in
+      tags:
+        - oauth
+      x-consumers:
+        - browser
+      responses:
+        "302":
+          description: Successful response.
+          headers:
+            Location:
+              description: Redirect destination.
+              schema:
+                type: string
+                format: uri
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          description: Google authorization code. Google leaves it out when it returns `error`.
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          description: Google error code, such as `access_denied` when the person denies consent.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: OAuth state value.
+          schema:
+            type: string
   /api/me:
     get:
       operationId: getMe
@@ -374,6 +443,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+  /api/me/preferences:
+    get:
+      operationId: getMyPreferences
+      summary: Get your display preferences
+      tags:
+        - auth
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Your display preferences. A person who never saved any gets the defaults.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
+    put:
+      operationId: putMyPreferences
+      summary: Save your display preferences
+      tags:
+        - auth
+      x-consumers:
+        - web
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesInput"
+      responses:
+        "200":
+          description: Saved display preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "413":
@@ -505,6 +621,32 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/WorkspacePatch"
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          description: The workspace id.
+          schema:
+            type: string
+            format: uuid
+    delete:
+      operationId: deleteWorkspace
+      summary: Delete a workspace
+      tags:
+        - workspace
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/Internal"
       parameters:
         - name: workspace_id
           in: path
@@ -2061,6 +2203,79 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ReadNotificationsInput"
+  /api/notifications/push:
+    get:
+      operationId: getPushConfig
+      summary: Get the Web Push settings
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/Internal"
+  /api/notifications/push/subscriptions:
+    post:
+      operationId: subscribePush
+      summary: Send notifications to this device
+      description: Saves the subscription for you. A subscription that another account saved on the same device moves to you.
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscriptionInput"
+  /api/notifications/push/unsubscribe:
+    post:
+      operationId: unsubscribePush
+      summary: Stop notifications on this device
+      description: Removes your subscription with this endpoint. A missing subscription is not an error.
+      tags:
+        - notification
+      x-consumers:
+        - web
+      responses:
+        "204":
+          description: No content.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "500":
+          $ref: "#/components/responses/Internal"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushUnsubscribeInput"
   /api/boards/{board_id}/ai-jobs:
     get:
       operationId: listAiJobs
@@ -2371,6 +2586,7 @@ components:
         - ai_job_retries_exhausted
         - audio_too_large
         - unsupported_audio_type
+        - audio_too_long
         - rate_limited
         - invalid_cursor
         - idempotency_key_mismatch
@@ -2469,6 +2685,8 @@ components:
           format: uri
         github_enabled:
           type: boolean
+        google_enabled:
+          type: boolean
         ai_user_id:
           type: string
           format: uuid
@@ -2477,6 +2695,7 @@ components:
         - api_url
         - sync_url
         - github_enabled
+        - google_enabled
         - ai_user_id
     Style:
       type: object
@@ -2729,6 +2948,54 @@ components:
           description: An HTTPS photo URL, or null to clear the photo.
           x-go-type: json.RawMessage
           x-go-type-skip-optional-pointer: true
+    Preferences:
+      type: object
+      description: The look that follows a signed-in person to every device.
+      required:
+        - theme
+        - contrast
+        - saved
+      additionalProperties: false
+      properties:
+        theme:
+          type: string
+          enum:
+            - system
+            - light
+            - dark
+          description: The color theme. System follows the device setting.
+        contrast:
+          type: string
+          enum:
+            - system
+            - normal
+            - more
+          description: The contrast level. System follows the device setting.
+        saved:
+          type: boolean
+          description: True after the account saved a choice. False means the values are defaults, so a device keeps its own look and saves it.
+    PreferencesInput:
+      type: object
+      description: The look to save to the account.
+      required:
+        - theme
+        - contrast
+      additionalProperties: false
+      properties:
+        theme:
+          type: string
+          enum:
+            - system
+            - light
+            - dark
+          description: The color theme. System follows the device setting.
+        contrast:
+          type: string
+          enum:
+            - system
+            - normal
+            - more
+          description: The contrast level. System follows the device setting.
     Role:
       enum:
         - owner
@@ -2840,11 +3107,36 @@ components:
             - sky
             - lilac
             - sand
+    MemberUser:
+      description: A member as other members see them. `email` is null when the caller may not see member emails.
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+        name:
+          type: string
+        avatar_url:
+          type:
+            - string
+            - "null"
+          format: uri
+          pattern: ^https://
+      required:
+        - id
+        - email
+        - name
+        - avatar_url
     Member:
       type: object
       properties:
         user:
-          $ref: "#/components/schemas/User"
+          $ref: "#/components/schemas/MemberUser"
         role:
           $ref: "#/components/schemas/Role"
       required:
@@ -3557,6 +3849,60 @@ components:
           maxItems: 200
       required:
         - ids
+    PushConfig:
+      type: object
+      description: The Web Push settings that a device needs to subscribe.
+      required:
+        - enabled
+        - public_key
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+          description: True when the server can send push notifications.
+        public_key:
+          type:
+            - string
+            - "null"
+          description: The VAPID application server key as base64url, or null when push is off.
+    PushSubscriptionInput:
+      type: object
+      description: A browser push subscription, as PushSubscription.toJSON returns it.
+      required:
+        - endpoint
+        - keys
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: The push-service URL. Only known push services over https are accepted.
+        keys:
+          type: object
+          required:
+            - p256dh
+            - auth
+          properties:
+            p256dh:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: The device's P-256 public key as base64url.
+            auth:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: The device's authentication secret as base64url.
+    PushUnsubscribeInput:
+      type: object
+      required:
+        - endpoint
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: The push-service URL of the subscription to remove.
     AiJobStatus:
       type: string
       enum:

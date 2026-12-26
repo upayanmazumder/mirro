@@ -20,12 +20,18 @@ export function Menu<T extends object>(
 
 type MenuItemProps<T> = Omit<AriaMenuItemProps<T>, "className" | "children"> & {
   children: ReactNode;
+  /**
+   * Where a chosen item shows its check. "end" keeps the icon and text aligned with the other rows,
+   * so use it for a lone toggle among plain items.
+   */
+  checkAt?: "start" | "end";
 };
 
 /** A menu row. Items in a selectable section show a check when chosen, and a submenu row shows an arrow. */
 export function MenuItem<T extends object>({
   children,
   textValue,
+  checkAt = "start",
   ...props
 }: MenuItemProps<T>) {
   return (
@@ -34,16 +40,21 @@ export function MenuItem<T extends object>({
       textValue={
         textValue ?? (typeof children === "string" ? children : undefined)
       }
-      className="rounded-control text-ink focused:bg-line/60 open:bg-line/60 focus-visible:ring-accent flex min-h-10 cursor-default items-center gap-2 px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 pointer-coarse:min-h-11"
+      className="rounded-control text-ink focused:bg-line/60 open:bg-line/60 focus-visible:ring-accent flex min-h-10 items-center gap-2 px-3 outline-none focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 pointer-coarse:min-h-11"
     >
       {({ isSelected, selectionMode, hasSubmenu }) => (
         <>
-          {selectionMode === "none" ? null : (
+          {selectionMode === "none" || checkAt === "end" ? null : (
             <span className="grid size-4 shrink-0 place-items-center">
               {isSelected ? <Check aria-hidden size={16} /> : null}
             </span>
           )}
           <span className="flex flex-1 items-center gap-2">{children}</span>
+          {selectionMode !== "none" && checkAt === "end" ? (
+            <span className="grid size-4 shrink-0 place-items-center">
+              {isSelected ? <Check aria-hidden size={16} /> : null}
+            </span>
+          ) : null}
           {hasSubmenu ? (
             <ChevronRight aria-hidden size={16} className="text-muted" />
           ) : null}

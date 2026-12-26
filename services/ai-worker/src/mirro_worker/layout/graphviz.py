@@ -4,18 +4,41 @@ import asyncio
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
 
 from mirro_worker.errors import WorkerError
+from mirro_worker.layout.grid import Box, view_origin
+from mirro_worker.layout.text_metrics import NodeSize, node_size
 
 DOT_TIMEOUT_SECONDS = 10.0
 DOT_SCALE = 1.33
 POINTS_PER_INCH = 72.0
 FRAME_PADDING = 24.0
+# The board draws a frame title at the top left, inside the frame.
+FRAME_TOP_PADDING = 48.0
 MAX_CREATED_OBJECTS = 40
-DEFAULT_WIDTH_INCHES = 0.75
-DEFAULT_HEIGHT_INCHES = 0.5
 RECT_KINDS = ("service", "client", "external")
+# Same colours as the seeded URL shortener diagram. External and queue nodes have
+# no seeded example. They use the peach and yellow of the same palette.
+NODE_FILLS = {
+    "client": "#B8D8FF",
+    "service": "#B6E8C8",
+    "external": "#FFD3B6",
+    "queue": "#FFE38A",
+    "datastore": "#D9C9FF",
+}
+# Gaps in Graphviz points. The board shows them 1.33 times larger.
+NODE_SEPARATION_INCHES = 0.75
+RANK_SEPARATION_INCHES = 1.2
+# A wider gap makes a left to right layout taller. That keeps a long chain
+# under a wide-screen shape when a top down layout would collide.
+WIDE_NODE_SEPARATION_INCHES = NODE_SEPARATION_INCHES * 1.5
+CLUSTER_MARGIN_POINTS = 24
+# The board draws connector labels at 16 px. That is 12 pt in Graphviz units.
+EDGE_FONT_SIZE = 12
+CLUSTER_FONT_SIZE = 14
+
+RankDir = Literal["LR", "TB"]
 
 
 class GraphNode(Protocol):
@@ -63,6 +86,7 @@ class FrameObject:
 class NodeObject:
     id: str
     kind: str
+    fill: str
     text: str
     x: float
     y: float
@@ -149,7 +173,23 @@ def _quote(value: str) -> str:
     return f'"{escaped}"'
 
 
-def build_dot(graph: DiagramGraphLike) -> str:
+def _is_rect(node: GraphNode) -> bool:
+    return node.kind in RECT_KINDS
+
+
+def node_sizes(graph: DiagramGraphLike) -> dict[str, NodeSize]:
+    """Size every node for its label. Keys are the Graphviz aliases."""
+    return {
+        f"n{index}": node_size(node.label, ellipse=not _is_rect(node))
+        for index, node in enumerate(graph.nodes)
+    }
+
+
+def build_dot(
+    graph: DiagramGraphLike,
+    rankdir: RankDir = "LR",
+    node_separation: float = NODE_SEPARATION_INCHES,
+) -> str:
     aliases: dict[str, str] = {}
     group_order: list[str] = []
     side_nodes: list[GraphNode] = []
@@ -164,22 +204,26 @@ def build_dot(graph: DiagramGraphLike) -> str:
             grouped[node.group].append(alias)
         else:
             side_nodes.append(node)
+    sizes = node_sizes(graph)
     lines = [
         "digraph mirro {",
-        "  graph [rankdir=LR, nodesep=0.4, ranksep=0.6];",
-        '  node [fontname="Helvetica", fontsize=12];',
-        '  edge [fontname="Helvetica", fontsize=10];',
+        f"  graph [rankdir={rankdir}, nodesep={node_separation}, "
+        f"ranksep={RANK_SEPARATION_INCHES}];",
+        "  node [fixedsize=true];",
+        f'  edge [fontname="Helvetica", fontsize={EDGE_FONT_SIZE}];',
     ]
     for cluster_index, group in enumerate(group_order):
         lines.append(f"  subgraph cluster_{cluster_index} {{")
         lines.append(f"    label={_quote(group)};")
+        lines.append(f"    fontsize={CLUSTER_FONT_SIZE};")
+        lines.append(f"    margin={CLUSTER_MARGIN_POINTS};")
         for alias in grouped[group]:
             node = _node_by_alias(graph.nodes, aliases, alias)
-            lines.append(f"    {_node_statement(alias, node)};")
+            lines.append(f"    {_node_statement(alias, node, sizes[alias])};")
         lines.append("  }")
     for node in side_nodes:
         alias = aliases[node.id]
-        lines.append(f"  {_node_statement(alias, node)};")
+        lines.append(f"  {_node_statement(alias, node, sizes[alias])};")
     for edge in graph.edges:
         source = aliases.get(edge.source)
         target = aliases.get(edge.target)
@@ -200,9 +244,12 @@ def _node_by_alias(
     raise WorkerError("internal_error")
 
 
-def _node_statement(alias: str, node: GraphNode) -> str:
-    shape = "box" if node.kind in RECT_KINDS else "ellipse"
-    return f"{alias} [label={_quote(node.label)}, shape={shape}]"
+def _node_statement(alias: str, node: GraphNode, size: NodeSize) -> str:
+    shape = "box" if _is_rect(node) else "ellipse"
+    # The board draws the text. Graphviz only needs the fixed box.
+    width = size.w / DOT_SCALE / POINTS_PER_INCH
+    height = size.h / DOT_SCALE / POINTS_PER_INCH
+    return f'{alias} [label="", shape={shape}, width={width:.4f}, height={height:.4f}]'
 
 
 def layout_diagram(
@@ -213,9 +260,15 @@ def layout_diagram(
     id_factory: Callable[[], str],
     *,
     max_created: int = MAX_CREATED_OBJECTS,
+    occupied: Sequence[Box] = (),
 ) -> DiagramLayout:
+    """Turn Graphviz positions into board objects.
+
+    The origin is the centre of the person's view. The diagram is centred there and
+    moves only as far as needed to avoid the occupied boxes.
+    """
     aliases = {node.id: f"n{index}" for index, node in enumerate(graph.nodes)}
-    rects = _parse_node_rects(dot_json, list(aliases.values()))
+    rects = _parse_node_rects(dot_json, node_sizes(graph))
     for node in graph.nodes:
         if aliases[node.id] not in rects:
             raise WorkerError("ai_output_invalid")
@@ -224,18 +277,24 @@ def layout_diagram(
     for node in graph.nodes:
         if node.group and node.group not in group_order:
             group_order.append(node.group)
+    cluster_rects = _parse_cluster_rects(dot_json)
     group_rects: dict[str, _Rect] = {}
-    for group in group_order:
+    for index, group in enumerate(group_order):
         members = [
             rects[aliases[node.id]] for node in graph.nodes if node.group == group
         ]
-        group_rects[group] = _bounds(members, FRAME_PADDING)
+        padded = _bounds(members, FRAME_PADDING, FRAME_TOP_PADDING)
+        cluster = cluster_rects.get(f"cluster_{index}")
+        group_rects[group] = padded if cluster is None else _union(padded, cluster)
 
     all_rects = list(rects.values()) + list(group_rects.values())
     min_x = min(rect.x for rect in all_rects)
     min_y = min(rect.y for rect in all_rects)
-    dx = origin_x - min_x
-    dy = origin_y - min_y
+    width = max(rect.x + rect.w for rect in all_rects) - min_x
+    height = max(rect.y + rect.h for rect in all_rects) - min_y
+    left, top = view_origin(origin_x, origin_y, width, height, occupied)
+    dx = left - min_x
+    dy = top - min_y
     rects = {key: rect.shifted(dx, dy) for key, rect in rects.items()}
     group_rects = {key: rect.shifted(dx, dy) for key, rect in group_rects.items()}
 
@@ -255,7 +314,8 @@ def layout_diagram(
     nodes = tuple(
         NodeObject(
             id=node_ids[node.id],
-            kind="rect" if node.kind in RECT_KINDS else "ellipse",
+            kind="rect" if _is_rect(node) else "ellipse",
+            fill=NODE_FILLS[node.kind],
             text=node.label,
             x=rects[aliases[node.id]].x,
             y=rects[aliases[node.id]].y,
@@ -302,7 +362,9 @@ def layout_diagram(
     return DiagramLayout(frames=frames, nodes=nodes, edges=tuple(edges))
 
 
-def _parse_node_rects(dot_json: dict[str, Any], aliases: list[str]) -> dict[str, _Rect]:
+def _parse_node_rects(
+    dot_json: dict[str, Any], sizes: dict[str, NodeSize]
+) -> dict[str, _Rect]:
     raw_objects = dot_json.get("objects")
     if not isinstance(raw_objects, list):
         raise WorkerError("ai_output_invalid")
@@ -315,7 +377,7 @@ def _parse_node_rects(dot_json: dict[str, Any], aliases: list[str]) -> dict[str,
         if isinstance(name, str):
             by_name[name] = item
     rects: dict[str, _Rect] = {}
-    for alias in aliases:
+    for alias, size in sizes.items():
         item = by_name.get(alias)
         if item is None:
             continue
@@ -326,15 +388,42 @@ def _parse_node_rects(dot_json: dict[str, Any], aliases: list[str]) -> dict[str,
             center_x, center_y = _parse_pos(pos)
         except ValueError as exc:
             raise WorkerError("ai_output_invalid", cause=exc) from exc
-        width = _number(item.get("width"), DEFAULT_WIDTH_INCHES)
-        height = _number(item.get("height"), DEFAULT_HEIGHT_INCHES)
-        width_px = width * POINTS_PER_INCH * DOT_SCALE
-        height_px = height * POINTS_PER_INCH * DOT_SCALE
+        # Graphviz only places the centre. The size comes from the label.
         rects[alias] = _Rect(
-            x=center_x * DOT_SCALE - width_px / 2,
-            y=-center_y * DOT_SCALE - height_px / 2,
-            w=width_px,
-            h=height_px,
+            x=center_x * DOT_SCALE - size.w / 2,
+            y=-center_y * DOT_SCALE - size.h / 2,
+            w=size.w,
+            h=size.h,
+        )
+    return rects
+
+
+def _parse_cluster_rects(dot_json: dict[str, Any]) -> dict[str, _Rect]:
+    """Read each frame's box from Graphviz. Skip a cluster without a usable box."""
+    raw_objects = dot_json.get("objects")
+    if not isinstance(raw_objects, list):
+        return {}
+    rects: dict[str, _Rect] = {}
+    for raw in cast(list[Any], raw_objects):
+        if not isinstance(raw, dict):
+            continue
+        item = cast(dict[str, Any], raw)
+        name = item.get("name")
+        bb = item.get("bb")
+        if not isinstance(name, str) or not name.startswith("cluster_"):
+            continue
+        if not isinstance(bb, str):
+            continue
+        try:
+            llx, lly, urx, ury = (float(part) for part in bb.split(","))
+        except ValueError:
+            continue
+        # Graphviz counts y upwards from the bottom. The board counts downwards.
+        rects[name] = _Rect(
+            x=llx * DOT_SCALE,
+            y=-ury * DOT_SCALE,
+            w=(urx - llx) * DOT_SCALE,
+            h=(ury - lly) * DOT_SCALE,
         )
     return rects
 
@@ -347,29 +436,39 @@ def _parse_pos(value: str) -> tuple[float, float]:
     return float(parts[0]), float(parts[1])
 
 
-def _number(value: Any, default: float) -> float:
-    if isinstance(value, int | float):
-        return float(value)
-    return default
-
-
-def _bounds(rects: Sequence[_Rect], padding: float) -> _Rect:
+def _bounds(rects: Sequence[_Rect], padding: float, top_padding: float) -> _Rect:
     min_x = min(rect.x for rect in rects) - padding
-    min_y = min(rect.y for rect in rects) - padding
+    min_y = min(rect.y for rect in rects) - top_padding
     max_x = max(rect.x + rect.w for rect in rects) + padding
     max_y = max(rect.y + rect.h for rect in rects) + padding
     return _Rect(min_x, min_y, max_x - min_x, max_y - min_y)
 
 
+def _union(a: _Rect, b: _Rect) -> _Rect:
+    min_x = min(a.x, b.x)
+    min_y = min(a.y, b.y)
+    return _Rect(
+        min_x,
+        min_y,
+        max(a.x + a.w, b.x + b.w) - min_x,
+        max(a.y + a.h, b.y + b.h) - min_y,
+    )
+
+
 def _edge_endpoints(
     source: _Rect, target: _Rect
 ) -> tuple[str, str, tuple[float, float], tuple[float, float]]:
-    if target.cx >= source.cx:
-        source_anchor = "right"
-        target_anchor = "left"
+    """Attach the connector to the two sides that face each other."""
+    dx = target.cx - source.cx
+    dy = target.cy - source.cy
+    if abs(dx) >= abs(dy):
+        source_anchor, target_anchor = (
+            ("right", "left") if dx >= 0 else ("left", "right")
+        )
     else:
-        source_anchor = "left"
-        target_anchor = "right"
+        source_anchor, target_anchor = (
+            ("bottom", "top") if dy >= 0 else ("top", "bottom")
+        )
     return (
         source_anchor,
         target_anchor,

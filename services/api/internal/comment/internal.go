@@ -15,7 +15,10 @@ import (
 )
 
 // CreateInternalThread lets the internal worker API create AI-authored threads without a role check.
+// The body comes from a model that reads board text, so board content could steer it into
+// mention syntax. Mentions become plain text and notify nobody.
 func (s *Service) CreateInternalThread(ctx context.Context, boardID, authorID uuid.UUID, input apigen.ThreadInput) (apigen.Thread, error) {
+	input.Body = StripMentions(input.Body)
 	return s.createThread(ctx, boardID, authorID, input)
 }
 
@@ -31,7 +34,7 @@ func (s *Service) DeleteInternalThread(ctx context.Context, threadID uuid.UUID) 
 			return err
 		}
 		boardID := uuid.UUID(thread.BoardID.Bytes)
-		return events.Publish(ctx, tx, boardEventsChannel(boardID), apigen.ThreadUpdatedEvent{
+		return events.Publish(ctx, tx, events.BoardChannel(boardID), apigen.ThreadUpdatedEvent{
 			Type:     apigen.ThreadUpdated,
 			BoardId:  boardID,
 			ThreadId: threadID,

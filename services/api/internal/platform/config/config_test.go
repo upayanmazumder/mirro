@@ -1,7 +1,9 @@
 package config
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/base64"
@@ -10,7 +12,7 @@ import (
 	"testing"
 )
 
-func encodePrivateKey(t *testing.T, private ed25519.PrivateKey) string {
+func encodePrivateKey(t *testing.T, private any) string {
 	t.Helper()
 	der, err := x509.MarshalPKCS8PrivateKey(private)
 	if err != nil {
@@ -39,6 +41,15 @@ func testKeys(t *testing.T) (string, string) {
 
 func TestParse(t *testing.T) {
 	privateKey, publicKey := testKeys(t)
+	p256, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p384, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vapid, wrongCurve := encodePrivateKey(t, p256), encodePrivateKey(t, p384)
 	valid := map[string]string{"MIRRO_DATABASE_URL": "postgres://mirro:mirro@localhost/mirro", "MIRRO_VALKEY_URL": "redis://localhost:6379", "MIRRO_INTERNAL_TOKEN": "test-token", "MIRRO_REALTIME_TICKET_SECRET": "test-secret", "MIRRO_CURSOR_KEY": "test-cursor", "MIRRO_ACCESS_TOKEN_KEY": privateKey}
 	for _, tc := range []struct {
 		name, key, value string
@@ -64,6 +75,7 @@ func TestParse(t *testing.T) {
 		{"sync-grpc", "MIRRO_SYNC_GRPC_ADDR", "sync", true},
 		{"token", "MIRRO_INTERNAL_TOKEN", "", true},
 		{"github", "MIRRO_GITHUB_CLIENT_ID", "client", true},
+		{"google", "MIRRO_GOOGLE_CLIENT_ID", "client", true},
 		{"otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "file:///tmp/traces", true},
 		{"valid-otlp", "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318", false},
 		{"missing-access-key", "MIRRO_ACCESS_TOKEN_KEY", "", true},
@@ -76,6 +88,10 @@ func TestParse(t *testing.T) {
 		{"access-ttl-zero", "MIRRO_ACCESS_TOKEN_TTL", "0s", true},
 		{"refresh-ttl", "MIRRO_REFRESH_TOKEN_TTL", "-1h", true},
 		{"valid-ttl", "MIRRO_ACCESS_TOKEN_TTL", "5s", false},
+		{"vapid-key", "MIRRO_VAPID_PRIVATE_KEY", vapid, false},
+		{"vapid-wrong-curve", "MIRRO_VAPID_PRIVATE_KEY", wrongCurve, true},
+		{"vapid-ed25519", "MIRRO_VAPID_PRIVATE_KEY", privateKey, true},
+		{"vapid-invalid", "MIRRO_VAPID_PRIVATE_KEY", "not-base64", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env := map[string]string{}
@@ -83,7 +99,7 @@ func TestParse(t *testing.T) {
 			if tc.key != "" {
 				env[tc.key] = tc.value
 			}
-			cfg, err := Load(func(k string) string { return env[k] })
+			cfg, err := Load(env)
 			if (err != nil) != tc.fail {
 				t.Fatalf("Load error = %v", err)
 			}
@@ -92,6 +108,28 @@ func TestParse(t *testing.T) {
 			}
 			if !tc.fail && tc.name == "valid-ttl" && cfg.AccessTokenTTL.String() != "5s" {
 				t.Fatal(cfg.AccessTokenTTL)
+			}
+			if !tc.fail && (cfg.VAPIDKey != nil) != (tc.name == "vapid-key") {
+				t.Fatal("push key state", cfg.VAPIDKey != nil)
+			}
+		})
+	}
+}
+
+func TestHTTPAddr(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		environ map[string]string
+		want    string
+	}{
+		{"unset", map[string]string{}, ":8080"},
+		{"empty", map[string]string{"MIRRO_HTTP_ADDR": ""}, ":8080"},
+		{"ignores unrelated config", map[string]string{"MIRRO_HTTP_ADDR": "127.0.0.1:9000", "MIRRO_ENV": "staging"}, "127.0.0.1:9000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			addr, err := HTTPAddr(tc.environ)
+			if err != nil || addr != tc.want {
+				t.Fatalf("HTTPAddr = %q, %v", addr, err)
 			}
 		})
 	}

@@ -177,7 +177,7 @@ func TestEvalSessionDisabled(t *testing.T) {
 func TestEvalRateLimit(t *testing.T) {
 	f := newFixture(t, true)
 	ip := "203.0.113.12"
-	for i := range 60 {
+	for i := range 10 {
 		if _, err := f.handler.CreateEvalSession(requestCtx(t, ip), apigen.CreateEvalSessionRequestObject{}); err != nil {
 			t.Fatalf("request %d: %v", i+1, err)
 		}
@@ -191,30 +191,46 @@ func TestEvalRateLimit(t *testing.T) {
 
 func TestEvalCleanup(t *testing.T) {
 	f := newFixture(t, true)
-	var userID, oldWorkspace, oldBoard, freshWorkspace pgtype.UUID
-	if err := f.pool.QueryRow(t.Context(), "INSERT INTO users (email, name) VALUES ($1, 'Cleaner') RETURNING id", "cleaner-"+uuid.NewString()+"@example.com").Scan(&userID); err != nil {
+	if _, err := f.handler.CreateEvalSession(requestCtx(t, "203.0.113.30"), apigen.CreateEvalSessionRequestObject{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.pool.QueryRow(t.Context(), "INSERT INTO workspaces (name, created_by, created_at) VALUES ('Eval old', $1, now() - interval '49 hours') RETURNING id", userID).Scan(&oldWorkspace); err != nil {
+	if _, err := f.pool.Exec(t.Context(), "UPDATE users SET created_at = now() - interval '49 hours' WHERE email LIKE '%@eval.mirro.local'"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.pool.QueryRow(t.Context(), "INSERT INTO boards (workspace_id, name, created_by) VALUES ($1, 'Eval board', $2) RETURNING id", oldWorkspace, userID).Scan(&oldBoard); err != nil {
+	if _, err := f.pool.Exec(t.Context(), "UPDATE workspaces SET created_at = now() - interval '49 hours' WHERE name LIKE 'Eval %'"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.pool.QueryRow(t.Context(), "INSERT INTO workspaces (name, created_by) VALUES ('Eval fresh', $1) RETURNING id", userID).Scan(&freshWorkspace); err != nil {
+	var realUser, realWorkspace, freshEvalUser, freshWorkspace pgtype.UUID
+	if err := f.pool.QueryRow(t.Context(), "INSERT INTO users (email, name) VALUES ($1, 'Real') RETURNING id", "real-"+uuid.NewString()+"@example.com").Scan(&realUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(t.Context(), "INSERT INTO workspaces (name, created_by, created_at) VALUES ('Eval planning', $1, now() - interval '49 hours') RETURNING id", realUser).Scan(&realWorkspace); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(t.Context(), "INSERT INTO users (email, name) VALUES ($1, 'Fresh eval') RETURNING id", "eval-fresh-"+uuid.NewString()+"@eval.mirro.local").Scan(&freshEvalUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(t.Context(), "INSERT INTO workspaces (name, created_by) VALUES ('Eval fresh', $1) RETURNING id", freshEvalUser).Scan(&freshWorkspace); err != nil {
 		t.Fatal(err)
 	}
 	if err := eval.Cleanup(t.Context(), f.pool); err != nil {
 		t.Fatal(err)
 	}
-	var count int
-	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM workspaces WHERE id = $1", oldWorkspace).Scan(&count); err != nil || count != 0 {
-		t.Fatalf("old workspace count=%d err=%v", count, err)
-	}
-	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM boards WHERE id = $1", oldBoard).Scan(&count); err != nil || count != 0 {
-		t.Fatalf("old board count=%d err=%v", count, err)
-	}
-	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM workspaces WHERE id = $1", freshWorkspace).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("fresh workspace count=%d err=%v", count, err)
+	for _, check := range []struct {
+		name, query string
+		args        []any
+		want        int
+	}{
+		{"old eval users", "SELECT count(*) FROM users WHERE email LIKE '%@eval.mirro.local' AND id <> $1", []any{freshEvalUser}, 0},
+		{"old eval tokens", "SELECT count(*) FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE u.email LIKE '%@eval.mirro.local'", nil, 0},
+		{"old eval workspaces", "SELECT count(*) FROM workspaces WHERE name LIKE 'Eval 2%'", nil, 0},
+		{"real workspace named Eval", "SELECT count(*) FROM workspaces WHERE id = $1", []any{realWorkspace}, 1},
+		{"fresh eval workspace", "SELECT count(*) FROM workspaces WHERE id = $1", []any{freshWorkspace}, 1},
+		{"fresh eval user", "SELECT count(*) FROM users WHERE id = $1", []any{freshEvalUser}, 1},
+	} {
+		var count int
+		if err := f.pool.QueryRow(t.Context(), check.query, check.args...).Scan(&count); err != nil || count != check.want {
+			t.Errorf("%s: count=%d want=%d err=%v", check.name, count, check.want, err)
+		}
 	}
 }

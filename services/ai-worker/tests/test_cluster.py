@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any, cast
 
 import httpx
@@ -17,7 +18,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from conftest import BOARD_ID, JOB_ID, USER_ID, make_config, make_job
 from feature_fakes import FakeBoardSync, FakeEmbedder, FakeInternalApi, make_runner
-from mirro_worker.features import build_features
+from mirro_worker.features import build_features, cluster
 from mirro_worker.features.cluster import (
     ClusterFeature,
     cluster_vectors,
@@ -283,3 +284,51 @@ async def test_cluster_board_text_stays_in_user_message() -> None:
         await feature.think(job, board.objects)
     assert marker not in "\n".join(system_texts)
     assert marker in user_texts[-1]
+
+
+def recording_text_embedding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[dict[str, object]]:
+    calls: list[dict[str, object]] = []
+
+    class RecordingTextEmbedding:
+        def __init__(self, **kwargs: object) -> None:
+            calls.append(kwargs)
+
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr(cluster, "TextEmbedding", RecordingTextEmbedding)
+    return calls
+
+
+def test_embedder_loads_the_bundled_model_without_the_network(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = recording_text_embedding(monkeypatch)
+    (tmp_path / "model-name").write_text("BAAI/bge-small-en-v1.5\n")
+    embedder = cluster.FastembedEmbedder(
+        "BAAI/bge-small-en-v1.5", "/models", bundled_dir=tmp_path
+    )
+    assert embedder.embed(["a", "b"]) == [[1.0, 0.0], [1.0, 0.0]]
+    assert calls == [
+        {
+            "model_name": "BAAI/bge-small-en-v1.5",
+            "cache_dir": str(tmp_path),
+            "local_files_only": True,
+        }
+    ]
+
+
+@pytest.mark.parametrize("marker", [None, "other/model"])
+def test_embedder_downloads_a_model_the_image_does_not_bundle(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, marker: str | None
+) -> None:
+    calls = recording_text_embedding(monkeypatch)
+    if marker is not None:
+        (tmp_path / "model-name").write_text(marker)
+    embedder = cluster.FastembedEmbedder(
+        "BAAI/bge-small-en-v1.5", "/models", bundled_dir=tmp_path
+    )
+    embedder.embed(["a"])
+    assert calls == [{"model_name": "BAAI/bge-small-en-v1.5", "cache_dir": "/models"}]

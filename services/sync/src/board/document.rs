@@ -10,7 +10,7 @@ use yrs::{
     types::{TextRef, ToJson},
 };
 
-const MAX_OBJECTS: usize = 20_000;
+pub(crate) const MAX_OBJECTS: usize = 20_000;
 
 /// Full board object in the Yjs document schema.
 #[derive(Debug, Clone)]

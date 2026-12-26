@@ -7,5 +7,6 @@ mirro_env_generator() {
     MIRRO_DEMO_PASSWORD) printf '%s\n' random32 ;;
     MIRRO_CURSOR_KEY) printf '%s\n' random32 ;;
     MIRRO_ACCESS_TOKEN_KEY) printf '%s\n' ed25519_b64 ;;
+    MIRRO_VAPID_PRIVATE_KEY) printf '%s\n' p256_b64 ;;
   esac
 }
