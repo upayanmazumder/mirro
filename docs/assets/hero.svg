@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Mirro. A realtime collaborative whiteboard with an AI facilitator.">
+  <title>Mirro. A realtime collaborative whiteboard with an AI facilitator.</title>
+  <!-- Colors come from apps/web/src/styles/app.css. The logo repeats design/brand/logo-mark.svg. -->
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#D9D2C4"/>
+    </pattern>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1F1B16" flood-opacity="0.14"/>
+    </filter>
+    <clipPath id="card">
+      <rect width="1200" height="420" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="420" fill="#F6F3EC"/>
+    <rect width="1200" height="420" fill="url(#dots)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="419" rx="24" fill="none" stroke="#E4DED2"/>
+
+  <g transform="translate(64 72)">
+    <rect width="64" height="64" rx="14" fill="#C93A1E"/>
+    <path d="M26 31 L36 24 L54 64 L36 64 Z" fill="#FFFDF8"/>
+    <path d="M36 24 L54 64 L44 64 Z" fill="#EADFC8"/>
+    <path d="M36 24 L26 31 L18 17 L30 11 Z" fill="#FFFDF8"/>
+    <path d="M30 11 L36 24 L26 31 Z" fill="#EADFC8"/>
+    <path d="M30 11 L18 17 L6 11 Z" fill="#1F1B16"/>
+    <circle cx="25" cy="20" r="2.4" fill="#1F1B16"/>
+  </g>
+
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1F1B16">
+    <text x="148" y="124" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="60" font-weight="500">Mirro</text>
+    <text x="64" y="184" font-size="26">A realtime collaborative whiteboard</text>
+    <text x="64" y="216" font-size="26">with an AI facilitator.</text>
+    <text x="64" y="256" font-size="16" fill="#5E574D">Many people edit at once. Offline edits merge.</text>
+    <text x="64" y="280" font-size="16" fill="#5E574D">Mo clusters notes, draws diagrams, and summarizes boards.</text>
+
+    <g font-size="13">
+      <rect x="64" y="304" width="82" height="30" rx="15" fill="#FFFDF8" stroke="#E4DED2"/>
+      <text x="105" y="323" text-anchor="middle">Yjs CRDT</text>
+      <rect x="154" y="304" width="89" height="30" rx="15" fill="#FFFDF8" stroke="#E4DED2"/>
+      <text x="198.5" y="323" text-anchor="middle">Rust sync</text>
+      <rect x="251" y="304" width="67" height="30" rx="15" fill="#FFFDF8" stroke="#E4DED2"/>
+      <text x="284.5" y="323" text-anchor="middle">Go API</text>
+      <rect x="326" y="304" width="118" height="30" rx="15" fill="#FFFDF8" stroke="#E4DED2"/>
+      <text x="385" y="323" text-anchor="middle">Python worker</text>
+      <rect x="452" y="304" width="146" height="30" rx="15" fill="#FFFDF8" stroke="#E4DED2"/>
+      <text x="525" y="323" text-anchor="middle">Postgres and Valkey</text>
+    </g>
+
+    <text x="64" y="376" font-size="16" font-weight="600" fill="#C93A1E">mirro.upayan.dev</text>
+    <path d="M206 371 H222 M216 365 L222 371 L216 377" fill="none" stroke="#C93A1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="650" y="64" width="240" height="280" rx="6" fill="#FFFDF8" fill-opacity="0.6" stroke="#C9BFAE" stroke-dasharray="6 5"/>
+    <text x="664" y="88" font-size="13" font-weight="600" fill="#1F1B16">Testing</text>
+    <rect x="910" y="64" width="240" height="280" rx="6" fill="#FFFDF8" fill-opacity="0.6" stroke="#C9BFAE" stroke-dasharray="6 5"/>
+    <text x="924" y="88" font-size="13" font-weight="600" fill="#1F1B16">Meetings</text>
+
+    <g font-size="13" fill="#1F1B16" filter="url(#lift)">
+      <rect x="668" y="104" width="100" height="100" rx="4" fill="#FFE38A"/>
+      <rect x="778" y="104" width="100" height="100" rx="4" fill="#B6E8C8"/>
+      <rect x="668" y="214" width="100" height="100" rx="4" fill="#B8D8FF"/>
+      <rect x="928" y="104" width="100" height="100" rx="4" fill="#FFB4A2"/>
+      <rect x="1038" y="104" width="100" height="100" rx="4" fill="#D9C9FF"/>
+      <rect x="928" y="214" width="100" height="100" rx="4" fill="#EADFC8"/>
+    </g>
+    <g font-size="13" fill="#1F1B16">
+      <text x="678" y="128">Flaky</text><text x="678" y="146">checkout test</text>
+      <text x="788" y="128">Add parser</text><text x="788" y="146">tests</text>
+      <text x="678" y="238">Test on a</text><text x="678" y="256">slow phone</text>
+      <text x="938" y="128">Too many</text><text x="938" y="146">meetings</text>
+      <text x="1048" y="128">Move standup</text><text x="1048" y="146">to 10:00</text>
+      <text x="938" y="238">Keep demos</text><text x="938" y="256">short</text>
+    </g>
+
+    <g transform="translate(806 236)">
+      <path d="M0 0 L0 20 L5 15 L9 24 L12 23 L8 14 L15 14 Z" fill="#C93A1E" stroke="#FFFDF8" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="14" y="22" width="46" height="22" rx="11" fill="#C93A1E"/>
+      <text x="37" y="37" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Olive</text>
+    </g>
+    <g transform="translate(1060 230)">
+      <path d="M0 0 L0 20 L5 15 L9 24 L12 23 L8 14 L15 14 Z" fill="#2E7D4F" stroke="#FFFDF8" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="14" y="22" width="48" height="22" rx="11" fill="#2E7D4F"/>
+      <text x="38" y="37" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Eddie</text>
+    </g>
+
+    <rect x="650" y="362" width="500" height="38" rx="19" fill="#1F1B16"/>
+    <path d="M676 371 L679 378 L686 381 L679 384 L676 391 L673 384 L666 381 L673 378 Z" fill="#FFE38A"/>
+    <text x="696" y="386" font-size="14" fill="#F6F3EC">Mo grouped 6 notes into 2 themes</text>
+    <text x="1134" y="386" font-size="14" font-weight="600" fill="#FF7A59" text-anchor="end">Undo for everyone</text>
+  </g>
+</svg>

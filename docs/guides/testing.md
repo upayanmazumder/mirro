@@ -30,8 +30,8 @@ They also cover the Objects panel, camera math, snapshots, undo, persistence, ke
 `apps/web/src/vercel.test.ts` reads `apps/web/vercel.json` and checks the security headers.
 Coverage excludes generated API files and the generated route tree.
 
-The Playwright suite belongs to `apps/web/e2e` and arrives in issue #37.
-The CI `e2e` job builds and starts `make stack` with `MIRRO_LLM_PROVIDER=fixture`, runs the smoke test, and then runs Playwright Chromium when that directory exists.
+The Playwright suite lives in `apps/web/e2e`. It covers auth, boards, roles, realtime with six people, offline merge, history and restore, comments and mentions, AI jobs and undo, export, performance at 2,000 objects, and accessibility.
+The CI `e2e` job builds and starts `make stack` with `MIRRO_LLM_PROVIDER=fixture`, runs the smoke test, and then runs Playwright Chromium in shards.
 
 ## API
 

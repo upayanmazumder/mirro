@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="Board storage. Postgres holds one compressed snapshot per board and a log of update rows. Sync loads the snapshot plus later rows. Compaction merges them into a new snapshot and deletes rows through the new watermark.">
+  <title>Snapshots plus incremental updates</title>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.1" fill="#D9D2C4"/>
+    </pattern>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F1B16" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5E574D"/>
+    </marker>
+    <clipPath id="card">
+      <rect width="1200" height="400" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="400" fill="#F6F3EC"/>
+    <rect width="1200" height="400" fill="url(#dots)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="399" rx="24" fill="none" stroke="#E4DED2"/>
+
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="40" y="52" font-size="13" font-weight="600" fill="#5E574D">board_snapshots</text>
+    <text x="300" y="52" font-size="13" font-weight="600" fill="#5E574D">board_updates, one row per merged batch</text>
+
+    <g filter="url(#lift)">
+      <rect x="40" y="66" width="230" height="100" rx="12" fill="#EADFC8" stroke="#D9D2C4"/>
+      <g fill="#FFFDF8" stroke="#E4DED2">
+        <rect x="300" y="66" width="64" height="100" rx="8"/>
+        <rect x="374" y="66" width="64" height="100" rx="8"/>
+        <rect x="448" y="66" width="64" height="100" rx="8"/>
+        <rect x="522" y="66" width="64" height="100" rx="8"/>
+        <rect x="596" y="66" width="64" height="100" rx="8"/>
+        <rect x="670" y="66" width="64" height="100" rx="8"/>
+      </g>
+      <g fill="#B6E8C8" stroke="#9ED3B1">
+        <rect x="744" y="66" width="64" height="100" rx="8"/>
+        <rect x="818" y="66" width="64" height="100" rx="8"/>
+      </g>
+      <rect x="960" y="66" width="200" height="100" rx="12" fill="#FFFDF8" stroke="#E4DED2"/>
+    </g>
+    <rect x="892" y="66" width="44" height="100" rx="8" fill="none" stroke="#9ED3B1" stroke-dasharray="5 4"/>
+
+    <g font-size="16" font-weight="600" fill="#1F1B16">
+      <text x="58" y="98">Snapshot</text>
+      <text x="978" y="98">Board actor</text>
+    </g>
+    <g font-size="13" fill="#1F1B16">
+      <text x="58" y="122">zstd Yjs state</text>
+      <text x="58" y="144">upto_seq = 120</text>
+      <text x="978" y="122">Flush at 100 ms</text>
+      <text x="978" y="144">or 256 KiB</text>
+    </g>
+    <g font-size="13" fill="#1F1B16" text-anchor="middle">
+      <text x="332" y="104">seq</text><text x="332" y="124" font-weight="600">121</text>
+      <text x="406" y="104">seq</text><text x="406" y="124" font-weight="600">122</text>
+      <text x="480" y="104">seq</text><text x="480" y="124" font-weight="600">123</text>
+      <text x="554" y="104">seq</text><text x="554" y="124" font-weight="600">124</text>
+      <text x="628" y="104">seq</text><text x="628" y="124" font-weight="600">125</text>
+      <text x="702" y="104">seq</text><text x="702" y="124" font-weight="600">126</text>
+      <text x="776" y="104">seq</text><text x="776" y="124" font-weight="600">127</text>
+      <text x="850" y="104">seq</text><text x="850" y="124" font-weight="600">128</text>
+      <text x="914" y="122" fill="#5E574D">next</text>
+    </g>
+    <g stroke="#9ED3B1" stroke-width="2" stroke-linecap="round">
+      <path d="M312 146 H352 M312 154 H340"/>
+      <path d="M386 146 H426 M386 154 H414"/>
+      <path d="M460 146 H500 M460 154 H488"/>
+      <path d="M534 146 H574 M534 154 H562"/>
+      <path d="M608 146 H648 M608 154 H636"/>
+      <path d="M682 146 H722 M682 154 H710"/>
+      <path d="M756 146 H796 M756 154 H784"/>
+      <path d="M830 146 H870 M830 154 H858"/>
+    </g>
+
+    <path d="M956 116 L940 116" fill="none" stroke="#5E574D" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <path d="M40 184 V194 H734 V184" fill="none" stroke="#5E574D" stroke-width="1.6"/>
+    <path d="M387 194 V258" fill="none" stroke="#5E574D" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="300" y="210" width="174" height="22" rx="4" fill="#F6F3EC"/>
+    <text x="387" y="226" font-size="13" font-weight="600" fill="#1F1B16" text-anchor="middle">Compaction</text>
+
+    <rect x="300" y="264" width="174" height="80" rx="12" fill="#EADFC8" stroke="#D9D2C4" filter="url(#lift)"/>
+    <text x="318" y="294" font-size="16" font-weight="600" fill="#1F1B16">New snapshot</text>
+    <text x="318" y="318" font-size="13" fill="#1F1B16">upto_seq = 126</text>
+
+    <g font-size="13" fill="#5E574D">
+      <text x="510" y="276">Runs after a flush when rows pass 500 or bytes pass 1 MiB.</text>
+      <text x="510" y="298">Holds a per-board advisory lock and merges snapshot plus rows.</text>
+      <text x="510" y="320">Deletes rows only through the new watermark, so 127 and 128 stay.</text>
+      <text x="510" y="342">Load reads the snapshot and later rows in one repeatable-read transaction.</text>
+    </g>
+    <text x="40" y="378" font-size="12" fill="#5E574D">board_versions keeps full states for manual saves, pre-restore saves, and automatic saves every ten minutes.</text>
+  </g>
+</svg>

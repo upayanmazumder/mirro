@@ -63,7 +63,7 @@ Base64-encode PEM keys on one line before setting them.
 - `google` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_API_KEY`.
 - `openai-compatible` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_BASE_URL`.
 - `fixture` needs no provider credentials.
-- Production selects a stable Flash model only after checking the provider model list.
+- Production uses Groq through `openai-compatible` with `openai/gpt-oss-120b`.
 
 ## Related
 

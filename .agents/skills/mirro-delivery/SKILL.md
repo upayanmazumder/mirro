@@ -8,7 +8,7 @@ description: "Deliver one Mirro issue through its branch, scoped checks, type-on
 Read `docs/guides/contributing.md` and the issue before editing.
 Use one issue and one PR. Follow the approved milestone merge order.
 Never push to `main`, force-push, alter timestamps, or include secret values.
-Keep the repository and GHCR packages private until I35.
+The repository and GHCR packages are public. Do not change their visibility.
 
 ## Start the issue
 
