@@ -68,6 +68,30 @@ scripts/eval-smoke.sh https://mirro.upayan.dev
 
 ## Production verification
 
+### 26 December 2026
+
+The repository and the three GHCR images are public.
+
+- `scripts/eval-smoke.sh` passed against `https://mirro.upayan.dev` and `https://api-mirro.upayan.dev`.
+- The session response had exactly the five contract fields. Each token started with `mro_`.
+- An editor created one object of each type: `sticky`, `rect`, `ellipse`, `text`, `connector`, and `frame`. Each POST returned 201 with `{"id"}` and a `Location` header.
+- GET returned every object with `id`, `type`, `x`, `y`, `w`, `h`, and `text`. PATCH returned 200 with the updated object.
+- A commenter POST and a viewer PATCH returned 403. Viewer and commenter GET returned 200. An owner token from another session got 404.
+- A POST without `text` or with an unknown `type` returned 422 `validation_error`. A POST without `Content-Type: application/json` also returned 422.
+- An owner thread that mentioned the editor gave the editor one unread `mention` notification.
+- A new browser profile signed in as `owner@mirro.demo` and opened **Sprint 42 retro**.
+- PNG and SVG exports of **Sprint 42 retro** were correct. The PDF export was a blank page. [PR #316](https://github.com/upayanmazumder/mirro/pull/316) fixes it.
+- Anonymous GHCR tokens pulled the manifest of each production digest with HTTP 200.
+- `trivy image --scanners secret --image-config-scanners secret` found zero secrets in each production digest.
+
+| Image             | Production digest                                                         | Secrets |
+| ----------------- | ------------------------------------------------------------------------- | ------: |
+| `mirro/api`       | `sha256:7bacd324d32e527e9d175aed863eb059a1cef6f85139c96e48d1e514f4f45ce8` |       0 |
+| `mirro/sync`      | `sha256:be81263ffd82e1c4258ae3f9d2a9f27fb2b03d2fbc2994f9e84207c0a3331767` |       0 |
+| `mirro/ai-worker` | `sha256:193063c4846d6cf6a9932518c79c1e8a4b78ecba3baa385c409379b5faf354bb` |       0 |
+
+### 22 December 2026
+
 Checks completed on 22 December 2026, IST, after [PR #90](https://github.com/upayanmazumder/mirro/pull/90).
 
 - [Images run](https://github.com/upayanmazumder/mirro/actions/runs/50890124016) published and signed the worker image.

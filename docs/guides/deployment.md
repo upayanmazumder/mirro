@@ -76,18 +76,18 @@ Argo CD completed the seed hook and reported `mirro` Synced and Healthy.
 Both production evaluator smoke runs passed through their respective hosts.
 See [production checks](../project/submission.md) for the evidence and remaining feature checks.
 
-The repository and all three GHCR packages stay private until the author explicitly authorizes submission.
+The repository and all three GHCR packages are public.
 Do not change visibility as a deployment step.
 
 ## Values files
 
-| File                      | Purpose                                                                                                                                                                                                                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `values.yaml`             | Defaults: image names, resources, replica counts, autoscaling switches, ingress class, secret name, and an empty `config:` override map.                                                                                                                                                                    |
-| `values-local.yaml`       | Local k3d: dev images, one api, two sync, one worker, autoscaling off, `*.mirro.localhost` hosts, `fixture` provider, eval hooks on.                                                                                                                                                                        |
-| `values-prod.yaml`        | Production: two api and sync replicas. HPA 2 to 4, PDBs, and worker KEDA 1 to 2. Production hosts, Traefik `websecure`, resources, node affinity `vps`, and the `mirro-postgres-vps` volume. Eval hooks and seed on. `google` provider with the verified stable Flash model in the configuration reference. |
-| `values-prod-images.yaml` | Only `images.{api,sync,worker}.{repository,tag}`. Only `noodle-cluster` writes it.                                                                                                                                                                                                                          |
-| `values.schema.json`      | Checks every values file and rejects unknown top-level keys.                                                                                                                                                                                                                                                |
+| File                      | Purpose                                                                                                                                                                                                                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `values.yaml`             | Defaults: image names, resources, replica counts, autoscaling switches, ingress class, secret name, and an empty `config:` override map.                                                                                                                                                       |
+| `values-local.yaml`       | Local k3d: dev images, one api, two sync, one worker, autoscaling off, `*.mirro.localhost` hosts, `fixture` provider, eval hooks on.                                                                                                                                                           |
+| `values-prod.yaml`        | Production: two api and sync replicas. HPA 2 to 4, PDBs, and worker KEDA 1 to 2. Production hosts, Traefik `websecure`, resources, node affinity `vps`, and the `mirro-postgres-vps` volume. Eval hooks and seed on. Groq through the `openai-compatible` provider with `openai/gpt-oss-120b`. |
+| `values-prod-images.yaml` | Only `images.{api,sync,worker}.{repository,tag}`. Only `noodle-cluster` writes it.                                                                                                                                                                                                             |
+| `values.schema.json`      | Checks every values file and rejects unknown top-level keys.                                                                                                                                                                                                                                   |
 
 The chart reads secrets from the existing Secret named by `secrets.existingSecret`, default `mirro-secrets`.
 It never renders a Secret.

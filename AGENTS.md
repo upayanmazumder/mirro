@@ -40,7 +40,7 @@ Tooling arrives with the scaffold. Use `make help` to inspect available targets.
 - Use one issue and one PR. Never push directly to `main` or force-push.
 - Follow [contributing](docs/guides/contributing.md) and [delivery](.agents/skills/mirro-delivery/SKILL.md).
 - Apply only a `type:*` label. Use fields in Project **Mirro** for Area, Requirement, and Priority.
-- Keep the repository and GHCR packages private until the planned launch.
+- The repository and GHCR packages are public. Do not change their visibility.
 - Do not commit secrets, even encrypted secrets. Production secrets belong in the cluster repository.
 - Explain non-obvious reasons in comments. Do not restate code or commit dead code and TODOs.
 - Use short sentences, active voice, and no semicolons in documentation and UI text.

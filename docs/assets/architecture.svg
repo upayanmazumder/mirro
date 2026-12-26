@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="Mirro services. Browsers and evaluator tests call the Go API over HTTPS. Browsers open WebSockets to two Rust sync instances. The API and the Python AI worker apply edits through the sync gRPC service. Sync stores board updates and snapshots in Postgres and fans out updates through Valkey. The worker reads AI jobs from Valkey streams and calls the LLM.">
+  <title>Mirro services and connections</title>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.1" fill="#D9D2C4"/>
+    </pattern>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F1B16" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5E574D"/>
+    </marker>
+    <clipPath id="card">
+      <rect width="1200" height="640" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="640" fill="#F6F3EC"/>
+    <rect width="1200" height="640" fill="url(#dots)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="24" fill="none" stroke="#E4DED2"/>
+
+  <g fill="none" stroke="#5E574D" stroke-width="1.6" marker-end="url(#arrow)">
+    <path d="M250 106 L326 106"/>
+    <path d="M250 250 C 290 250, 290 150, 326 150"/>
+    <path d="M250 310 C 290 310, 290 350, 326 350"/>
+    <path d="M450 200 L450 296"/>
+    <path d="M570 88 L696 88"/>
+    <path d="M700 220 C 640 220, 620 170, 574 170"/>
+    <path d="M700 280 C 640 280, 620 340, 586 340"/>
+    <path d="M940 250 L1006 250"/>
+    <path d="M450 434 L450 496"/>
+    <path d="M820 500 L820 314"/>
+    <path d="M586 390 C 640 390, 660 530, 696 530" marker-start="url(#arrow)"/>
+  </g>
+  <!-- The API to Postgres line crosses the web arrows. The paper-colored halo draws it as a bridge. -->
+  <path d="M330 190 L310 190 L310 545 L326 545" fill="none" stroke="#F6F3EC" stroke-width="7"/>
+  <path d="M330 190 L310 190 L310 545 L326 545" fill="none" stroke="#5E574D" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5E574D">
+    <rect x="268" y="92" width="40" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="288" y="105" text-anchor="middle">REST</text>
+    <rect x="252" y="196" width="48" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="276" y="209" text-anchor="middle">HTTPS</text>
+    <rect x="256" y="322" width="40" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="276" y="335" text-anchor="middle">WSS</text>
+    <rect x="458" y="240" width="128" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="462" y="253">gRPC ApplyMutations</text>
+    <rect x="606" y="74" width="50" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="631" y="87" text-anchor="middle">OAuth</text>
+    <rect x="606" y="186" width="58" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="635" y="199" text-anchor="middle">/internal</text>
+    <rect x="600" y="298" width="98" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="649" y="311" text-anchor="middle">gRPC BoardSync</text>
+    <rect x="458" y="456" width="120" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="462" y="469">updates, snapshots</text>
+    <rect x="292" y="440" width="36" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="310" y="453" text-anchor="middle">SQL</text>
+    <rect x="612" y="440" width="56" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="640" y="453" text-anchor="middle">pub/sub</text>
+    <rect x="828" y="398" width="82" height="18" rx="4" fill="#F6F3EC"/>
+    <text x="832" y="411">job streams</text>
+  </g>
+
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g filter="url(#lift)" fill="#FFFDF8" stroke="#E4DED2">
+      <rect x="40" y="60" width="210" height="92" rx="12"/>
+      <rect x="40" y="220" width="210" height="120" rx="12"/>
+      <rect x="330" y="70" width="240" height="130" rx="12"/>
+      <rect x="700" y="60" width="240" height="56" rx="12"/>
+      <rect x="342" y="312" width="240" height="120" rx="12"/>
+      <rect x="330" y="300" width="240" height="120" rx="12"/>
+      <rect x="700" y="190" width="240" height="120" rx="12"/>
+      <rect x="1010" y="205" width="150" height="90" rx="12"/>
+      <path d="M330 510 a120 10 0 0 1 240 0 v70 a120 10 0 0 1 -240 0 Z"/>
+      <path d="M700 510 a120 10 0 0 1 240 0 v70 a120 10 0 0 1 -240 0 Z"/>
+    </g>
+    <ellipse cx="450" cy="510" rx="120" ry="10" fill="#EADFC8" stroke="#E4DED2"/>
+    <ellipse cx="820" cy="510" rx="120" ry="10" fill="#EADFC8" stroke="#E4DED2"/>
+
+    <g font-size="16" font-weight="600" fill="#1F1B16">
+      <rect x="58" y="80" width="10" height="10" rx="3" fill="#FFB4A2"/>
+      <text x="76" y="90">Evaluator tests</text>
+      <rect x="58" y="240" width="10" height="10" rx="3" fill="#B8D8FF"/>
+      <text x="76" y="250">Web app</text>
+      <rect x="348" y="90" width="10" height="10" rx="3" fill="#FFE38A"/>
+      <text x="366" y="100">API · Go</text>
+      <text x="718" y="94">GitHub and Google</text>
+      <rect x="348" y="320" width="10" height="10" rx="3" fill="#B6E8C8"/>
+      <text x="366" y="330">Sync · Rust × 2</text>
+      <rect x="718" y="210" width="10" height="10" rx="3" fill="#D9C9FF"/>
+      <text x="736" y="220">AI worker · Python</text>
+      <text x="1028" y="235">LLM</text>
+      <text x="348" y="548">Postgres 18</text>
+      <text x="718" y="548">Valkey 8</text>
+    </g>
+    <g font-size="13" fill="#5E574D">
+      <text x="58" y="114">POST, GET, PATCH objects</text>
+      <text x="58" y="134">Bearer mro_ tokens</text>
+      <text x="58" y="274">React SPA, Canvas 2D</text>
+      <text x="58" y="294">Yjs doc and IndexedDB</text>
+      <text x="58" y="314">Static files on Vercel</text>
+      <text x="348" y="124">Auth, roles, comments, AI jobs</text>
+      <text x="348" y="144">:8080 /api for browsers</text>
+      <text x="348" y="164">:8081 /internal for the worker</text>
+      <text x="348" y="184">Transactional outbox</text>
+      <text x="348" y="354">One actor per loaded board</text>
+      <text x="348" y="374">WebSocket :8080, gRPC :50051</text>
+      <text x="348" y="394">Any instance serves any board</text>
+      <text x="718" y="244">Cluster, diagram, summary</text>
+      <text x="718" y="264">Critique and voice notes</text>
+      <text x="718" y="284">Structured output, no tools</text>
+      <text x="1028" y="259">Groq</text>
+      <text x="1028" y="279">gpt-oss-120b</text>
+      <text x="348" y="570">Metadata, updates, snapshots</text>
+      <text x="718" y="570">Fan-out, job streams, limits</text>
+    </g>
+    <text x="40" y="620" font-size="12" fill="#5E574D">Public: web, API :8080, sync WebSocket. Cluster only: API :8081, gRPC :50051, Postgres, and Valkey.</text>
+  </g>
+</svg>

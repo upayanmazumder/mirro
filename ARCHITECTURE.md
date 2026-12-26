@@ -5,7 +5,20 @@ A Go API owns accounts, metadata, comments, and AI jobs.
 A Rust sync service owns every board document and persists it to Postgres.
 A Python worker runs AI jobs asynchronously and applies results through the same CRDT path as users.
 
+The walkthrough asks three questions. Each has its own section:
+
+- How the CRDT resolves a conflict: [Conflict semantics](#conflict-semantics).
+- How snapshots and updates are stored: [Board storage](#board-storage).
+- How an AI edit stays undoable for everyone: [AI jobs and undo](#ai-jobs-and-undo).
+
 ## Services
+
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Mirro services: web app, Go API, two Rust sync instances, Python AI worker, Postgres, and Valkey." width="100%">
+</p>
+
+<details>
+<summary>Text version of the service diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -19,9 +32,11 @@ flowchart LR
   Worker["AI worker (Python)"] -- "HTTP /internal" --> API
   Worker -- "gRPC BoardSync" --> Sync
   Worker -- "XREADGROUP streams" --> Valkey
-  API -- "HTTPS OAuth" --> GitHub["GitHub"]
-  Worker -- "HTTPS model calls" --> LLM["LLM provider"]
+  API -- "HTTPS OAuth" --> OAuth["GitHub and Google"]
+  Worker -- "HTTPS model calls" --> LLM["LLM provider (Groq)"]
 ```
+
+</details>
 
 | Service   | Public port                                           | Other ports                                                              | Job                                                                                                         |
 | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -34,7 +49,7 @@ flowchart LR
 
 Ports 8081, 50051, and the datastore ports stay on the cluster network.
 The Helm NetworkPolicies allow only the api and worker to call the sync gRPC port, and only the worker to call the API internal port.
-Outbound HTTPS is limited to the api for GitHub OAuth and the worker for model calls and downloads.
+Outbound HTTPS is limited to the api for GitHub and Google OAuth and Web Push, and to the worker for model calls.
 
 ## Request path
 
@@ -48,6 +63,12 @@ Sync enforces the origin allowlist before the upgrade and enforces the ticket si
 It never reads roles from Postgres on the socket path.
 
 ## Evaluator POST to browsers
+
+Canvas edits, evaluator requests, and AI jobs reach the same board actor.
+
+<p align="center">
+  <img src="docs/assets/edit-path.svg" alt="Canvas edits, REST calls, and AI jobs reach the same board actor, which commits to Postgres and then broadcasts." width="100%">
+</p>
 
 ```mermaid
 sequenceDiagram
@@ -99,6 +120,10 @@ Local browser edits use origin `LOCAL_ORIGIN`. An UndoManager tracks only that o
 
 Postgres stores durable board content as snapshots plus incremental updates.
 
+<p align="center">
+  <img src="docs/assets/storage.svg" alt="One compressed snapshot per board plus a log of update rows. Compaction merges them into a new snapshot." width="100%">
+</p>
+
 - `board_updates` holds one row per merged batch with `board_id`, `seq`, Yjs bytes, and `instance_id`.
 - `board_snapshots` holds one compressed Yjs state per board plus `upto_seq` and the object count.
 - `board_versions` holds compressed full states for manual saves, pre-restore saves, and automatic versions.
@@ -143,12 +168,103 @@ See [Scaling](docs/architecture/scaling.md) and [Capacity](docs/operations/capac
 
 ## Data model
 
-The API owns identity and session tables, idempotency keys, the outbox, workspaces, memberships, boards, and share links.
-It also owns comment threads, comments, notifications, AI jobs, and audio blobs.
+Board objects live only in the Yjs document. No object table exists.
+The diagram shows the main tables and their keys. `outbox` and `idempotency_keys` stand alone.
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : "signs in"
+  sessions ||--o{ refresh_tokens : rotates
+  users ||--o{ api_tokens : owns
+  users ||--o| user_preferences : sets
+  users ||--o{ push_subscriptions : registers
+  users ||--o{ workspace_members : joins
+  workspaces ||--o{ workspace_members : has
+  workspaces ||--o{ boards : contains
+  boards ||--o{ board_members : grants
+  users ||--o{ board_members : holds
+  boards ||--o{ share_links : shares
+  boards ||--o{ board_updates : logs
+  boards ||--o| board_snapshots : compacts
+  boards ||--o{ board_versions : saves
+  boards ||--o| board_previews : shows
+  boards ||--o{ comment_threads : has
+  comment_threads ||--o{ comments : holds
+  comments ||--o{ comment_reactions : gets
+  users ||--o{ notifications : receives
+  boards ||--o{ ai_jobs : runs
+  ai_jobs ||--o| ai_job_blobs : uploads
+
+  users {
+    uuid id PK
+    citext email UK
+    bigint github_id UK
+    text google_sub UK
+    bool is_system
+  }
+  workspace_members {
+    uuid workspace_id PK, FK
+    uuid user_id PK, FK
+    text role
+  }
+  boards {
+    uuid id PK
+    uuid workspace_id FK
+    text name
+    timestamptz deleted_at
+  }
+  board_members {
+    uuid board_id PK, FK
+    uuid user_id PK, FK
+    text role
+  }
+  board_updates {
+    uuid board_id PK, FK
+    bigint seq PK
+    bytea data
+    text instance_id
+  }
+  board_snapshots {
+    uuid board_id PK, FK
+    bigint upto_seq
+    bytea state
+    int object_count
+  }
+  board_versions {
+    uuid id PK
+    uuid board_id FK
+    text kind
+    bytea state
+  }
+  comments {
+    uuid id PK
+    uuid thread_id FK
+    text body
+    uuid_list mentions
+  }
+  notifications {
+    uuid id PK
+    uuid user_id FK
+    text kind
+    timestamptz read_at
+  }
+  ai_jobs {
+    uuid id PK
+    uuid board_id FK
+    text kind
+    text status
+    smallint progress
+    jsonb changeset
+  }
+```
+
+The API owns identity, sessions, tokens, idempotency keys, the outbox, workspaces, memberships, boards, and share links.
+It also owns comment threads, comments, reactions, notifications, push subscriptions, previews, preferences, AI jobs, and audio blobs.
 Sync owns `board_updates`, `board_snapshots`, and `board_versions`.
-One goose migration runs in `services/api/migrations`, and the API runs it under a Postgres session lock before it listens or through an init container.
-Every foreign key is indexed, roles have allowed-value constraints, and `notifications` has an index on `(user_id, read_at, created_at desc)`.
-See [Data model](docs/reference/data-model.md).
+Goose migrations live in `services/api/migrations`. The API runs them under a Postgres session lock before it listens, or through an init container.
+Every foreign key is indexed. Roles, kinds, and statuses have allowed-value constraints.
+`notifications` has an index on `(user_id, read_at, created_at desc)` for the unread badge.
+See [Data model](docs/reference/data-model.md) for every column.
 
 ## Trade-offs
 
