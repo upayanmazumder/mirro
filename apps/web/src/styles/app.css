@@ -221,6 +221,19 @@
     animation: mirro-sheet var(--dur-fast) var(--ease-out) reverse;
   }
 
+  /* Newsreader's line box puts the capitals about 0.135em above the middle, like .logo-word in mo.css.
+     Trimming the box to the capitals lets flex centering line the letters up with an icon or a button. */
+  .heading-centered {
+    text-box: trim-both cap alphabetic;
+  }
+
+  @supports not (text-box: trim-both cap alphabetic) {
+    .heading-centered {
+      position: relative;
+      top: 0.135em;
+    }
+  }
+
   .skeleton {
     background:
       linear-gradient(

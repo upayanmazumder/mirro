@@ -54,7 +54,11 @@ export function PageLayout({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             {leading}
-            <h1 tabIndex={-1} className="min-w-0 text-3xl outline-none">
+            {/* A title beside an icon or a button centers its letters. A title alone keeps its full line box and spacing. */}
+            <h1
+              tabIndex={-1}
+              className={`min-w-0 text-3xl outline-none ${leading || actions ? "heading-centered" : ""}`}
+            >
               {title}
             </h1>
           </div>
