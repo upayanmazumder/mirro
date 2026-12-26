@@ -48,7 +48,7 @@ func generateConfig() error {
 		}
 		docs += fmt.Sprintf("| `%s` | %s | %t | `%s` | `%s` | %s |\n", entry.Name, services, entry.Secret, entry.Dev, entry.Prod, entry.Description)
 	}
-	docs += "\n## Provider validation\n\n- `google` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_API_KEY`.\n- `openai-compatible` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_BASE_URL`.\n- `fixture` needs no provider credentials.\n- Production selects a stable Flash model only after checking the provider model list.\n\n## Related\n\n- [Local development](../guides/local-development.md)\n- [Deployment](../guides/deployment.md)\n"
+	docs += "\n## Provider validation\n\n- `google` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_API_KEY`.\n- `openai-compatible` requires `MIRRO_LLM_MODEL` and `MIRRO_LLM_BASE_URL`.\n- `fixture` needs no provider credentials.\n- Production uses Groq through `openai-compatible` with `openai/gpt-oss-120b`.\n\n## Related\n\n- [Local development](../guides/local-development.md)\n- [Deployment](../guides/deployment.md)\n"
 	generators += "  esac\n}\n"
 	for path, content := range map[string]string{".env.example": env, "scripts/env.gen.sh": generators, "deploy/helm/mirro/files/config-defaults.yaml": helm, "deploy/helm/mirro/files/secret-keys.yaml": secretKeysYAML(secretKeys), "docs/reference/configuration.md": docs} {
 		if err := write(path, content); err != nil {
