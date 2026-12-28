@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
-    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/newsreader": "6.0.0",
     "@mirro/board-model": "workspace:*",
     "@t3-oss/env-core": "0.13.11",
     "@tanstack/react-query": "5.108.9",
