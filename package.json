@@ -9,7 +9,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@redocly/cli": "2.97.0",
+    "@redocly/cli": "2.99.0",
     "openapi-typescript": "7.13.0",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1"
